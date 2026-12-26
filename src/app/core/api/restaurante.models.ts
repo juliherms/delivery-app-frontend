@@ -1,12 +1,4 @@
-export interface Endereco {
-  logradouro: string;
-  numero: string;
-  complemento?: string;
-  bairro: string;
-  cidade: string;
-  uf: string;
-  cep: string;
-}
+import { Endereco, EnderecoResponse } from './endereco.models';
 
 export interface CadastrarRestauranteRequest {
   nomeResponsavel: string;
@@ -16,11 +8,6 @@ export interface CadastrarRestauranteRequest {
   cnpj: string;
   endereco: Endereco;
   taxaEntrega: number;
-}
-
-/** Na resposta, o complemento ausente vem como null. */
-export interface EnderecoResponse extends Omit<Endereco, 'complemento'> {
-  complemento: string | null;
 }
 
 export interface RestauranteResponse {

@@ -1,4 +1,5 @@
 import { CONFLITO_EMAIL, Conflitos } from '../../shared/cadastro/erros-da-api';
+import { CAMPOS_DE_ENDERECO } from '../../shared/endereco/endereco';
 import { CadastroForm } from './montar-request';
 
 /** Caminho do campo na API → campo da tela. */
@@ -9,13 +10,7 @@ export const CAMPOS: Record<string, keyof CadastroForm> = {
   nomeRestaurante: 'nomeRestaurante',
   cnpj: 'cnpj',
   taxaEntrega: 'taxaEntrega',
-  'endereco.cep': 'cep',
-  'endereco.logradouro': 'logradouro',
-  'endereco.numero': 'numero',
-  'endereco.complemento': 'complemento',
-  'endereco.bairro': 'bairro',
-  'endereco.cidade': 'cidade',
-  'endereco.uf': 'uf',
+  ...CAMPOS_DE_ENDERECO,
 };
 
 export const CONFLITOS: Conflitos<keyof CadastroForm> = {
