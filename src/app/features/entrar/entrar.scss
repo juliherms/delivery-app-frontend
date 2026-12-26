@@ -1,28 +1,165 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+.painel {
+  flex: 1 1 460px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  padding: 56px;
+  background: #a33a12;
+  color: #fff;
+
+  .marca {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  h1 {
+    max-width: 480px;
+    margin-bottom: 16px;
+    font-size: 48px;
+    line-height: 56px;
+    font-weight: 700;
+  }
+
+  .chamada {
+    max-width: 440px;
+    font-size: 18px;
+    line-height: 28px;
+    color: #ffe3d8;
+  }
+
+  .pagamento {
+    font-size: 14px;
+    line-height: 20px;
+    color: #ffe3d8;
+  }
+}
+
 main {
-  max-width: 488px;
+  flex: 1 1 560px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
 }
 
-h1 {
-  margin-bottom: 24px;
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 440px;
+  padding: 40px;
+  background: #fff;
+  border: 1px solid #e6d7d2;
+  border-radius: 16px;
 }
 
-.aviso,
-.erro-geral {
+h2 {
+  margin-bottom: 8px;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 500;
+}
+
+/* Sem a explicação, na etapa do código, o espaço do cartão já basta. */
+h2:last-child {
   margin-bottom: 0;
 }
 
+.explicacao {
+  font-size: 14px;
+  line-height: 20px;
+  color: #53433f;
+}
+
 .aviso {
-  margin-bottom: 24px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fff1d6;
+  color: #3d2a00;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Os 20px reservados para o erro completam os 24px do mockup. */
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+app-alerta {
+  margin-bottom: 20px;
 }
 
 nav {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 24px;
   padding-top: 20px;
   border-top: 1px solid #e6d7d2;
   font-size: 14px;
   line-height: 20px;
   color: #53433f;
+}
+
+/* No celular o painel vai para cima e não pode empurrar o formulário para fora da tela. */
+/* Vale também para o celular deitado, em que o painel empilhado tomaria a tela toda. */
+@media (max-width: 600px), (max-width: 1019px) and (max-height: 500px) {
+  :host {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .painel {
+    flex: none;
+    gap: 16px;
+    padding: 24px;
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: 28px;
+      line-height: 36px;
+    }
+
+    .chamada {
+      font-size: 14px;
+      line-height: 20px;
+    }
+  }
+
+  main {
+    flex: none;
+    padding: 24px 16px;
+  }
+
+  .cartao {
+    padding: 24px;
+  }
 }

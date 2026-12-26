@@ -20,6 +20,7 @@ import { Sessao } from '../../core/auth/sessao';
 import { focarPrimeiroErro, mensagemDeErro } from '../../shared/cadastro/formulario';
 import * as v from '../../shared/validadores';
 import { abrirSessao } from './abrir-sessao';
+import { Alerta } from './alerta';
 import { EtapaCodigo } from './etapa-codigo';
 import { FALHA, FALHA_NO_ENVIO_DO_CODIGO } from './mensagens';
 
@@ -38,9 +39,10 @@ function mensagemDoLogin(status: number): string {
     MatFormFieldModule,
     MatInputModule,
     EtapaCodigo,
+    Alerta,
   ],
   templateUrl: './entrar.html',
-  styleUrls: ['../../shared/cadastro/cadastro.scss', './entrar.scss'],
+  styleUrl: './entrar.scss',
   providers: [{ provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { hideRequiredMarker: true } }],
 })
 export class Entrar {

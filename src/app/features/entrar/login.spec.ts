@@ -115,6 +115,35 @@ describe('Login', () => {
     pedido.flush(null, { status: 401, statusText: 'x' });
   });
 
+  it('mostra o painel da marca e a explicação do cartão', async () => {
+    await abrir('/entrar');
+
+    expect(tela().querySelector('h1')!.textContent!.trim()).toBe('Comida boa, pedido simples.');
+    expect(tela().querySelector('main h2')!.textContent!.trim()).toBe('Entrar');
+    expect(texto()).toContain(
+      'Peça nos restaurantes da sua cidade e acompanhe cada etapa, do aceite ao pedido pronto.',
+    );
+    expect(texto()).toContain('Pague em dinheiro, PIX ou cartão.');
+    expect(texto()).toContain(
+      'Use o email e a senha do seu cadastro. Clientes, restaurantes, entregadores e Admin entram por aqui.',
+    );
+  });
+
+  it('marca os campos como obrigatórios, sem asterisco', async () => {
+    await abrir('/entrar');
+
+    expect(input('email').required).toBe(true);
+    expect(input('senha').required).toBe(true);
+    expect(tela().querySelector('.mat-mdc-form-field-required-marker')).toBeNull();
+  });
+
+  it('com só a senha vazia, o foco vai para ela', async () => {
+    await abrir('/entrar');
+    await entrar('a@b.com', '');
+
+    expect(document.activeElement).toBe(input('senha'));
+  });
+
   it('não envia vazio nem com email inválido, e foca o primeiro erro', async () => {
     await abrir('/entrar');
     await clicar('Entrar');
@@ -275,7 +304,7 @@ describe('Login', () => {
   describe('código de acesso do cliente', () => {
     const CLIENTE = token({ email: 'joao@exemplo.com', groups: ['CLIENTE'] });
     const desafio = (valor: string) => ({ desafio: valor, expiraEm: '2030-01-01T00:00:00Z' });
-    const status = () => tela().querySelector('[role=status]')?.textContent?.trim();
+    const status = () => tela().querySelector('[role=status]')?.textContent?.trim() || undefined;
     const botao = (rotulo: string) =>
       [...tela().querySelectorAll<HTMLButtonElement>('button')].find((b) =>
         b.textContent!.trim().startsWith(rotulo),
@@ -315,6 +344,34 @@ describe('Login', () => {
       reenviar().click();
       await harness.fixture.whenStable();
     }
+
+    it('descreve o campo do código com o email de destino, para o leitor de tela', async () => {
+      await abrirEtapa();
+
+      const ids = input('codigo').getAttribute('aria-describedby')!.split(' ');
+      const descricao = ids.map((id) => tela().querySelector(`#${id}`)?.textContent).join(' ');
+      expect(descricao).toContain('para joao@exemplo.com.');
+    });
+
+    it('a região do aviso de reenvio já existe antes dele, para ser anunciado', async () => {
+      await abrirEtapa();
+      const regiao = tela().querySelector('[role=status]')!;
+      expect(regiao.textContent).toBe('');
+
+      await passar(60);
+      await pedirOutro();
+      await flush(reenvio(), 200, desafio('d2'));
+
+      expect(tela().querySelector('[role=status]')).toBe(regiao);
+      expect(regiao.textContent!.trim()).toBe('Enviamos um novo código.');
+    });
+
+    it('Voltar leva o foco à senha', async () => {
+      await abrirEtapa();
+      await clicar('Voltar');
+
+      expect(document.activeElement).toBe(input('senha'));
+    });
 
     it('pede o código enviado ao email, sem criar sessão', async () => {
       await abrirEtapa();

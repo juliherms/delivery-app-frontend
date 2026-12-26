@@ -1,6 +1,31 @@
+<header class="painel">
+  <span class="marca">
+    <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 11h18a9 9 0 0 1-18 0z" />
+      <path d="M8 7c0-1 1-1.5 1-2.5M12 7c0-1 1-1.5 1-2.5M16 7c0-1 1-1.5 1-2.5" />
+    </svg>
+    Fominha
+  </span>
+  <div>
+    <h1>Comida boa, pedido simples.</h1>
+    <p class="chamada">
+      Peça nos restaurantes da sua cidade e acompanhe cada etapa, do aceite ao pedido pronto.
+    </p>
+  </div>
+  <p class="pagamento">Pague em dinheiro, PIX ou cartão.</p>
+</header>
+
 <main>
   <section class="cartao">
-    <h1>Entrar</h1>
+    <div>
+      <h2>Entrar</h2>
+      @if (!etapa()) {
+        <p class="explicacao">
+          Use o email e a senha do seu cadastro. Clientes, restaurantes, entregadores e Admin entram
+          por aqui.
+        </p>
+      }
+    </div>
 
     @if (etapa(); as atual) {
       <app-etapa-codigo
@@ -16,27 +41,25 @@
 
       <form [formGroup]="form" (ngSubmit)="enviar()">
         @if (aviso(); as texto) {
-          <p class="erro-geral" role="alert">{{ texto }}</p>
+          <app-alerta [texto]="texto" />
         }
 
-        <div class="linha">
-          <mat-form-field appearance="outline" class="inteiro">
-            <mat-label>Email</mat-label>
-            <input matInput type="email" formControlName="email" required autocomplete="email" />
-            <mat-error>{{ erro('email') }}</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="inteiro">
-            <mat-label>Senha</mat-label>
-            <input
-              matInput
-              type="password"
-              formControlName="senha"
-              required
-              autocomplete="current-password"
-            />
-            <mat-error>{{ erro('senha') }}</mat-error>
-          </mat-form-field>
-        </div>
+        <mat-form-field appearance="outline">
+          <mat-label>Email</mat-label>
+          <input matInput type="email" formControlName="email" required autocomplete="email" />
+          <mat-error>{{ erro('email') }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Senha</mat-label>
+          <input
+            matInput
+            type="password"
+            formControlName="senha"
+            required
+            autocomplete="current-password"
+          />
+          <mat-error>{{ erro('senha') }}</mat-error>
+        </mat-form-field>
 
         <button mat-flat-button type="submit" [disabled]="enviando()" disabledInteractive>
           Entrar

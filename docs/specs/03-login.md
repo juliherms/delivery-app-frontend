@@ -1,6 +1,6 @@
 # Plano 03: login
 
-Status: aprovado. Feats 8 e 9 implementadas; feat 10 pendente.
+Status: aprovado. Feats 8, 9 e 10 implementadas.
 
 ## Objetivo
 

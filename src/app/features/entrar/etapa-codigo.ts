@@ -28,6 +28,7 @@ import { Sessao } from '../../core/auth/sessao';
 import { mensagemDeErro } from '../../shared/cadastro/formulario';
 import { Mascara } from '../../shared/mascara';
 import { abrirSessao } from './abrir-sessao';
+import { Alerta } from './alerta';
 import { FALHA, FALHA_NO_ENVIO_DO_CODIGO } from './mensagens';
 
 /** Intervalo mínimo da API entre dois códigos. */
@@ -39,9 +40,16 @@ function seisDigitos(controle: AbstractControl<string>): ValidationErrors | null
 
 @Component({
   selector: 'app-etapa-codigo',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, Mascara],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    Mascara,
+    Alerta,
+  ],
   templateUrl: './etapa-codigo.html',
-  styleUrls: ['../../shared/cadastro/cadastro.scss', './etapa-codigo.scss'],
+  styleUrl: './etapa-codigo.scss',
 })
 export class EtapaCodigo implements OnInit {
   readonly email = input.required<string>();
