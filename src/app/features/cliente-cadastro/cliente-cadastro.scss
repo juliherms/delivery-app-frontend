@@ -16,3 +16,38 @@
 .ajuda-longa ::ng-deep .mat-mdc-form-field-subscript-wrapper {
   min-height: 36px;
 }
+
+.conflito {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #ffdad6;
+  color: #410002;
+  font-size: 14px;
+  line-height: 20px;
+
+  svg {
+    stroke: currentColor;
+  }
+
+  a {
+    color: inherit;
+    font-weight: 500;
+  }
+}
+
+// A ajuda em duas linhas quase enche a altura mínima: sem isto, o rótulo de baixo encosta nela.
+.linha .email {
+  margin-bottom: 16px;
+}
+
+// Completa os 32px do mockup abaixo da ajuda da Senha.
+.pessoais {
+  padding-bottom: 16px;
+}
+
+:host app-campos-endereco ::ng-deep .linha .menor {
+  flex-basis: 140px;
+}

@@ -38,7 +38,7 @@ Seção "Dados pessoais":
 
 - `201`: cartão com título "Conta criada", o texto "{nome}, sua conta foi criada. No primeiro acesso, depois de email e senha, você recebe um código por email." e o botão "Entrar".
 - `409` "Email já cadastrado.": aviso no topo, "Já existe uma conta com este email. Se for você, entre por aqui.", com "entre por aqui" levando a `/entrar`. O foco vai para o aviso, e o que foi digitado permanece. O aviso some no envio seguinte.
-- `409` "CPF já cadastrado.": erro no campo CPF, "Este CPF já está cadastrado.".
+- `409` "CPF já cadastrado.": erro no campo CPF, "Este CPF já está cadastrado.". A feat 13 acrescenta o aviso no topo.
 - Demais erros como nos outros cadastros.
 
 **Navegação**
@@ -54,7 +54,7 @@ Fora do escopo: fidelidade visual (feat 13), login automático, consulta de CEP.
 - [ ] Telefone `9987-6543`, sem DDD, mostra "Informe o telefone com DDD." sem requisição; `85998765432` colado vira `(85) 99876-5432`.
 - [ ] CPF `529.982.247-24` mostra "CPF inválido." sem requisição.
 - [ ] Email de um restaurante já cadastrado mostra o aviso no topo, não marca o CPF e não cria nada.
-- [ ] CPF repetido marca só o CPF, sem o aviso no topo.
+- [ ] CPF repetido marca só o CPF.
 - [ ] Com a API fora do ar aparece o aviso geral e nada se perde.
 - [ ] A conta recém-criada entra pelo login, com o código de acesso.
 

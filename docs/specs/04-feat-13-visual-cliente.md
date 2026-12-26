@@ -18,10 +18,11 @@ Plano: `docs/specs/04-cadastro-cliente.md`. Tela: `CadastroCliente.dc.html`.
 
 - Cabeçalho com "Fominha", sem "para …", e "Já tem conta? Entrar". O logotipo não é link, como nos outros cadastros.
 - Coluna única de até 880px, sem painel lateral, com dois cartões e as ações à direita.
+- CPF já cadastrado: além do erro no campo, o aviso no topo "Já existe uma conta com este CPF. Se for você, entre por aqui.", com o foco nele.
 - Aviso de email repetido com ícone (fundo `#FFDAD6`, texto `#410002`), acima do primeiro cartão.
 - Cores, campos, botões, foco e campos obrigatórios como nas outras telas.
 - O cartão de sucesso segue o dos outros cadastros.
-- Diferenças aceitas: logotipo sem link, textos de ajuda e de erro da senha iguais aos dos outros cadastros, aviso só quando há conflito.
+- Diferenças aceitas: logotipo sem link, textos de ajuda e de erro da senha iguais aos dos outros cadastros, aviso só quando há conflito, 28px entre as linhas de campos em vez de 24px (com 24px o rótulo encosta na mensagem de erro de cima).
 
 ## Aceite
 
@@ -29,6 +30,7 @@ Plano: `docs/specs/04-cadastro-cliente.md`. Tela: `CadastroCliente.dc.html`.
 - [ ] Em 360px e 320px não há rolagem horizontal nem texto sobreposto, inclusive a ajuda do Email e os erros.
 - [ ] Cadastro completo só pelo teclado, inclusive a UF, com foco visível.
 - [ ] No envio inválido o foco vai para o primeiro campo com erro, na ordem da tela.
+- [ ] CPF repetido marca o campo, mostra o aviso com o link e leva o foco ao aviso.
 - [ ] O aviso de email repetido e o resultado do cadastro são anunciados pelo leitor de tela.
 - [ ] Um erro que aparece ao sair de um campo não faz o clique em "Criar conta" se perder.
 
