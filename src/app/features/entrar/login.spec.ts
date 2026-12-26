@@ -154,15 +154,6 @@ describe('Login', () => {
     await responder(401, null);
   });
 
-  it('avisa que o acesso de cliente ainda não está disponível, sem criar sessão', async () => {
-    await abrir('/entrar');
-    await entrar();
-    await responder(200, { desafio: 'd1', expiraEm: '2026-01-01T00:00:00Z' });
-
-    expect(aviso()).toBe('O acesso de clientes ainda não está disponível.');
-    expect(sessionStorage.length).toBe(0);
-  });
-
   it('trata um token ilegível como falha', async () => {
     await entrarComo('nao-e-um-jwt');
 
@@ -279,5 +270,316 @@ describe('Login', () => {
 
     expect(texto()).not.toContain('Sua sessão expirou.');
     await responder(401, null);
+  });
+
+  describe('código de acesso do cliente', () => {
+    const CLIENTE = token({ email: 'joao@exemplo.com', groups: ['CLIENTE'] });
+    const desafio = (valor: string) => ({ desafio: valor, expiraEm: '2030-01-01T00:00:00Z' });
+    const status = () => tela().querySelector('[role=status]')?.textContent?.trim();
+    const botao = (rotulo: string) =>
+      [...tela().querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+        b.textContent!.trim().startsWith(rotulo),
+      )!;
+    const reenviar = () => botao('Reenviar código');
+    const desabilitado = () => reenviar().getAttribute('aria-disabled') === 'true';
+    const verificacao = () => http.expectOne({ method: 'POST', url: '/api/v1/auth/mfa/verificar' });
+    const reenvio = () => http.expectOne({ method: 'POST', url: '/api/v1/auth/mfa/reenviar' });
+
+    async function flush(
+      pedido: ReturnType<typeof verificacao>,
+      codigoHttp: number,
+      corpo: object | null = null,
+    ) {
+      pedido.flush(corpo, { status: codigoHttp, statusText: 'x' });
+      await harness.fixture.whenStable();
+    }
+
+    async function passar(segundos: number) {
+      await vi.advanceTimersByTimeAsync(segundos * 1000);
+      await harness.fixture.whenStable();
+    }
+
+    async function abrirEtapa() {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await abrir('/entrar');
+      await entrar();
+      await responder(200, desafio('d1'));
+    }
+
+    async function confirmar(codigo: string) {
+      digitar('codigo', codigo);
+      await clicar('Confirmar');
+    }
+
+    async function pedirOutro() {
+      reenviar().click();
+      await harness.fixture.whenStable();
+    }
+
+    it('pede o código enviado ao email, sem criar sessão', async () => {
+      await abrirEtapa();
+
+      expect(texto()).toContain('Enviamos um código de 6 dígitos para joao@exemplo.com.');
+      expect(input('codigo').getAttribute('inputmode')).toBe('numeric');
+      expect(input('codigo').getAttribute('autocomplete')).toBe('one-time-code');
+      expect(document.activeElement).toBe(input('codigo'));
+      expect(input('senha')).toBeNull();
+      expect(sessionStorage.length).toBe(0);
+      expect(localStorage.length).toBe(0);
+    });
+
+    it('com o código certo, cria a sessão e abre a página inicial', async () => {
+      await abrirEtapa();
+      await confirmar('123456');
+      const pedido = verificacao();
+      expect(pedido.request.body).toStrictEqual({ desafio: 'd1', codigo: '123456' });
+      await flush(pedido, 200, { token: CLIENTE, expiresIn: 3600 });
+
+      expect(url()).toBe('/inicio');
+      expect(texto()).toContain('Cliente');
+    });
+
+    it('com código errado, avisa, continua na etapa e volta o foco ao campo', async () => {
+      await abrirEtapa();
+      await confirmar('000000');
+      botao('Confirmar').focus();
+      await flush(verificacao(), 401);
+
+      expect(aviso()).toBe('Código inválido ou expirado.');
+      expect(document.activeElement).toBe(input('codigo'));
+      expect(url()).toBe('/entrar');
+
+      await clicar('Confirmar');
+      expect(aviso()).toBeUndefined();
+      await flush(verificacao(), 401);
+    });
+
+    it.each(['', '12345'])('não envia o código "%s"', async (codigo) => {
+      await abrirEtapa();
+      await confirmar(codigo);
+
+      expect(erroDe('codigo')).toBe('Informe os 6 dígitos do código.');
+      http.expectNone('/api/v1/auth/mfa/verificar');
+    });
+
+    it.each([
+      ['123 456', '123456'],
+      ['12a-3', '123'],
+      ['1234567', '123456'],
+    ])('deixa só os dígitos de "%s"', async (colado, esperado) => {
+      await abrirEtapa();
+      digitar('codigo', colado);
+
+      expect(input('codigo').value).toBe(esperado);
+    });
+
+    it.each([400, 500])('resposta %i na confirmação mostra falha geral', async (codigoHttp) => {
+      await abrirEtapa();
+      await confirmar('123456');
+      await flush(verificacao(), codigoHttp);
+
+      expect(aviso()).toBe('Não foi possível entrar. Tente novamente.');
+      expect(input('codigo').value).toBe('123456');
+    });
+
+    it('trata um token ilegível na confirmação como falha', async () => {
+      await abrirEtapa();
+      await confirmar('123456');
+      await flush(verificacao(), 200, { token: 'lixo', expiresIn: 3600 });
+
+      expect(url()).toBe('/entrar');
+      expect(aviso()).toBe('Não foi possível entrar. Tente novamente.');
+    });
+
+    it('não duplica a confirmação nem reenvia enquanto ela não responde', async () => {
+      await abrirEtapa();
+      await passar(60);
+      await confirmar('123456');
+      await clicar('Confirmar');
+      await pedirOutro();
+
+      http.expectNone('/api/v1/auth/mfa/reenviar');
+      await flush(verificacao(), 401);
+    });
+
+    it('só libera o reenvio após 60 segundos, com a contagem no rótulo', async () => {
+      await abrirEtapa();
+
+      expect(reenviar().textContent!.trim()).toBe('Reenviar código (60 s)');
+      expect(reenviar().getAttribute('aria-label')).toBe('Reenviar código');
+      expect(desabilitado()).toBe(true);
+      await passar(18);
+      expect(reenviar().textContent!.trim()).toBe('Reenviar código (42 s)');
+      await pedirOutro();
+      http.expectNone('/api/v1/auth/mfa/reenviar');
+
+      await passar(41);
+      expect(desabilitado()).toBe(true);
+      await passar(1);
+      expect(desabilitado()).toBe(false);
+      expect(reenviar().textContent!.trim()).toBe('Reenviar código');
+    });
+
+    it('libera o reenvio depois de o computador dormir', async () => {
+      await abrirEtapa();
+      vi.setSystemTime(Date.now() + 3_600_000);
+      await passar(1);
+
+      expect(desabilitado()).toBe(false);
+    });
+
+    it('reenvia: avisa, limpa o campo, passa a usar o novo desafio e recomeça a contagem', async () => {
+      await abrirEtapa();
+      await passar(60);
+      // Um envio anterior não pode deixar o campo limpo marcado como erro.
+      await confirmar('111111');
+      await flush(verificacao(), 401);
+      await pedirOutro();
+      const pedido = reenvio();
+      expect(pedido.request.body).toStrictEqual({ desafio: 'd1' });
+      await flush(pedido, 200, desafio('d2'));
+
+      expect(status()).toBe('Enviamos um novo código.');
+      expect(input('codigo').value).toBe('');
+      expect(erroDe('codigo')).toBeUndefined();
+      expect(aviso()).toBeUndefined();
+      expect(document.activeElement).toBe(input('codigo'));
+      expect(reenviar().textContent!.trim()).toBe('Reenviar código (60 s)');
+
+      await confirmar('222222');
+      expect(status()).toBeUndefined();
+      const confirmacao = verificacao();
+      expect(confirmacao.request.body).toStrictEqual({ desafio: 'd2', codigo: '222222' });
+      await flush(confirmacao, 401);
+    });
+
+    it('no 429, pede para aguardar e recomeça a contagem', async () => {
+      await abrirEtapa();
+      await passar(60);
+      await pedirOutro();
+      await flush(reenvio(), 429);
+
+      expect(aviso()).toBe('Aguarde um pouco para pedir um novo código.');
+      expect(reenviar().textContent!.trim()).toBe('Reenviar código (60 s)');
+    });
+
+    it.each([503, 500])(
+      'no %i do reenvio, mantém o código anterior e deixa tentar',
+      async (codigoHttp) => {
+        await abrirEtapa();
+        await passar(60);
+        digitar('codigo', '111111');
+        await pedirOutro();
+        await flush(reenvio(), codigoHttp);
+
+        expect(aviso()).toBe(
+          'Não foi possível enviar o código de acesso. Tente novamente em instantes.',
+        );
+        expect(input('codigo').value).toBe('111111');
+        expect(desabilitado()).toBe(false);
+        await clicar('Confirmar');
+        const confirmacao = verificacao();
+        expect(confirmacao.request.body.desafio).toBe('d1');
+        await flush(confirmacao, 401);
+      },
+    );
+
+    it('pedir outro código não marca o campo vazio como erro', async () => {
+      await abrirEtapa();
+      await passar(60);
+      // No navegador, clicar no botão tira o foco do campo.
+      input('codigo').dispatchEvent(new Event('blur'));
+      await pedirOutro();
+      await flush(reenvio(), 503);
+
+      expect(erroDe('codigo')).toBeUndefined();
+    });
+
+    it('o clique no reenvio não tira o foco do campo, mesmo durante a contagem', async () => {
+      await abrirEtapa();
+      // É o mousedown que move o foco no navegador; cancelado, o campo não é marcado como erro.
+      const aperto = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      reenviar().dispatchEvent(aperto);
+
+      expect(aperto.defaultPrevented).toBe(true);
+    });
+
+    it('se o relógio voltar, a contagem não passa de 60 segundos', async () => {
+      await abrirEtapa();
+      vi.setSystemTime(Date.now() - 3_600_000);
+      await passar(1);
+
+      expect(reenviar().textContent!.trim()).toBe('Reenviar código (60 s)');
+      await passar(60);
+      expect(desabilitado()).toBe(false);
+    });
+
+    it('se a página inicial não abrir, confirmar de novo não gasta outro código', async () => {
+      await abrirEtapa();
+      const navegar = vi
+        .spyOn(TestBed.inject(Router), 'navigate')
+        .mockRejectedValueOnce(new Error());
+      await confirmar('123456');
+      await flush(verificacao(), 200, { token: CLIENTE, expiresIn: 3600 });
+      await vi.waitFor(() => expect(aviso()).toBe('Não foi possível entrar. Tente novamente.'));
+      await clicar('Confirmar');
+
+      http.expectNone('/api/v1/auth/mfa/verificar');
+      expect(url()).toBe('/inicio');
+      navegar.mockRestore();
+    });
+
+    it('Voltar desiste do reenvio em andamento', async () => {
+      await abrirEtapa();
+      await passar(60);
+      await pedirOutro();
+      const pedido = reenvio();
+      await clicar('Voltar');
+
+      expect(pedido.cancelled).toBe(true);
+    });
+
+    it('no 401 do reenvio, volta para email e senha com o aviso', async () => {
+      await abrirEtapa();
+      await passar(60);
+      await pedirOutro();
+      await flush(reenvio(), 401);
+
+      expect(aviso()).toBe('Não foi possível reenviar o código. Entre novamente.');
+      expect(input('codigo')).toBeNull();
+      expect(input('email').value.trim()).toBe('joao@exemplo.com');
+      expect(input('senha').value).toBe('');
+      expect(erroDe('senha')).toBeUndefined();
+      expect(document.activeElement).toBe(input('senha'));
+    });
+
+    it('Voltar mantém o email, limpa a senha e desiste da confirmação em andamento', async () => {
+      await abrirEtapa();
+      await confirmar('123456');
+      const pedido = verificacao();
+      await clicar('Voltar');
+
+      expect(pedido.cancelled).toBe(true);
+      expect(input('email').value.trim()).toBe('joao@exemplo.com');
+      expect(input('senha').value).toBe('');
+      expect(erroDe('senha')).toBeUndefined();
+      expect(aviso()).toBeUndefined();
+
+      await entrar('joao@exemplo.com', 'minhasenha');
+      await responder(200, desafio('d9'));
+      expect(input('codigo').value).toBe('');
+    });
+
+    it('no 503 do primeiro passo, avisa sobre o envio do código e mantém o digitado', async () => {
+      await abrir('/entrar');
+      await entrar('a@b.com', 'minhasenha');
+      await responder(503, null);
+
+      expect(aviso()).toBe(
+        'Não foi possível enviar o código de acesso. Tente novamente em instantes.',
+      );
+      expect(input('email').value).toBe('a@b.com');
+      expect(input('senha').value).toBe('minhasenha');
+    });
   });
 });

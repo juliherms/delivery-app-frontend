@@ -1,0 +1,44 @@
+<p>Enviamos um código de 6 dígitos para {{ email() }}.</p>
+
+@if (reenviado()) {
+  <p class="aviso" role="status">Enviamos um novo código.</p>
+}
+
+<form [formGroup]="form" (ngSubmit)="confirmar()">
+  @if (aviso(); as texto) {
+    <p class="erro-geral" role="alert">{{ texto }}</p>
+  }
+
+  <div class="linha">
+    <mat-form-field appearance="outline" class="inteiro">
+      <mat-label>Código</mat-label>
+      <input
+        #campo
+        matInput
+        formControlName="codigo"
+        appMascara="codigo"
+        required
+        inputmode="numeric"
+        autocomplete="one-time-code"
+      />
+      <mat-error>{{ erro() }}</mat-error>
+    </mat-form-field>
+  </div>
+
+  <button mat-flat-button type="submit" [disabled]="ocupado()" disabledInteractive>
+    Confirmar
+  </button>
+  <!-- O nome fixo evita que o leitor de tela anuncie a contagem a cada segundo. -->
+  <button
+    mat-stroked-button
+    type="button"
+    aria-label="Reenviar código"
+    [disabled]="ocupado() || restam() > 0"
+    disabledInteractive
+    (mousedown)="$event.preventDefault()"
+    (click)="reenviar()"
+  >
+    Reenviar código{{ restam() ? ' (' + restam() + ' s)' : '' }}
+  </button>
+  <button mat-button type="button" (click)="voltar.emit()">Voltar</button>
+</form>

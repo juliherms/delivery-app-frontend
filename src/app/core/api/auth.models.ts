@@ -14,4 +14,13 @@ export interface DesafioResponse {
   expiraEm: string;
 }
 
+export interface VerificarCodigoRequest {
+  desafio: string;
+  codigo: string;
+}
+
+export interface ReenviarCodigoRequest {
+  desafio: string;
+}
+
 export type LoginResponse = TokenResponse | DesafioResponse;

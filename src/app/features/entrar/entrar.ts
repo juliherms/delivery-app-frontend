@@ -1,5 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,12 +19,26 @@ import { LoginResponse } from '../../core/api/auth.models';
 import { Sessao } from '../../core/auth/sessao';
 import { focarPrimeiroErro, mensagemDeErro } from '../../shared/cadastro/formulario';
 import * as v from '../../shared/validadores';
+import { abrirSessao } from './abrir-sessao';
+import { EtapaCodigo } from './etapa-codigo';
+import { FALHA, FALHA_NO_ENVIO_DO_CODIGO } from './mensagens';
 
-const FALHA = 'Não foi possível entrar. Tente novamente.';
+function mensagemDoLogin(status: number): string {
+  if (status === 401) return 'Email ou senha inválidos.';
+  // Só o login de cliente responde 503: o código não pôde ser enviado.
+  return status === 503 ? FALHA_NO_ENVIO_DO_CODIGO : FALHA;
+}
 
 @Component({
   selector: 'app-entrar',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    EtapaCodigo,
+  ],
   templateUrl: './entrar.html',
   styleUrls: ['../../shared/cadastro/cadastro.scss', './entrar.scss'],
   providers: [{ provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { hideRequiredMarker: true } }],
@@ -28,10 +50,13 @@ export class Entrar {
   private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   protected readonly expirou = signal(this.sessao.consumirExpiracao());
   protected readonly enviando = signal(false);
   protected readonly aviso = signal<string | null>(null);
+  /** Preenchido enquanto o cliente informa o código. */
+  protected readonly etapa = signal<{ email: string; desafio: string } | null>(null);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', v.email],
@@ -52,19 +77,33 @@ export class Entrar {
     // Quem sai da tela desiste: a resposta atrasada não pode tirar a pessoa de outra página.
     const login$ = this.api.login({ email: email.trim(), senha });
     login$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (resposta) => this.concluir(resposta),
-      error: (erro: HttpErrorResponse) =>
-        this.falhar(erro.status === 401 ? 'Email ou senha inválidos.' : FALHA),
+      next: (resposta) => this.concluir(email.trim(), resposta),
+      error: (erro: HttpErrorResponse) => this.falhar(mensagemDoLogin(erro.status)),
     });
   }
 
-  private concluir(resposta: LoginResponse): void {
-    // A etapa do código do cliente ainda não existe.
+  /** Sai da etapa do código. O email fica; a senha é pedida de novo. */
+  protected voltar(aviso: string | null = null): void {
+    this.etapa.set(null);
+    this.aviso.set(aviso);
+    this.form.controls.senha.reset();
+    afterNextRender(
+      () => this.tela.querySelector<HTMLElement>('[formcontrolname=senha]')!.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  protected recusar(): void {
+    this.voltar('Não foi possível reenviar o código. Entre novamente.');
+  }
+
+  private concluir(email: string, resposta: LoginResponse): void {
     if ('desafio' in resposta) {
-      return this.falhar('O acesso de clientes ainda não está disponível.');
+      this.etapa.set({ email, desafio: resposta.desafio });
+      this.enviando.set(false);
+      return;
     }
-    if (!this.sessao.iniciar(resposta)) return this.falhar(FALHA);
-    this.router.navigate(['/inicio']).catch(() => this.falhar(FALHA));
+    abrirSessao(this.sessao, this.router, resposta, () => this.falhar(FALHA));
   }
 
   private falhar(mensagem: string): void {
