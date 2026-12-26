@@ -1,0 +1,37 @@
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme(
+    (
+      color: mat.$orange-palette,
+      typography: Roboto,
+      density: 0,
+    )
+  );
+
+  /* Cores do mockup */
+  --mat-sys-primary: #a33a12;
+  --mat-sys-on-primary: #fff;
+  --mat-sys-surface: #fff;
+  --mat-sys-on-surface: #231917;
+  --mat-sys-on-surface-variant: #53433f;
+  --mat-sys-outline: #85736e;
+  --mat-sys-error: #b3261e;
+}
+
+body {
+  margin: 0;
+  background: #fff8f6;
+  color: #231917;
+  font-family: Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+a {
+  color: #a33a12;
+}
