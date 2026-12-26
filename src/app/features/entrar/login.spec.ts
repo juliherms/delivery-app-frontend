@@ -129,6 +129,20 @@ describe('Login', () => {
     );
   });
 
+  it('oferece os três cadastros, o de cliente primeiro', async () => {
+    await abrir('/entrar');
+
+    const links = [...tela().querySelectorAll('nav a')].map((l) => [
+      l.textContent!.trim(),
+      l.getAttribute('href'),
+    ]);
+    expect(links).toEqual([
+      ['Criar conta de cliente', '/clientes/cadastro'],
+      ['Cadastrar meu restaurante', '/restaurantes/cadastro'],
+      ['Quero ser entregador', '/entregadores/cadastro'],
+    ]);
+  });
+
   it('marca os campos como obrigatórios, sem asterisco', async () => {
     await abrir('/entrar');
 

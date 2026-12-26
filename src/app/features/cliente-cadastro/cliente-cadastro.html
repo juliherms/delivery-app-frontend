@@ -1,0 +1,100 @@
+<app-cabecalho />
+
+<main>
+  @if (envio.cadastrado(); as cliente) {
+    <section class="cartao sucesso">
+      <h1 #tituloSucesso tabindex="-1" aria-describedby="sucesso-detalhe">Conta criada</h1>
+      <p id="sucesso-detalhe">
+        {{ cliente.nome }}, sua conta foi criada. No primeiro acesso, depois de email e senha, você
+        recebe um código por email.
+      </p>
+      <a mat-flat-button routerLink="/entrar">Entrar</a>
+    </section>
+  } @else {
+    <div>
+      <h1>Criar conta de cliente</h1>
+      <p>Com a conta você faz pedidos e acompanha o status de cada um.</p>
+    </div>
+
+    @if (envio.conflitoNoTopo()) {
+      <p #avisoNoTopo class="erro-geral" role="alert" tabindex="-1">
+        Já existe uma conta com este email. Se for você,
+        <a routerLink="/entrar">entre por aqui</a>.
+      </p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="envio.enviar()">
+      <section class="cartao">
+        <h2>Dados pessoais</h2>
+        <div class="linha">
+          <mat-form-field appearance="outline" class="inteiro">
+            <mat-label>Nome completo</mat-label>
+            <input matInput formControlName="nome" required maxlength="120" autocomplete="name" />
+            <mat-error>{{ erro('nome') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="ajuda-longa" subscriptSizing="dynamic">
+            <mat-label>Email</mat-label>
+            <input
+              matInput
+              type="email"
+              formControlName="email"
+              required
+              maxlength="180"
+              autocomplete="email"
+            />
+            <mat-hint>Usado para entrar. Não pode ser trocado depois.</mat-hint>
+            <mat-error>{{ erro('email') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Telefone</mat-label>
+            <input
+              matInput
+              type="tel"
+              formControlName="telefone"
+              required
+              appMascara="telefone"
+              autocomplete="tel"
+            />
+            <mat-error>{{ erro('telefone') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>CPF</mat-label>
+            <input matInput formControlName="cpf" required appMascara="cpf" inputmode="numeric" />
+            <mat-error>{{ erro('cpf') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="ajuda-longa" subscriptSizing="dynamic">
+            <mat-label>Senha</mat-label>
+            <input
+              matInput
+              type="password"
+              formControlName="senha"
+              required
+              autocomplete="new-password"
+            />
+            <mat-hint>Pelo menos 8 caracteres.</mat-hint>
+            <mat-error>{{ erro('senha') }}</mat-error>
+          </mat-form-field>
+        </div>
+      </section>
+
+      <section class="cartao sem-ajuda">
+        <div class="titulo">
+          <h2>Endereço de entrega</h2>
+          <p>É o endereço usado nos pedidos, a menos que você escolha outro na hora de pedir.</p>
+        </div>
+        <app-campos-endereco />
+      </section>
+
+      @if (envio.aviso(); as texto) {
+        <p class="erro-geral" role="alert">{{ texto }}</p>
+      }
+
+      <div class="acoes">
+        <a mat-stroked-button routerLink="/entrar">Cancelar</a>
+        <button mat-flat-button type="submit" [disabled]="envio.enviando()" disabledInteractive>
+          Criar conta
+        </button>
+      </div>
+    </form>
+  }
+</main>

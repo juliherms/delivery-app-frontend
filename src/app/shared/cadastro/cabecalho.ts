@@ -12,7 +12,10 @@ import { RouterLink } from '@angular/router';
           <path d="M3 11h18a9 9 0 0 1-18 0z" />
           <path d="M8 7c0-1 1-1.5 1-2.5M12 7c0-1 1-1.5 1-2.5M16 7c0-1 1-1.5 1-2.5" />
         </svg>
-        Fominha <small>para {{ publico() }}</small>
+        Fominha
+        @if (publico()) {
+          <small>para {{ publico() }}</small>
+        }
       </span>
       <span class="entrar">Já tem conta? <a routerLink="/entrar">Entrar</a></span>
     </header>
@@ -20,5 +23,6 @@ import { RouterLink } from '@angular/router';
   styleUrl: './cabecalho.scss',
 })
 export class Cabecalho {
-  readonly publico = input.required<string>();
+  /** Ausente no cadastro de cliente. */
+  readonly publico = input<string>();
 }
