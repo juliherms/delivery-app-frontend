@@ -6,4 +6,4 @@ Layout: **single-context**.
 - `docs/adr/`: architectural decision records.
 
 Consumer rule: skills read `CONTEXT.md` for domain language and `docs/adr/` for decisions before touching an area.
-The backend glossary at `docs/backend_referencia/delivery-app-api/CONTEXT.md` is the reference for shared business terms.
+Shared business terms follow the backend glossary: `CONTEXT.md` in [juliherms/delivery-app-api](https://github.com/juliherms/delivery-app-api). A local copy may exist at `docs/backend_referencia/delivery-app-api/CONTEXT.md` (not versioned here).

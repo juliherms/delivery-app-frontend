@@ -1,7 +1,6 @@
 # Issue tracker: GitHub
 
-Issues are tracked in GitHub Issues for this repo's remote, using the `gh` CLI.
-Note: this folder is not a git repository yet. Run `git init` and `gh repo create` (or `git remote add origin <url>`) before using these commands.
+Issues are tracked in GitHub Issues at `juliherms/delivery-app-frontend` (this repo's `origin`), using the `gh` CLI.
 
 ## Commands
 
@@ -11,6 +10,8 @@ Note: this folder is not a git repository yet. Run `git init` and `gh repo creat
 - Comment: `gh issue comment <number> --body "<text>"`
 - Label: `gh issue edit <number> --add-label "<label>" --remove-label "<label>"`
 - Close: `gh issue close <number> --comment "<reason>"`
+
+A label must exist in the repo before `gh` can apply it: `gh label create "<label>"`. See `triage-labels.md`.
 
 ## Scope
 
