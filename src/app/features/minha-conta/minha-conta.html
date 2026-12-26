@@ -22,16 +22,25 @@
   <h1>Minha conta</h1>
 
   @if (dados(); as d) {
-    <section class="cartao">
+    <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()">
       <h2>Dados pessoais</h2>
       <div class="linha">
         <mat-form-field appearance="outline">
           <mat-label>Nome completo</mat-label>
-          <input matInput readonly [value]="d.nome" />
+          <input matInput formControlName="nome" required maxlength="120" autocomplete="name" />
+          <mat-error>{{ erro('nome') }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Telefone</mat-label>
-          <input matInput type="tel" readonly [value]="d.telefone" />
+          <input
+            matInput
+            type="tel"
+            formControlName="telefone"
+            required
+            appMascara="telefone"
+            autocomplete="tel"
+          />
+          <mat-error>{{ erro('telefone') }}</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Email</mat-label>
@@ -44,7 +53,26 @@
           <mat-hint>Não pode ser alterado.</mat-hint>
         </mat-form-field>
       </div>
-    </section>
+
+      @if (aviso(); as texto) {
+        <p class="erro-geral" role="alert">{{ texto }}</p>
+      }
+
+      <div class="acoes">
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="salvando()"
+          disabledInteractive
+          (click)="descartar()"
+        >
+          Descartar
+        </button>
+        <button mat-flat-button type="submit" [disabled]="salvando()" disabledInteractive>
+          Salvar alterações
+        </button>
+      </div>
+    </form>
 
     @if (endereco(); as e) {
       <section class="cartao">

@@ -106,7 +106,7 @@ describe('Minha conta', () => {
     },
   );
 
-  it('mostra os dados somente para leitura, com o CPF mascarado', async () => {
+  it('mostra os dados, com email e CPF somente para leitura', async () => {
     await entrarComo();
     await responder();
 
@@ -114,8 +114,9 @@ describe('Minha conta', () => {
     expect(input('Telefone').value).toBe('(85) 99876-5432');
     expect(input('Email').value).toBe('ana@exemplo.com');
     expect(input('CPF').value).toBe('***.456.789-**');
-    for (const rotulo of ['Nome completo', 'Telefone', 'Email', 'CPF']) {
-      expect(input(rotulo).readOnly, rotulo).toBe(true);
+    for (const rotulo of ['Email', 'CPF']) expect(input(rotulo).readOnly, rotulo).toBe(true);
+    for (const rotulo of ['Nome completo', 'Telefone']) {
+      expect(input(rotulo).readOnly, rotulo).toBe(false);
     }
     expect(texto()).toContain('Não pode ser alterado.');
   });
@@ -143,6 +144,11 @@ describe('Minha conta', () => {
     ['8532221234', '(85) 3222-1234'],
     ['+55 85 99876-5432', '+55 85 99876-5432'],
     ['ramal 12', 'ramal 12'],
+    ['+1 555 123 4567', '+1 555 123 4567'],
+    ['1-555-123-4567', '1-555-123-4567'],
+    ['555-123-4567', '555-123-4567'],
+    ['1 (555) 123-4567', '1 (555) 123-4567'],
+    ['(85)99876-5432', '(85) 99876-5432'],
   ])('mostra o telefone "%s" como "%s"', async (guardado, esperado) => {
     await entrarComo();
     await responder({ ...DADOS, telefone: guardado });
@@ -244,5 +250,152 @@ describe('Minha conta', () => {
     await ir('/minha-conta');
 
     expect(url()).toBe('/entrar');
+  });
+
+  describe('ao alterar os dados', () => {
+    beforeEach(async () => {
+      await entrarComo();
+      await responder();
+    });
+
+    const envio = () => http.expectOne({ method: 'PUT', url: '/api/v1/clientes/me' });
+
+    async function digitar(rotulo: string, valor: string) {
+      input(rotulo).value = valor;
+      input(rotulo).dispatchEvent(new Event('input'));
+      await estabilizar();
+    }
+
+    async function clicar(nome: string) {
+      botao(nome).click();
+      await estabilizar();
+    }
+
+    async function concluir(corpo: object, status = 200) {
+      envio().flush(corpo, { status, statusText: 'x' });
+      await estabilizar();
+    }
+
+    const aviso = () => document.querySelector('mat-snack-bar-container')?.textContent ?? '';
+
+    it('envia só o nome e o telefone, e mostra o que foi salvo', async () => {
+      await digitar('Nome completo', '  Bia Lima  ');
+      await digitar('Telefone', '8532221234');
+      await clicar('Salvar alterações');
+
+      const req = envio();
+      expect(req.request.body).toEqual({ nome: 'Bia Lima', telefone: '(85) 3222-1234' });
+      expect(req.request.headers.get('Authorization')).toBe(`Bearer ${CLIENTE}`);
+      req.flush({ ...DADOS, nome: 'Bia Lima', telefone: '(85) 3222-1234' });
+      await estabilizar();
+
+      expect(input('Nome completo').value).toBe('Bia Lima');
+      expect(input('Telefone').value).toBe('(85) 3222-1234');
+      expect(tela().querySelector('header .nome')!.textContent).toBe('Bia Lima');
+      expect(aviso()).toContain('Dados atualizados.');
+      expect(aviso()).toContain('OK');
+    });
+
+    it.each([
+      ['Telefone', '99876-5432', 'Informe o telefone com DDD.'],
+      ['Nome completo', '   ', 'Campo obrigatório.'],
+    ])('não envia %s inválido', async (rotulo, valor, mensagem) => {
+      await digitar(rotulo, valor);
+      await clicar('Salvar alterações');
+
+      expect(texto()).toContain(mensagem);
+      expect(document.activeElement).toBe(input(rotulo));
+    });
+
+    it('um telefone guardado fora do formato pede correção ao salvar', async () => {
+      await clicar('Salvar alterações');
+      await concluir({ ...DADOS, telefone: '+1 555 123 4567' });
+      await clicar('Descartar');
+      await clicar('Salvar alterações');
+      await clicar('Descartar');
+      expect(texto()).not.toContain('Informe o telefone com DDD.');
+      await clicar('Salvar alterações');
+
+      expect(input('Telefone').value).toBe('+1 555 123 4567');
+      expect(texto()).toContain('Informe o telefone com DDD.');
+    });
+
+    it('descarta o digitado e os erros, voltando ao último valor salvo', async () => {
+      await digitar('Nome completo', 'Bia Lima');
+      await clicar('Salvar alterações');
+      await concluir({ ...DADOS, nome: 'Bia Lima' });
+      await digitar('Nome completo', 'Caio');
+      await digitar('Telefone', '1');
+      await clicar('Salvar alterações');
+
+      await clicar('Descartar');
+
+      expect(input('Nome completo').value).toBe('Bia Lima');
+      expect(input('Telefone').value).toBe('(85) 99876-5432');
+      expect(texto()).not.toContain('Informe o telefone com DDD.');
+    });
+
+    it('numa falha, avisa e mantém o digitado', async () => {
+      await digitar('Nome completo', 'Bia Lima');
+      await clicar('Salvar alterações');
+      await concluir({}, 500);
+
+      expect(tela().querySelector('[role=alert]')!.textContent).toContain(
+        'Não foi possível salvar. Tente novamente.',
+      );
+      expect(input('Nome completo').value).toBe('Bia Lima');
+      expect(tela().querySelector('header .nome')!.textContent).toBe('Ana Souza');
+
+      await clicar('Salvar alterações');
+      expect(tela().querySelector('[role=alert]')).toBeNull();
+      await concluir({ ...DADOS, nome: 'Bia Lima' });
+    });
+
+    it('mostra no campo o erro que a API devolve', async () => {
+      await clicar('Salvar alterações');
+      await concluir({ errors: [{ campo: 'telefone', mensagem: 'Telefone recusado.' }] }, 400);
+
+      expect(texto()).toContain('Telefone recusado.');
+      expect(texto()).not.toContain('Não foi possível salvar.');
+      expect(document.activeElement).toBe(input('Telefone'));
+    });
+
+    it('com 401, encerra a sessão sem avisar falha ao salvar', async () => {
+      await clicar('Salvar alterações');
+      envio().flush(null, { status: 401, statusText: 'x' });
+      harness.fixture.detectChanges();
+
+      expect(texto()).not.toContain('Não foi possível salvar.');
+      await estabilizar();
+      expect(url()).toBe('/entrar');
+    });
+
+    it('não envia duas vezes nem deixa descartar durante o envio', async () => {
+      await digitar('Nome completo', 'Bia Lima');
+      await clicar('Salvar alterações');
+      await clicar('Salvar alterações');
+      await clicar('Descartar');
+
+      expect(input('Nome completo').value).toBe('Bia Lima');
+      await concluir({ ...DADOS, nome: 'Bia Lima' });
+    });
+
+    it('não sobrescreve o que foi digitado durante o envio', async () => {
+      await digitar('Nome completo', 'Bia');
+      await clicar('Salvar alterações');
+      await digitar('Nome completo', 'Bia Lima');
+      await concluir({ ...DADOS, nome: 'Bia' });
+
+      expect(input('Nome completo').value).toBe('Bia Lima');
+    });
+
+    it('fecha o aviso ao sair da tela', async () => {
+      await clicar('Salvar alterações');
+      await concluir(DADOS);
+      await clicar('Ana Souza');
+      await clicar('Sair');
+
+      await vi.waitFor(() => expect(aviso()).not.toContain('Dados atualizados.'));
+    });
   });
 });
