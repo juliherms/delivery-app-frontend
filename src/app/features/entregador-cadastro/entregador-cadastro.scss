@@ -1,0 +1,79 @@
+// Duas colunas como no mockup: o cartão principal e o painel, que vai para baixo em telas estreitas.
+main {
+  max-width: 1120px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+}
+
+.principal {
+  flex: 999 1 520px;
+  min-width: 0;
+}
+
+form.principal {
+  gap: 28px;
+
+  // O espaço reservado para o erro na última linha já faz parte dos 28px até os botões.
+  .linha {
+    margin-bottom: -20px;
+  }
+
+  // Altura fixa abaixo de Email e Senha: acomoda duas linhas em campos estreitos, mantém o espaço
+  // do mockup depois do texto de ajuda e não move o botão quando o erro substitui a ajuda.
+  .ajuda-longa ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+    min-height: 36px;
+  }
+}
+
+aside {
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  font-size: 14px;
+  color: #53433f;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  dl {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 20px;
+
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+  }
+
+  dd {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .neutro {
+    background: #ede0dc;
+    color: #3f302c;
+  }
+
+  ol {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding-left: 20px;
+    line-height: 22px;
+  }
+}
