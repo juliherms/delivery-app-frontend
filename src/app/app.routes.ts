@@ -10,6 +10,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'entregadores/cadastro',
+    title: 'Cadastro de entregador',
+    loadComponent: () =>
+      import('./features/entregador-cadastro/entregador-cadastro').then(
+        (m) => m.EntregadorCadastro,
+      ),
+  },
+  {
     path: 'entrar',
     title: 'Entrar',
     loadComponent: () => import('./features/entrar/entrar').then((m) => m.Entrar),

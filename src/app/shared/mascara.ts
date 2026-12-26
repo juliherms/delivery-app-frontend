@@ -1,7 +1,7 @@
 import { Directive, ElementRef, inject, input } from '@angular/core';
 import { NgControl } from '@angular/forms';
 
-const MASCARAS = { cnpj: '00.000.000/0000-00', cep: '00000-000' };
+const MASCARAS = { cnpj: '00.000.000/0000-00', cpf: '000.000.000-00', cep: '00000-000' };
 
 /** Encaixa os dígitos no modelo; cada "0" recebe um dígito. Não deixa separador sobrando no fim. */
 function aplicar(texto: string, modelo: string): string {
