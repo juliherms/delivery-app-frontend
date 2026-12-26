@@ -1,0 +1,67 @@
+<header>
+  <span class="marca">
+    <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 11h18a9 9 0 0 1-18 0z" />
+      <path d="M8 7c0-1 1-1.5 1-2.5M12 7c0-1 1-1.5 1-2.5M16 7c0-1 1-1.5 1-2.5" />
+    </svg>
+    Fominha
+  </span>
+  <nav aria-label="Principal">
+    <a routerLink="/minha-conta" aria-current="page">Minha conta</a>
+  </nav>
+  <button mat-button type="button" class="usuario" [matMenuTriggerFor]="menu">
+    <span class="inicial" aria-hidden="true">{{ inicial() }}</span>
+    <span class="nome">{{ nome() }}</span>
+  </button>
+  <mat-menu #menu="matMenu" xPosition="before">
+    <button mat-menu-item type="button" (click)="sair()">Sair</button>
+  </mat-menu>
+</header>
+
+<main>
+  <h1>Minha conta</h1>
+
+  @if (dados(); as d) {
+    <section class="cartao">
+      <h2>Dados pessoais</h2>
+      <div class="linha">
+        <mat-form-field appearance="outline">
+          <mat-label>Nome completo</mat-label>
+          <input matInput readonly [value]="d.nome" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Telefone</mat-label>
+          <input matInput type="tel" readonly [value]="d.telefone" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Email</mat-label>
+          <input matInput readonly [value]="d.email" />
+          <mat-hint>Não pode ser alterado.</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>CPF</mat-label>
+          <input matInput readonly [value]="d.cpf" />
+          <mat-hint>Não pode ser alterado.</mat-hint>
+        </mat-form-field>
+      </div>
+    </section>
+
+    @if (endereco(); as e) {
+      <section class="cartao">
+        <h2>Endereço de entrega</h2>
+        <div class="endereco">
+          <span class="rua">{{ e.rua }}</span>
+          <span class="local">{{ e.local }}</span>
+        </div>
+        <p>Para entregar em outro lugar, informe o endereço na hora de finalizar o pedido.</p>
+      </section>
+    }
+  } @else if (falhou()) {
+    <div class="falha">
+      <p role="alert">Não foi possível carregar seus dados.</p>
+      <button mat-stroked-button type="button" (click)="carregar()">Tentar novamente</button>
+    </div>
+  } @else {
+    <p role="status">Carregando seus dados…</p>
+  }
+</main>

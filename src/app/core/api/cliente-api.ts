@@ -7,6 +7,10 @@ import { CadastrarClienteRequest, ClienteResponse } from './cliente.models';
 export class ClienteApi {
   private readonly http = inject(HttpClient);
 
+  meusDados(): Observable<ClienteResponse> {
+    return this.http.get<ClienteResponse>('/api/v1/clientes/me');
+  }
+
   cadastrar(request: CadastrarClienteRequest): Observable<ClienteResponse> {
     return this.http.post<ClienteResponse>('/api/v1/clientes', request);
   }

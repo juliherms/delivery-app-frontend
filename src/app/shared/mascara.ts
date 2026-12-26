@@ -30,6 +30,12 @@ function aplicar(texto: string, mascara: keyof typeof MASCARAS): string {
   return resultado;
 }
 
+/** Para mostrar um telefone já guardado; o que não tiver 10 ou 11 dígitos sai como veio. */
+export function formatarTelefone(guardado: string): string {
+  const digitos = guardado.replace(/\D/g, '');
+  return digitos.length === 10 || digitos.length === 11 ? aplicar(digitos, 'telefone') : guardado;
+}
+
 /** Posição logo depois do enésimo dígito. */
 function posicaoApos(texto: string, quantidade: number): number {
   let posicao = 0;
