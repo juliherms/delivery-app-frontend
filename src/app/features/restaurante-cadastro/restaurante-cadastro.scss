@@ -101,6 +101,15 @@ form {
   }
 }
 
+.erro-geral {
+  padding: 16px;
+  border-radius: 12px;
+  background: #f9dedc;
+  color: #410e0b;
+  font-size: 14px;
+  line-height: 20px;
+}
+
 .acoes {
   display: flex;
   flex-wrap: wrap;

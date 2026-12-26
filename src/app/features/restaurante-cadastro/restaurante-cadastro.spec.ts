@@ -235,4 +235,120 @@ describe('Cadastro de restaurante', () => {
       expect(alvo.selectionStart).toBe(depois);
     },
   );
+
+  describe('erros da API', () => {
+    const GERAL = 'Não foi possível concluir o cadastro. Tente novamente.';
+
+    async function responder(status: number, corpo: object | null) {
+      await preencherEEnviar();
+      http.expectOne('/api/v1/restaurantes').flush(corpo, { status, statusText: 'Erro' });
+      await fixture.whenStable();
+    }
+
+    const aviso = () => tela.querySelector('[role=alert].erro-geral')?.textContent?.trim();
+    const marcados = () =>
+      [...tela.querySelectorAll('mat-error')].map((e) => e.textContent?.trim());
+
+    it.each([
+      ['CNPJ já cadastrado.', 'CNPJ', 'Este CNPJ já está cadastrado.'],
+      ['Email já cadastrado.', 'Email', 'Este email já está cadastrado.'],
+    ])('409 "%s" marca só o campo %s', async (detail, rotulo, mensagem) => {
+      await responder(409, { detail });
+
+      expect(erroDe(rotulo)).toBe(mensagem);
+      expect(marcados()).toEqual([mensagem]);
+      expect(aviso()).toBeUndefined();
+    });
+
+    it('400 com errors[] marca cada campo, inclusive os do endereço', async () => {
+      await responder(400, {
+        errors: [
+          { campo: 'endereco.cep', mensagem: 'CEP não existe' },
+          { campo: 'nomeResponsavel', mensagem: 'Nome recusado' },
+          { campo: 'endereco.uf', mensagem: 'UF recusada' },
+        ],
+      });
+
+      expect(erroDe('CEP')).toBe('CEP não existe');
+      expect(erroDe('Nome do responsável')).toBe('Nome recusado');
+      expect(erroDe('UF')).toBe('UF recusada');
+      expect(aviso()).toBeUndefined();
+    });
+
+    it.each([
+      [400, { errors: [{ campo: 'corpo', mensagem: 'Corpo ausente' }] }, 'Corpo ausente'],
+      [400, { detail: 'O corpo não é um JSON válido.' }, 'O corpo não é um JSON válido.'],
+      [400, null, GERAL],
+      [409, { detail: 'Outro conflito.' }, GERAL],
+      [500, { detail: 'stack interno' }, GERAL],
+      [503, null, GERAL],
+    ])('%s %j mostra o aviso geral sem marcar campos', async (status, corpo, texto) => {
+      await responder(status, corpo);
+
+      expect(aviso()).toBe(texto);
+      expect(marcados()).toEqual([]);
+    });
+
+    it('avisa na falha de rede e mantém o que foi digitado', async () => {
+      await preencherEEnviar();
+      http.expectOne('/api/v1/restaurantes').error(new ProgressEvent('error'));
+      await fixture.whenStable();
+
+      expect(aviso()).toBe(GERAL);
+      expect(input('senha').value).toBe('senhaforte1');
+      expect(input('cnpj').value).toBe('11.222.333/0001-81');
+    });
+
+    it('não reenvia com o campo recusado; ao editar, o erro some e o envio volta', async () => {
+      await responder(409, { detail: 'CNPJ já cadastrado.' });
+      await enviarSemPreencher();
+      http.expectNone('/api/v1/restaurantes');
+
+      digitar('CNPJ', '45.723.174/0001-10');
+      await enviarSemPreencher();
+
+      expect(marcados()).toEqual([]);
+      http.expectOne('/api/v1/restaurantes');
+    });
+
+    it('limpa o aviso geral ao reenviar', async () => {
+      await responder(500, null);
+      await enviarSemPreencher();
+
+      expect(aviso()).toBeUndefined();
+      http.expectOne('/api/v1/restaurantes');
+    });
+
+    it('não marca o campo que foi editado enquanto o envio estava em andamento', async () => {
+      await preencherEEnviar();
+      digitar('CNPJ', '45.723.174/0001-10');
+      http
+        .expectOne('/api/v1/restaurantes')
+        .flush({ detail: 'CNPJ já cadastrado.' }, { status: 409, statusText: 'Conflito' });
+      await fixture.whenStable();
+
+      expect(marcados()).toEqual([]);
+    });
+
+    it.each([
+      ['nomeResponsavel', 'Nome do responsável'],
+      ['email', 'Email'],
+      ['senha', 'Senha'],
+      ['nomeRestaurante', 'Nome do restaurante'],
+      ['cnpj', 'CNPJ'],
+      ['taxaEntrega', 'Taxa de entrega (R$)'],
+      ['endereco.cep', 'CEP'],
+      ['endereco.logradouro', 'Logradouro'],
+      ['endereco.numero', 'Número'],
+      ['endereco.complemento', 'Complemento (opcional)'],
+      ['endereco.bairro', 'Bairro'],
+      ['endereco.cidade', 'Cidade'],
+      ['endereco.uf', 'UF'],
+    ])('400 em %s marca o campo %s', async (campo, rotulo) => {
+      await responder(400, { errors: [{ campo, mensagem: 'Recusado' }] });
+
+      expect(erroDe(rotulo)).toBe('Recusado');
+      expect(aviso()).toBeUndefined();
+    });
+  });
 });

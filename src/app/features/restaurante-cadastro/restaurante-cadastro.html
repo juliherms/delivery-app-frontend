@@ -127,6 +127,10 @@
         </div>
       </section>
 
+      @if (aviso(); as texto) {
+        <p class="erro-geral" role="alert">{{ texto }}</p>
+      }
+
       <div class="acoes">
         <a mat-stroked-button routerLink="/entrar">Cancelar</a>
         <button mat-flat-button type="submit" [disabled]="enviando()">Cadastrar restaurante</button>
