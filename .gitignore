@@ -1,0 +1,7 @@
+# Material de referência local (zips de telas, openapi, backend)
+docs/*
+
+# Documentação do projeto que deve ser versionada
+!docs/agents/
+!docs/adr/
+!docs/specs/
