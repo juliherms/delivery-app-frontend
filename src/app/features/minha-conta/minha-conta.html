@@ -19,11 +19,11 @@
 </header>
 
 <main>
-  <h1>Minha conta</h1>
+  <h1 tabindex="-1">Minha conta</h1>
 
   @if (dados(); as d) {
-    <form class="cartao" [formGroup]="form" (ngSubmit)="salvar()">
-      <h2>Dados pessoais</h2>
+    <form class="cartao" aria-labelledby="titulo-dados" [formGroup]="form" (ngSubmit)="salvar()">
+      <h2 id="titulo-dados">Dados pessoais</h2>
       <div class="linha">
         <mat-form-field appearance="outline">
           <mat-label>Nome completo</mat-label>
@@ -42,12 +42,12 @@
           />
           <mat-error>{{ erro('telefone') }}</mat-error>
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" class="fixo">
           <mat-label>Email</mat-label>
           <input matInput readonly [value]="d.email" />
           <mat-hint>Não pode ser alterado.</mat-hint>
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" class="fixo">
           <mat-label>CPF</mat-label>
           <input matInput readonly [value]="d.cpf" />
           <mat-hint>Não pode ser alterado.</mat-hint>
@@ -75,11 +75,17 @@
     </form>
 
     @if (endereco(); as e) {
-      <section class="cartao">
-        <h2>Endereço de entrega</h2>
+      <section class="cartao" aria-labelledby="titulo-endereco">
+        <h2 id="titulo-endereco">Endereço de entrega</h2>
         <div class="endereco">
-          <span class="rua">{{ e.rua }}</span>
-          <span class="local">{{ e.local }}</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
+            <circle cx="12" cy="10" r="2.5" />
+          </svg>
+          <div>
+            <span class="rua">{{ e.rua }}</span>
+            <span class="local">{{ e.local }}</span>
+          </div>
         </div>
         <p>Para entregar em outro lugar, informe o endereço na hora de finalizar o pedido.</p>
       </section>
@@ -87,9 +93,9 @@
   } @else if (falhou()) {
     <div class="falha">
       <p role="alert">Não foi possível carregar seus dados.</p>
-      <button mat-stroked-button type="button" (click)="carregar()">Tentar novamente</button>
+      <button mat-stroked-button type="button" (click)="tentarNovamente()">Tentar novamente</button>
     </div>
   } @else {
-    <p role="status">Carregando seus dados…</p>
+    <p>Carregando seus dados…</p>
   }
 </main>

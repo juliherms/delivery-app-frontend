@@ -47,10 +47,20 @@ nav a {
   margin-left: auto;
   min-width: 0;
   max-width: 100%;
-  color: #231917;
+  /* Alinha o nome à margem do cabeçalho, descontando o recuo do botão. */
+  margin-right: -12px;
+  --mat-button-text-label-text-color: #231917;
+}
+
+/* O Material põe o conteúdo num rótulo próprio: sem isto um nome longo cai para baixo do avatar. */
+.usuario ::ng-deep .mdc-button__label {
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 
 .inicial {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -63,11 +73,10 @@ nav a {
 }
 
 .nome {
-  display: inline-block;
+  min-width: 0;
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
-  vertical-align: middle;
   white-space: nowrap;
 }
 
@@ -117,7 +126,8 @@ p {
 .linha {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  align-items: flex-start;
+  gap: 24px 16px;
 
   mat-form-field {
     flex: 1 1 240px;
@@ -125,11 +135,53 @@ p {
   }
 }
 
+form h2 {
+  margin-bottom: 12px;
+}
+
+/* Campos que não mudam: borda tracejada e fundo do mockup. */
+:host ::ng-deep .fixo {
+  .mat-mdc-text-field-wrapper {
+    background: #fbf4f1;
+    border-radius: 4px;
+  }
+
+  --mat-form-field-outlined-input-text-color: #53433f;
+
+  /* Só os lados que já têm borda: os pedaços do contorno não podem ganhar riscos por dentro. */
+  .mdc-notched-outline > * {
+    border-bottom-style: dashed;
+  }
+
+  /* O topo do vão do rótulo fica sem borda. */
+  .mdc-notched-outline__leading,
+  .mdc-notched-outline__trailing {
+    border-top-style: dashed;
+  }
+
+  .mdc-notched-outline__leading {
+    border-left-style: dashed;
+  }
+
+  .mdc-notched-outline__trailing {
+    border-right-style: dashed;
+  }
+
+  .mdc-floating-label {
+    background: #fff;
+  }
+}
+
 .endereco {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
   line-height: 24px;
   overflow-wrap: anywhere;
+
+  span {
+    display: block;
+  }
 }
 
 .local {
@@ -148,8 +200,19 @@ p {
 }
 
 .acoes {
+  margin-top: 12px;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 12px;
+}
+
+h1:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (max-width: 480px) {
+  .cartao {
+    padding: 20px;
+  }
 }

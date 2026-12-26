@@ -219,6 +219,45 @@ describe('Minha conta', () => {
     expect(tela().querySelector('.inicial')!.textContent!.trim()).toBe('B');
   });
 
+  it('anuncia o carregamento ao leitor de tela, sem deixar o texto na página', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const regiao = () => document.querySelector('.cdk-live-announcer-element')!.textContent;
+    await entrarComo();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(regiao()).toBe('Carregando seus dados…');
+
+    await responder();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(regiao()).toBe('');
+  });
+
+  it('depois de tentar de novo com sucesso, o foco vai para o título', async () => {
+    await entrarComo();
+    await responder(null, 500);
+    botao('Tentar novamente').click();
+    await estabilizar();
+    await responder();
+
+    expect(document.activeElement).toBe(tela().querySelector('h1'));
+  });
+
+  it('ao abrir a tela, não tira o foco de onde está', async () => {
+    await entrarComo();
+    await responder();
+
+    expect(document.activeElement).not.toBe(tela().querySelector('h1'));
+  });
+
+  it('dá nome às seções pelos seus títulos', async () => {
+    await entrarComo();
+    await responder();
+
+    const nomes = [...tela().querySelectorAll('[aria-labelledby]')].map(
+      (e) => tela().querySelector(`#${e.getAttribute('aria-labelledby')}`)!.textContent,
+    );
+    expect(nomes).toEqual(['Dados pessoais', 'Endereço de entrega']);
+  });
+
   it('quando a sessão vence com a tela aberta, volta ao login', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await entrarComo();
@@ -387,6 +426,24 @@ describe('Minha conta', () => {
       await concluir({ ...DADOS, nome: 'Bia' });
 
       expect(input('Nome completo').value).toBe('Bia Lima');
+    });
+
+    it('o aviso não some sozinho, para não levar o foco junto', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await clicar('Salvar alterações');
+      await concluir(DADOS);
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(aviso()).toContain('Dados atualizados.');
+    });
+
+    it('depois do OK no aviso, o foco volta ao botão de salvar', async () => {
+      await clicar('Salvar alterações');
+      await concluir(DADOS);
+      botao('OK').focus();
+      await clicar('OK');
+
+      expect(document.activeElement).toBe(botao('Salvar alterações'));
     });
 
     it('fecha o aviso ao sair da tela', async () => {

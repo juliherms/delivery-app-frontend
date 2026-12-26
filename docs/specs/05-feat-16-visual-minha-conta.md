@@ -17,7 +17,9 @@ Plano: `docs/specs/05-minha-conta.md`. Tela: `MeusDados.dc.html`.
 ## Decisões e escopo
 
 - Cabeçalho, coluna de até 880px, cartões, campos somente leitura com borda tracejada e fundo `#FBF4F1`, ícone no endereço e aviso de salvamento como no mockup.
-- Diferenças aceitas: só o link "Minha conta", logotipo sem link, menu no nome, e 28px entre as linhas de campos em vez de 24px.
+- Diferenças aceitas: só o link "Minha conta", logotipo sem link e menu no nome. O espaçamento entre campos segue o mockup (a folga de 28px prevista antes não foi necessária).
+- O aviso de salvamento só fecha pelo "OK" (ou ao salvar de novo e ao sair da tela): se sumisse sozinho, levaria o foco junto.
+- Abaixo de 480px o recuo dos cartões cai de 32px para 20px.
 
 ## Aceite
 
