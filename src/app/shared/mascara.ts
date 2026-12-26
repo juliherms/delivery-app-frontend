@@ -6,11 +6,21 @@ const MASCARAS = {
   cpf: '000.000.000-00',
   cep: '00000-000',
   codigo: '000000',
+  // Fixo tem 10 dígitos; celular, 11.
+  telefone: (digitos: string) => (digitos.length > 10 ? '(00) 00000-0000' : '(00) 0000-0000'),
 };
 
 /** Encaixa os dígitos no modelo; cada "0" recebe um dígito. Não deixa separador sobrando no fim. */
-function aplicar(texto: string, modelo: string): string {
-  const digitos = texto.replace(/\D/g, '');
+function aplicar(texto: string, mascara: keyof typeof MASCARAS): string {
+  let digitos = texto.replace(/\D/g, '');
+  if (mascara === 'telefone') {
+    // "+" e "+5" ainda podem virar "+55": apagar agora faria o 55 parecer o DDD.
+    if (/^\s*\+5?$/.test(texto)) return texto;
+    // Código do país, com "+" ou colado cru: cortar no 11º dígito daria outro número.
+    if (/^\s*(\+55|55\d{10,11}\s*$)/.test(texto)) digitos = digitos.slice(2);
+  }
+  const escolhida = MASCARAS[mascara];
+  const modelo = typeof escolhida === 'function' ? escolhida(digitos) : escolhida;
   let resultado = '';
   let usados = 0;
   for (const caractere of modelo) {
@@ -51,8 +61,10 @@ export class Mascara {
   protected formatar(): void {
     const { value, selectionStart } = this.campo;
     const antes = value.slice(0, selectionStart ?? value.length).replace(/\D/g, '').length;
-    const formatado = aplicar(value, MASCARAS[this.appMascara()]);
+    const formatado = aplicar(value, this.appMascara());
     this.controle.control!.setValue(formatado);
+    // Nada mudou, o cursor já está certo. Recalcular o poria antes de um "+" sem dígitos.
+    if (formatado === value) return;
     this.campo.value = formatado;
     const posicao = posicaoApos(formatado, antes);
     this.campo.setSelectionRange(posicao, posicao);

@@ -1,6 +1,6 @@
 # Plano 04: cadastro de cliente
 
-Status: aprovado. Feat 11 implementada; feats 12 e 13 pendentes.
+Status: aprovado. Feats 11 e 12 implementadas; feat 13 pendente.
 
 ## Objetivo
 

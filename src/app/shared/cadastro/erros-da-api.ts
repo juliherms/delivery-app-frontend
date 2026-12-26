@@ -6,8 +6,10 @@ const ERRO_GERAL = 'Não foi possível concluir o cadastro. Tente novamente.';
 /** A API não diz o campo do 409: só o texto de `detail` o identifica. */
 export type Conflitos<C> = Record<string, [C, string]>;
 
+export const EMAIL_EM_USO = 'Email já cadastrado.';
+
 export const CONFLITO_EMAIL: Conflitos<'email'> = {
-  'Email já cadastrado.': ['email', 'Este email já está cadastrado.'],
+  [EMAIL_EM_USO]: ['email', 'Este email já está cadastrado.'],
 };
 
 export interface FalhaCadastro<C> {

@@ -48,6 +48,11 @@ function cpfValido(texto: string): boolean {
   });
 }
 
+export const telefone = validador(
+  (texto) => /^\(\d{2}\) \d{4,5}-\d{4}$/.test(texto),
+  'Informe o telefone com DDD.',
+);
+
 export const cpf = validador(cpfValido, 'CPF inválido.');
 export const cnpj = validador(cnpjValido, 'CNPJ inválido.');
 export const cep = validador((texto) => /^\d{5}-?\d{3}$/.test(texto), 'CEP inválido.');

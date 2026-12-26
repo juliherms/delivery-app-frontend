@@ -19,6 +19,12 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'clientes/cadastro',
+    title: 'Cadastro de cliente',
+    loadComponent: () =>
+      import('./features/cliente-cadastro/cliente-cadastro').then((m) => m.ClienteCadastro),
+  },
+  {
     path: 'entrar',
     title: 'Entrar',
     canActivate: [semSessao],
