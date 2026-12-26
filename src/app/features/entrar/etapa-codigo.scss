@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+p {
+  margin-bottom: 24px;
+  /* Um email longo não tem onde quebrar em telas estreitas. */
+  overflow-wrap: anywhere;
+}
+
+.erro-geral {
+  margin-bottom: 0;
+}
+
+form {
+  gap: 12px;
+}
