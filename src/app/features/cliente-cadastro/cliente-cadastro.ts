@@ -13,7 +13,7 @@ import { CamposEndereco } from '../../shared/endereco/campos-endereco';
 import { controlesDeEndereco } from '../../shared/endereco/endereco';
 import { Mascara } from '../../shared/mascara';
 import * as v from '../../shared/validadores';
-import { CAMPOS, CONFLITOS } from './mapa-da-api';
+import { CAMPOS, CONFLITOS, CPF_EM_USO } from './mapa-da-api';
 import { montarRequest } from './montar-request';
 
 @Component({
@@ -52,7 +52,10 @@ export class ClienteCadastro {
     campos: CAMPOS,
     conflitos: CONFLITOS,
     tituloSucesso: this.tituloSucesso,
-    conflitoNoTopo: { campo: 'email', detalhe: EMAIL_EM_USO, aviso: this.avisoNoTopo },
+    conflitoNoTopo: {
+      casos: { [EMAIL_EM_USO]: 'email', [CPF_EM_USO]: 'cpf' },
+      aviso: this.avisoNoTopo,
+    },
   });
 
   protected erro(campo: keyof typeof this.form.controls): string {

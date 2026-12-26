@@ -12,6 +12,8 @@ export const CAMPOS: Record<string, keyof CadastroForm> = {
   ...CAMPOS_DE_ENDERECO,
 };
 
+export const CPF_EM_USO = 'CPF já cadastrado.';
+
 export const CONFLITOS: Conflitos<keyof CadastroForm> = {
-  'CPF já cadastrado.': ['cpf', 'Este CPF já está cadastrado.'],
+  [CPF_EM_USO]: ['cpf', 'Este CPF já está cadastrado.'],
 };

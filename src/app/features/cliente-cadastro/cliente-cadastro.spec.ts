@@ -256,14 +256,50 @@ describe('Cadastro de cliente', () => {
     });
   });
 
-  it('CPF repetido marca só o CPF, sem aviso no topo', async () => {
-    await preencherEEnviar();
-    await responder(409, { detail: 'CPF já cadastrado.' });
+  describe('CPF já cadastrado', () => {
+    const conflito = { detail: 'CPF já cadastrado.' };
 
-    expect(erroDe('cpf')).toBe('Este CPF já está cadastrado.');
-    expect(marcados()).toEqual(['Este CPF já está cadastrado.']);
-    expect(alerta()).toBeNull();
-    expect(focado()).toBe('cpf');
+    it('marca o campo e também avisa no topo, com o link para entrar e o foco nele', async () => {
+      await preencherEEnviar();
+      await responder(409, conflito);
+
+      expect(erroDe('cpf')).toBe('Este CPF já está cadastrado.');
+      expect(marcados()).toEqual(['Este CPF já está cadastrado.']);
+      expect(textoDoAlerta()).toBe(
+        'Já existe uma conta com este CPF. Se for você, entre por aqui.',
+      );
+      expect(alerta()!.querySelector('a')!.getAttribute('href')).toBe('/entrar');
+      expect(document.activeElement).toBe(alerta());
+    });
+
+    it('não avisa se o CPF foi corrigido enquanto o envio estava em andamento', async () => {
+      await preencherEEnviar();
+      digitar('cpf', '11144477735');
+      await responder(409, conflito);
+
+      expect(alerta()).toBeNull();
+      expect(marcados()).toEqual([]);
+    });
+
+    it('o aviso fica se a pessoa reenvia sem corrigir o CPF', async () => {
+      await preencherEEnviar();
+      await responder(409, conflito);
+      await enviar();
+
+      expect(textoDoAlerta()).toContain('com este CPF');
+      expect(focado()).toBe('cpf');
+      http.expectNone('/api/v1/clientes');
+    });
+
+    it('o aviso some no envio seguinte, já com o CPF corrigido', async () => {
+      await preencherEEnviar();
+      await responder(409, conflito);
+      digitar('cpf', '11144477735');
+      await enviar();
+
+      expect(alerta()).toBeNull();
+      await responder(500, null);
+    });
   });
 
   it.each([

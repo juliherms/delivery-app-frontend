@@ -1,6 +1,6 @@
 # Plano 04: cadastro de cliente
 
-Status: aprovado. Feats 11 e 12 implementadas; feat 13 pendente.
+Status: aprovado. Feats 11, 12 e 13 implementadas.
 
 ## Objetivo
 
@@ -31,6 +31,7 @@ O email é único entre todos os perfis. O primeiro login do cliente pede o cód
 |---|---|
 | Sucesso | Cartão "Conta criada" no lugar do formulário, com o botão "Entrar" (o mockup não o desenha) |
 | Email repetido | Aviso no topo com o link "entre por aqui", como no mockup, diferente dos outros cadastros |
+| CPF repetido | Erro no campo e o mesmo aviso no topo (decidido depois da feat 12: quem já tem conta recebe "CPF já cadastrado") |
 | Telefone | Máscara e DDD: 10 ou 11 dígitos (a API só exige até 20 caracteres) |
 | Rota | `/clientes/cadastro` |
 | UF | As 27 (o mockup mostra 3) |
