@@ -17,11 +17,12 @@ export interface FalhaCadastro<C> {
   aviso: string | null;
 }
 
-/** `mapa` leva o caminho do campo na API ao campo da tela. */
+/** `mapa` leva o caminho do campo na API ao campo da tela; `geral` é o aviso sem causa conhecida. */
 export function interpretarErro<C>(
   { status, error }: HttpErrorResponse,
   mapa: Record<string, C>,
   conflitos: Conflitos<C>,
+  geral = ERRO_GERAL,
 ): FalhaCadastro<C> {
   const problema = (error ?? {}) as ProblemDetails;
 
@@ -31,7 +32,7 @@ export function interpretarErro<C>(
   }
 
   if (status === 400) {
-    if (!problema.errors?.length) return { campos: [], aviso: problema.detail ?? ERRO_GERAL };
+    if (!problema.errors?.length) return { campos: [], aviso: problema.detail ?? geral };
     const campos: [C, string][] = [];
     const semCampo: string[] = [];
     for (const { campo, mensagem } of problema.errors) {
@@ -41,5 +42,5 @@ export function interpretarErro<C>(
     return { campos, aviso: semCampo.join(' ') || null };
   }
 
-  return { campos: [], aviso: ERRO_GERAL };
+  return { campos: [], aviso: geral };
 }

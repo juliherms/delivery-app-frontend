@@ -9,6 +9,11 @@ export interface CadastrarClienteRequest {
   endereco: Endereco;
 }
 
+export interface AtualizarClienteRequest {
+  nome: string;
+  telefone: string;
+}
+
 export interface ClienteResponse {
   codigo: string;
   nome: string;

@@ -1,6 +1,6 @@
 # Plano 05: Minha conta do cliente
 
-Status: aprovado. Feat 14 implementada; feats 15 e 16 pendentes.
+Status: aprovado. Feats 14 e 15 implementadas; feat 16 pendente.
 
 ## Objetivo
 

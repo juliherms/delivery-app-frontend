@@ -142,3 +142,14 @@ p {
   align-items: flex-start;
   gap: 16px;
 }
+
+.erro-geral {
+  color: var(--mat-sys-error);
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}

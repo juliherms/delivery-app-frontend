@@ -30,10 +30,13 @@ function aplicar(texto: string, mascara: keyof typeof MASCARAS): string {
   return resultado;
 }
 
-/** Para mostrar um telefone já guardado; o que não tiver 10 ou 11 dígitos sai como veio. */
+/**
+ * Para mostrar um telefone já guardado. Só formata o que tem o desenho brasileiro (DDD e número);
+ * o resto sai como veio, para a edição não gravar um número estrangeiro reformatado.
+ */
 export function formatarTelefone(guardado: string): string {
-  const digitos = guardado.replace(/\D/g, '');
-  return digitos.length === 10 || digitos.length === 11 ? aplicar(digitos, 'telefone') : guardado;
+  const brasileiro = /^\s*\(?\d{2}\)?[ .-]?\d{4,5}[ .-]?\d{4}\s*$/.test(guardado);
+  return brasileiro ? aplicar(guardado, 'telefone') : guardado;
 }
 
 /** Posição logo depois do enésimo dígito. */
