@@ -39,4 +39,4 @@ Fora do escopo: validação e máscaras (feat 2), mensagens de erro da API (feat
 
 ## Situação
 
-Implementada no working tree, ainda **sem commit**. 4 testes passando, build sem avisos e jornada real com `201` no navegador. Revisão concluída (spec aprovada; ajustes menores de formatação e configuração aplicados). Falta revisão humana e commit antes de fechar.
+Implementada em `master` (933f41d). 4 testes passando, build sem avisos e jornada real com `201` no navegador. Revisão concluída (spec aprovada; ajustes menores de formatação e configuração aplicados). Falta revisão humana antes de fechar.
