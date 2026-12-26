@@ -170,4 +170,37 @@ describe('Cadastro de entregador', () => {
     expect(aviso()).toBe('Não foi possível concluir o cadastro. Tente novamente.');
     expect(input('senha').value).toBe(' minhasenha ');
   });
+
+  const painel = () => tela.querySelector('aside')!;
+  const texto = (e: Element) => e.textContent!.replace(/\s+/g, ' ').trim();
+
+  it('explica no painel o que acontece depois do envio', () => {
+    expect(texto(painel().querySelector('h2')!)).toBe('Depois de enviar');
+    expect([...painel().querySelectorAll('dt')].map(texto)).toEqual([
+      'Situação',
+      'Disponível para entregas',
+    ]);
+    expect([...painel().querySelectorAll('dd')].map(texto)).toEqual([
+      'Pendente de aprovação',
+      'Não',
+    ]);
+    expect([...painel().querySelectorAll('li')].map(texto)).toEqual([
+      'Você já pode entrar com email e senha.',
+      'O Admin confere seus dados e aprova o cadastro.',
+      'Aprovado, você pode ligar sua disponibilidade e começar a aceitar entregas.',
+    ]);
+  });
+
+  it('mantém o painel junto ao cartão de sucesso', async () => {
+    await responder(201, { nome: 'João Pereira' });
+
+    expect(painel()).not.toBeNull();
+  });
+
+  it('informa ao leitor de tela que os cinco campos são obrigatórios', () => {
+    for (const campo of ['nome', 'email', 'senha', 'cpf']) {
+      expect(input(campo).required, campo).toBe(true);
+    }
+    expect(tela.querySelector('mat-select')!.getAttribute('aria-required')).toBe('true');
+  });
 });

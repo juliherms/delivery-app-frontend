@@ -1,6 +1,6 @@
 # Plano 02: cadastro de entregador
 
-Status: aprovado. Feats 5 e 6 implementadas; feat 7 pendente.
+Status: aprovado. Feats 5, 6 e 7 implementadas.
 
 ## Objetivo
 

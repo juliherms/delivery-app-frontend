@@ -40,7 +40,7 @@ function montarRequest(form: CadastrarEntregadorRequest): CadastrarEntregadorReq
     MatSelectModule,
   ],
   templateUrl: './entregador-cadastro.html',
-  styleUrl: '../../shared/cadastro/cadastro.scss',
+  styleUrls: ['../../shared/cadastro/cadastro.scss', './entregador-cadastro.scss'],
   providers: [{ provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { hideRequiredMarker: true } }],
 })
 export class EntregadorCadastro {
