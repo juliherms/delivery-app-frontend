@@ -48,7 +48,7 @@ Fora do escopo: CNPJ alfanumérico (o backend ainda o rejeita), busca de endere�
 ## Verificação
 
 - Testes dos validadores e máscaras com os exemplos acima, e pelo DOM para a ausência de requisição. Não pega posição do cursor na máscara.
-- Manual: digitar, apagar no meio e colar em CNPJ e CEP.
+- Manual: digitar, apagar no meio (Backspace e Delete) e colar em CNPJ e CEP.
 
 ## Bloqueada por
 

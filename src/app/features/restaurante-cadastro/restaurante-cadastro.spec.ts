@@ -33,7 +33,7 @@ describe('Cadastro de restaurante', () => {
     input.dispatchEvent(new Event('input'));
   }
 
-  async function preencherEEnviar(complemento = '') {
+  async function preencherEEnviar(complemento = '', trocas: Record<string, string> = {}) {
     digitar('Nome do responsável', '  Carlos Menezes ');
     digitar('Email', 'carlos@cantina.com.br');
     digitar('Senha', 'senhaforte1');
@@ -46,6 +46,7 @@ describe('Cadastro de restaurante', () => {
     digitar('Complemento (opcional)', complemento);
     digitar('Bairro', 'Meireles');
     digitar('Cidade', 'Fortaleza');
+    for (const [rotulo, valor] of Object.entries(trocas)) digitar(rotulo, valor);
     const uf = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness);
     await uf.clickOptions({ text: 'CE' });
     tela.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
@@ -107,4 +108,131 @@ describe('Cadastro de restaurante', () => {
 
     expect(botao.disabled).toBe(false);
   });
+
+  function erroDe(rotulo: string): string | undefined {
+    const label = [...tela.querySelectorAll('mat-label')].find(
+      (l) => l.textContent?.trim() === rotulo,
+    );
+    return label!.closest('mat-form-field')!.querySelector('mat-error')?.textContent?.trim();
+  }
+
+  async function enviarSemPreencher() {
+    tela.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await fixture.whenStable();
+  }
+
+  async function corrigirEEnviar(rotulo: string, valor: string) {
+    await preencherEEnviar('', { [rotulo]: valor });
+  }
+
+  it('marca os obrigatórios e não envia o formulário vazio', async () => {
+    await enviarSemPreencher();
+
+    http.expectNone('/api/v1/restaurantes');
+    for (const rotulo of [
+      'Nome do responsável',
+      'Email',
+      'Senha',
+      'Nome do restaurante',
+      'CNPJ',
+      'Taxa de entrega (R$)',
+      'CEP',
+      'Logradouro',
+      'Número',
+      'Bairro',
+      'Cidade',
+    ]) {
+      expect(erroDe(rotulo), rotulo).toBe('Campo obrigatório.');
+    }
+    expect(erroDe('UF')).toBe('Selecione a UF.');
+    expect(erroDe('Complemento (opcional)')).toBeUndefined();
+  });
+
+  it.each([
+    ['Nome do responsável', '   ', 'Campo obrigatório.'],
+    ['Email', 'carlos@', 'Informe um email válido.'],
+    ['Senha', '1234567', 'A senha deve ter de 8 a 72 caracteres.'],
+    ['Senha', 'a'.repeat(73), 'A senha deve ter de 8 a 72 caracteres.'],
+    ['CNPJ', '12.345.678/0001-90', 'CNPJ inválido.'],
+    ['CNPJ', '11.111.111/1111-11', 'CNPJ inválido.'],
+    ['CEP', '6011517', 'CEP inválido.'],
+    ['Taxa de entrega (R$)', '-1', 'Informe um valor como 7,90.'],
+    ['Taxa de entrega (R$)', '7,999', 'Informe um valor como 7,90.'],
+    ['Taxa de entrega (R$)', '1.000', 'Informe um valor como 7,90.'],
+    ['Taxa de entrega (R$)', '1.234', 'Informe um valor como 7,90.'],
+    ['Taxa de entrega (R$)', 'abc', 'Informe um valor como 7,90.'],
+    ['Taxa de entrega (R$)', '123456789', 'Informe um valor como 7,90.'],
+  ])('%s = "%s" mostra o erro e não envia', async (rotulo, valor, mensagem) => {
+    await corrigirEEnviar(rotulo, valor);
+
+    http.expectNone('/api/v1/restaurantes');
+    expect(erroDe(rotulo)).toBe(mensagem);
+  });
+
+  it.each([
+    ['0', 0],
+    ['7', 7],
+    ['7,9', 7.9],
+    ['7,90', 7.9],
+    ['7.90', 7.9],
+    ['1.234,56', 1234.56],
+  ])('envia a taxa "%s" como %s', async (texto, valor) => {
+    await corrigirEEnviar('Taxa de entrega (R$)', texto);
+
+    expect(http.expectOne('/api/v1/restaurantes').request.body.taxaEntrega).toBe(valor);
+  });
+
+  function input(campo: string): HTMLInputElement {
+    return tela.querySelector<HTMLInputElement>(`input[formcontrolname=${campo}]`)!;
+  }
+
+  it.each([
+    ['cnpj', '11222333000181', '11.222.333/0001-81'],
+    ['cnpj', ' 11.222.333/0001-81 ', '11.222.333/0001-81'],
+    ['cnpj', '112223', '11.222.3'],
+    ['cep', '60115170', '60115-170'],
+    ['cep', '60115', '60115'],
+  ])('formata %s "%s" como "%s"', async (campo, digitado, formatado) => {
+    const alvo = input(campo);
+    alvo.value = digitado;
+    alvo.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(alvo.value).toBe(formatado);
+  });
+
+  it('mantém o cursor no lugar ao editar no meio do CNPJ', async () => {
+    const alvo = input('cnpj');
+    // "11.222.333/0001-81" depois de digitar um 9 logo após o "11"
+    alvo.value = '119.222.333/0001-81';
+    alvo.setSelectionRange(3, 3);
+    alvo.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(alvo.value).toBe('11.922.233/3000-18');
+    expect(alvo.selectionStart).toBe(4);
+  });
+
+  it('envia CNPJ e CEP já formatados', async () => {
+    await preencherEEnviar('', { CNPJ: '11222333000181', CEP: '60115170' });
+
+    const { body } = http.expectOne('/api/v1/restaurantes').request;
+    expect(body.cnpj).toBe('11.222.333/0001-81');
+    expect(body.endereco.cep).toBe('60115-170');
+  });
+
+  it.each([
+    ['cnpj', '11.222.333/0001-81', 2, 3],
+    ['cep', '60115-170', 5, 6],
+  ])(
+    'no %s, Delete pula o separador para apagar o próximo dígito',
+    (campo, valor, antes, depois) => {
+      const alvo = input(campo);
+      alvo.value = valor;
+      alvo.setSelectionRange(antes, antes);
+      alvo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' }));
+
+      expect(alvo.selectionStart).toBe(depois);
+    },
+  );
 });
