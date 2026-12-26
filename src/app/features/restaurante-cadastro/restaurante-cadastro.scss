@@ -9,6 +9,9 @@ header {
   border-bottom: 1px solid #e6d7d2;
 
   .marca {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 22px;
     font-weight: 700;
 
@@ -55,13 +58,28 @@ p {
   color: #53433f;
 }
 
+svg {
+  flex: none;
+  fill: none;
+  stroke: #a33a12;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .aviso {
+  display: flex;
+  gap: 12px;
   padding: 16px;
   border-radius: 12px;
   background: #fff1d6;
   color: #3d2a00;
   font-size: 14px;
   line-height: 20px;
+
+  svg {
+    stroke: #3d2a00;
+  }
 }
 
 form {
@@ -77,10 +95,17 @@ form {
   border-radius: 16px;
 }
 
+/* Sem texto de ajuda na última linha, o espaço do erro completa os 32px do mockup. */
+.cartao.sem-ajuda {
+  padding-bottom: 12px;
+}
+
 .linha {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 16px;
+  align-items: flex-start;
+  /* Os 20px reservados para o erro já separam as linhas; os 8px evitam que o rótulo encoste nele. */
+  gap: 8px 16px;
 
   mat-form-field {
     flex: 1 1 240px;
@@ -133,10 +158,21 @@ form {
 }
 
 .selo {
-  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
   border-radius: 8px;
   background: #ffe8b5;
   color: #5c3b00;
   font-size: 12px;
   font-weight: 500;
+}
+
+/* Em telas estreitas os campos curtos ocupam a linha toda. */
+@media (max-width: 600px) {
+  .linha .curto,
+  .linha .menor {
+    flex-grow: 1;
+  }
 }

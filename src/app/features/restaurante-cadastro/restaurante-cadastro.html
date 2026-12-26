@@ -1,14 +1,22 @@
 <header>
-  <span class="marca">Fominha <small>para restaurantes</small></span>
+  <span class="marca">
+    <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 11h18a9 9 0 0 1-18 0z" />
+      <path d="M8 7c0-1 1-1.5 1-2.5M12 7c0-1 1-1.5 1-2.5M16 7c0-1 1-1.5 1-2.5" />
+    </svg>
+    Fominha <small>para restaurantes</small>
+  </span>
   <span class="entrar">Já tem conta? <a routerLink="/entrar">Entrar</a></span>
 </header>
 
 <main>
   @if (cadastrado(); as restaurante) {
     <section class="cartao sucesso">
-      <span class="selo">Pendente de aprovação</span>
-      <h1>Cadastro recebido</h1>
-      <p>
+      <span class="selo" id="sucesso-situacao">Pendente de aprovação</span>
+      <h1 #tituloSucesso tabindex="-1" aria-describedby="sucesso-situacao sucesso-detalhe">
+        Cadastro recebido
+      </h1>
+      <p id="sucesso-detalhe">
         A {{ restaurante.nome }} foi cadastrada e está fechada. Entre com seu email para montar o
         cardápio enquanto o Admin analisa o pedido de aprovação.
       </p>
@@ -20,10 +28,16 @@
       <p>Crie o acesso do dono e os dados do restaurante. Cada dono tem um restaurante.</p>
     </div>
 
-    <p class="aviso">
-      Depois do cadastro o restaurante fica <strong>pendente de aprovação</strong>. Você já pode
-      montar o cardápio, mas só consegue abrir para pedidos depois que o Admin aprovar.
-    </p>
+    <div class="aviso">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5M12 7.5v.01" />
+      </svg>
+      <span>
+        Depois do cadastro o restaurante fica <strong>pendente de aprovação</strong>. Você já pode
+        montar o cardápio, mas só consegue abrir para pedidos depois que o Admin aprovar.
+      </span>
+    </div>
 
     <form [formGroup]="form" (ngSubmit)="enviar()">
       <section class="cartao">
@@ -31,7 +45,13 @@
         <div class="linha">
           <mat-form-field appearance="outline" class="inteiro">
             <mat-label>Nome do responsável</mat-label>
-            <input matInput formControlName="nomeResponsavel" maxlength="120" autocomplete="name" />
+            <input
+              matInput
+              formControlName="nomeResponsavel"
+              required
+              maxlength="120"
+              autocomplete="name"
+            />
             <mat-error>{{ erro('nomeResponsavel') }}</mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline">
@@ -40,6 +60,7 @@
               matInput
               type="email"
               formControlName="email"
+              required
               maxlength="180"
               autocomplete="email"
             />
@@ -47,7 +68,13 @@
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Senha</mat-label>
-            <input matInput type="password" formControlName="senha" autocomplete="new-password" />
+            <input
+              matInput
+              type="password"
+              formControlName="senha"
+              required
+              autocomplete="new-password"
+            />
             <mat-hint>Pelo menos 8 caracteres.</mat-hint>
             <mat-error>{{ erro('senha') }}</mat-error>
           </mat-form-field>
@@ -59,24 +86,24 @@
         <div class="linha">
           <mat-form-field appearance="outline" class="inteiro">
             <mat-label>Nome do restaurante</mat-label>
-            <input matInput formControlName="nomeRestaurante" maxlength="120" />
+            <input matInput formControlName="nomeRestaurante" required maxlength="120" />
             <mat-error>{{ erro('nomeRestaurante') }}</mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>CNPJ</mat-label>
-            <input matInput formControlName="cnpj" appMascara="cnpj" inputmode="numeric" />
+            <input matInput formControlName="cnpj" required appMascara="cnpj" inputmode="numeric" />
             <mat-error>{{ erro('cnpj') }}</mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Taxa de entrega (R$)</mat-label>
-            <input matInput formControlName="taxaEntrega" inputmode="decimal" />
+            <input matInput formControlName="taxaEntrega" required inputmode="decimal" />
             <mat-hint>Valor fixo cobrado em todo pedido.</mat-hint>
             <mat-error>{{ erro('taxaEntrega') }}</mat-error>
           </mat-form-field>
         </div>
       </section>
 
-      <section class="cartao">
+      <section class="cartao sem-ajuda">
         <h2>Endereço do restaurante</h2>
         <div class="linha">
           <mat-form-field appearance="outline" class="curto">
@@ -84,6 +111,7 @@
             <input
               matInput
               formControlName="cep"
+              required
               appMascara="cep"
               inputmode="numeric"
               autocomplete="postal-code"
@@ -92,12 +120,12 @@
           </mat-form-field>
           <mat-form-field appearance="outline" class="longo">
             <mat-label>Logradouro</mat-label>
-            <input matInput formControlName="logradouro" maxlength="150" />
+            <input matInput formControlName="logradouro" required maxlength="150" />
             <mat-error>{{ erro('logradouro') }}</mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline" class="menor">
             <mat-label>Número</mat-label>
-            <input matInput formControlName="numero" maxlength="20" />
+            <input matInput formControlName="numero" required maxlength="20" />
             <mat-error>{{ erro('numero') }}</mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline">
@@ -107,17 +135,17 @@
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Bairro</mat-label>
-            <input matInput formControlName="bairro" maxlength="100" />
+            <input matInput formControlName="bairro" required maxlength="100" />
             <mat-error>{{ erro('bairro') }}</mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Cidade</mat-label>
-            <input matInput formControlName="cidade" maxlength="100" />
+            <input matInput formControlName="cidade" required maxlength="100" />
             <mat-error>{{ erro('cidade') }}</mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline" class="menor">
             <mat-label>UF</mat-label>
-            <mat-select formControlName="uf">
+            <mat-select formControlName="uf" required>
               @for (uf of ufs; track uf) {
                 <mat-option [value]="uf">{{ uf }}</mat-option>
               }
@@ -133,7 +161,9 @@
 
       <div class="acoes">
         <a mat-stroked-button routerLink="/entrar">Cancelar</a>
-        <button mat-flat-button type="submit" [disabled]="enviando()">Cadastrar restaurante</button>
+        <button mat-flat-button type="submit" [disabled]="enviando()" disabledInteractive>
+          Cadastrar restaurante
+        </button>
       </div>
     </form>
   }

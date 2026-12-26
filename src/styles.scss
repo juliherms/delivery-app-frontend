@@ -17,6 +17,24 @@ html {
   --mat-sys-on-surface-variant: #53433f;
   --mat-sys-outline: #85736e;
   --mat-sys-error: #b3261e;
+
+  /* O mockup não usa espaçamento entre letras. */
+  --mat-sys-body-large-tracking: 0;
+  --mat-sys-body-medium-tracking: 0;
+  --mat-sys-body-small-tracking: 0;
+  --mat-sys-label-large-tracking: 0;
+
+  @include mat.button-overrides(
+    (
+      filled-container-height: 44px,
+      filled-container-shape: 22px,
+      outlined-container-height: 44px,
+      outlined-container-shape: 22px,
+      outlined-outline-color: #85736e,
+    )
+  );
+
+  @include mat.strong-focus-indicators();
 }
 
 body {
@@ -34,4 +52,21 @@ body {
 
 a {
   color: #a33a12;
+}
+
+a:hover {
+  color: #7a2a0c;
+}
+
+.mat-mdc-unelevated-button:hover:not(:disabled) {
+  --mat-button-filled-container-color: #8a300f;
+  --mat-button-filled-hover-state-layer-opacity: 0;
+}
+
+.mat-mdc-form-field.mat-form-field-invalid {
+  --mat-form-field-outlined-outline-width: 2px;
+}
+
+.mat-mdc-form-field-hint {
+  color: #53433f;
 }
