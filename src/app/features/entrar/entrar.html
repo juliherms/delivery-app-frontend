@@ -1,0 +1,44 @@
+<main>
+  <section class="cartao">
+    <h1>Entrar</h1>
+
+    @if (expirou()) {
+      <p class="aviso" role="status">Sua sessão expirou.</p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="enviar()">
+      @if (aviso(); as texto) {
+        <p class="erro-geral" role="alert">{{ texto }}</p>
+      }
+
+      <div class="linha">
+        <mat-form-field appearance="outline" class="inteiro">
+          <mat-label>Email</mat-label>
+          <input matInput type="email" formControlName="email" required autocomplete="email" />
+          <mat-error>{{ erro('email') }}</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="inteiro">
+          <mat-label>Senha</mat-label>
+          <input
+            matInput
+            type="password"
+            formControlName="senha"
+            required
+            autocomplete="current-password"
+          />
+          <mat-error>{{ erro('senha') }}</mat-error>
+        </mat-form-field>
+      </div>
+
+      <button mat-flat-button type="submit" [disabled]="enviando()" disabledInteractive>
+        Entrar
+      </button>
+    </form>
+
+    <nav aria-label="Criar conta">
+      <span>Ainda não tem conta?</span>
+      <a routerLink="/restaurantes/cadastro">Cadastrar meu restaurante</a>
+      <a routerLink="/entregadores/cadastro">Quero ser entregador</a>
+    </nav>
+  </section>
+</main>

@@ -1,0 +1,28 @@
+main {
+  max-width: 488px;
+}
+
+h1 {
+  margin-bottom: 24px;
+}
+
+.aviso,
+.erro-geral {
+  margin-bottom: 0;
+}
+
+.aviso {
+  margin-bottom: 24px;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e6d7d2;
+  font-size: 14px;
+  line-height: 20px;
+  color: #53433f;
+}
