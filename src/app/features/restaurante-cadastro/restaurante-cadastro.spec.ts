@@ -101,12 +101,12 @@ describe('Cadastro de restaurante', () => {
   it('desabilita o botão durante o envio e o reabilita se a API falhar', async () => {
     await preencherEEnviar();
     const botao = tela.querySelector<HTMLButtonElement>('button[type=submit]')!;
-    expect(botao.disabled).toBe(true);
+    expect(botao.getAttribute('aria-disabled')).toBe('true');
 
     http.expectOne('/api/v1/restaurantes').flush(null, { status: 500, statusText: 'Erro' });
     await fixture.whenStable();
 
-    expect(botao.disabled).toBe(false);
+    expect(botao.getAttribute('aria-disabled')).not.toBe('true');
   });
 
   function erroDe(rotulo: string): string | undefined {
@@ -349,6 +349,90 @@ describe('Cadastro de restaurante', () => {
 
       expect(erroDe(rotulo)).toBe('Recusado');
       expect(aviso()).toBeUndefined();
+    });
+  });
+
+  describe('foco', () => {
+    const focado = () => document.activeElement?.getAttribute('formcontrolname');
+
+    it('vai para o primeiro campo no envio vazio', async () => {
+      await enviarSemPreencher();
+
+      expect(focado()).toBe('nomeResponsavel');
+    });
+
+    it.each([
+      ['CEP', '1', 'cep'],
+      ['Cidade', '', 'cidade'],
+    ])('vai para o campo %s quando só ele está inválido', async (rotulo, valor, campo) => {
+      await preencherEEnviar('', { [rotulo]: valor });
+
+      expect(focado()).toBe(campo);
+    });
+
+    it('vai para o campo recusado pela API', async () => {
+      await preencherEEnviar();
+      http
+        .expectOne('/api/v1/restaurantes')
+        .flush({ detail: 'CNPJ já cadastrado.' }, { status: 409, statusText: 'Conflito' });
+      await fixture.whenStable();
+
+      expect(focado()).toBe('cnpj');
+    });
+
+    it('vai para o título do cartão de sucesso, para ser anunciado', async () => {
+      await preencherEEnviar();
+      http
+        .expectOne('/api/v1/restaurantes')
+        .flush({ nome: 'Cantina' }, { status: 201, statusText: 'Created' });
+      await fixture.whenStable();
+
+      expect(document.activeElement?.textContent?.trim()).toBe('Cadastro recebido');
+    });
+  });
+
+  describe('leitor de tela e teclado', () => {
+    const botao = () => tela.querySelector<HTMLButtonElement>('button[type=submit]')!;
+
+    it('mantém o botão focável durante o envio e após falha geral, sem enviar duas vezes', async () => {
+      await preencherEEnviar();
+      expect(botao().disabled).toBe(false);
+      botao().click();
+
+      http.expectOne('/api/v1/restaurantes').flush(null, { status: 500, statusText: 'Erro' });
+      await fixture.whenStable();
+
+      expect(botao().disabled).toBe(false);
+    });
+
+    it('anuncia como obrigatórios todos os campos, menos o complemento', () => {
+      const campos = [...tela.querySelectorAll('[formcontrolname]')];
+      const opcionais = campos
+        .filter((c) => c.getAttribute('aria-required') !== 'true' && !c.hasAttribute('required'))
+        .map((c) => c.getAttribute('formcontrolname'));
+
+      expect(opcionais).toEqual(['complemento']);
+      expect(tela.querySelector('.mat-mdc-form-field-required-marker')).toBeNull();
+    });
+
+    it('não tem no cabeçalho um segundo link que descarte o preenchimento', () => {
+      expect(tela.querySelectorAll('header a')).toHaveLength(1);
+    });
+
+    it('descreve o título de sucesso com a situação e a explicação', async () => {
+      await preencherEEnviar();
+      http
+        .expectOne('/api/v1/restaurantes')
+        .flush({ nome: 'Cantina' }, { status: 201, statusText: 'Created' });
+      await fixture.whenStable();
+
+      const descricao = document
+        .activeElement!.getAttribute('aria-describedby')!
+        .split(' ')
+        .map((id) => tela.querySelector('#' + id)!.textContent)
+        .join(' ');
+      expect(descricao).toContain('Pendente de aprovação');
+      expect(descricao).toContain('A Cantina foi cadastrada');
     });
   });
 });

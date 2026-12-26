@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
+import { MAT_FORM_FIELD_DEFAULT_OPTIONS, MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
@@ -56,9 +56,12 @@ const UFS = [
   ],
   templateUrl: './restaurante-cadastro.html',
   styleUrl: './restaurante-cadastro.scss',
+  providers: [{ provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { hideRequiredMarker: true } }],
 })
 export class RestauranteCadastro {
   private readonly api = inject(RestauranteApi);
+  private readonly pagina = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly tituloSucesso = viewChild<ElementRef<HTMLElement>>('tituloSucesso');
 
   protected readonly ufs = UFS;
   protected readonly enviando = signal(false);
@@ -82,13 +85,19 @@ export class RestauranteCadastro {
     uf: ['', v.uf],
   });
 
+  constructor() {
+    // Levar o foco ao título faz o leitor de tela anunciar o resultado.
+    effect(() => this.tituloSucesso()?.nativeElement.focus());
+  }
+
   protected erro(campo: keyof typeof this.form.controls): string {
     const erros = this.form.controls[campo].errors;
     return erros?.['mensagem'] ?? (erros ? 'Valor muito longo.' : '');
   }
 
   protected enviar(): void {
-    if (this.enviando() || this.form.invalid) return;
+    if (this.enviando()) return;
+    if (this.form.invalid) return this.focarPrimeiroErro();
     this.enviando.set(true);
     this.aviso.set(null);
     const enviado = this.form.getRawValue();
@@ -108,6 +117,15 @@ export class RestauranteCadastro {
       this.form.controls[campo].markAsTouched();
     }
     this.aviso.set(aviso);
+    this.focarPrimeiroErro();
     this.enviando.set(false);
+  }
+
+  /** Segue a ordem da tela, e não a do formulário. */
+  private focarPrimeiroErro(): void {
+    const campos = this.form.controls;
+    [...this.pagina.querySelectorAll<HTMLElement>('[formcontrolname]')]
+      .find((el) => campos[el.getAttribute('formcontrolname') as keyof typeof campos].invalid)
+      ?.focus();
   }
 }

@@ -1,6 +1,6 @@
 # Plano 01: cadastro de restaurante
 
-Status: aprovado. Feats 1 a 3 implementadas; feat 4 pendente.
+Status: aprovado. Feats 1 a 4 implementadas.
 
 ## Objetivo
 
