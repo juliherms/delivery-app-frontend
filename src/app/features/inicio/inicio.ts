@@ -1,7 +1,8 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
 import { Sessao } from '../../core/auth/sessao';
+import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
 
 /** Página provisória: as áreas de cada perfil têm planos próprios. */
 @Component({
@@ -48,20 +49,7 @@ export class Inicio {
   protected readonly usuario = this.sessao.atual();
 
   constructor() {
-    if (!this.usuario) return;
-    const vencer = () => {
-      this.sessao.expirar();
-      void this.router.navigate(['/entrar']);
-    };
-    const relogio = setTimeout(vencer, this.usuario.venceEm - Date.now());
-    // O temporizador pode atrasar se o computador dormir: confere de novo ao voltar à aba.
-    const { venceEm } = this.usuario;
-    const conferir = () => Date.now() >= venceEm && vencer();
-    document.addEventListener('visibilitychange', conferir);
-    inject(DestroyRef).onDestroy(() => {
-      clearTimeout(relogio);
-      document.removeEventListener('visibilitychange', conferir);
-    });
+    if (this.usuario) vigiarVencimento(this.usuario.venceEm);
   }
 
   protected sair(): void {

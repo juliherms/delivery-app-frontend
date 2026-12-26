@@ -46,6 +46,11 @@ export class Sessao {
     }
   }
 
+  /** O token de uma sessão válida, para as chamadas à API. */
+  token(): string | null {
+    return this.atual() && (JSON.parse(sessionStorage.getItem(CHAVE)!) as Guardada).token;
+  }
+
   encerrar(): void {
     sessionStorage.removeItem(CHAVE);
   }

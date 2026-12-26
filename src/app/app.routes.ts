@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { comSessao, semSessao } from './core/auth/guardas';
+import { clienteNaSuaConta, comSessao, semSessao, soCliente } from './core/auth/guardas';
 
 export const routes: Routes = [
   {
@@ -33,8 +33,14 @@ export const routes: Routes = [
   {
     path: 'inicio',
     title: 'Início',
-    canActivate: [comSessao],
+    canActivate: [comSessao, clienteNaSuaConta],
     loadComponent: () => import('./features/inicio/inicio').then((m) => m.Inicio),
+  },
+  {
+    path: 'minha-conta',
+    title: 'Minha conta',
+    canActivate: [comSessao, soCliente],
+    loadComponent: () => import('./features/minha-conta/minha-conta').then((m) => m.MinhaConta),
   },
   { path: '**', redirectTo: 'entrar' },
 ];

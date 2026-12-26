@@ -1,0 +1,248 @@
+import { HttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from '../../app.routes';
+import { provideApi } from '../../core/api/provide-api';
+import { Sessao } from '../../core/auth/sessao';
+
+function token(grupo: string): string {
+  const corpo = btoa(JSON.stringify({ email: 'ana@exemplo.com', groups: [grupo] })).replace(
+    /=+$/,
+    '',
+  );
+  return `cabecalho.${corpo}.assinatura`;
+}
+
+const CLIENTE = token('CLIENTE');
+
+const DADOS = {
+  codigo: 'c1',
+  nome: 'Ana Souza',
+  email: 'ana@exemplo.com',
+  cpf: '12345678900',
+  telefone: '85998765432',
+  enderecos: [
+    {
+      logradouro: 'Rua Silva Paulet',
+      numero: '1200',
+      complemento: 'Apto 302' as string | null,
+      bairro: 'Aldeota',
+      cidade: 'Fortaleza',
+      uf: 'CE',
+      cep: '60160230',
+    },
+  ],
+};
+
+describe('Minha conta', () => {
+  let harness: RouterTestingHarness;
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideApi(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  const url = () => TestBed.inject(Router).url;
+  const estabilizar = () => harness.fixture.whenStable();
+  const tela = () => harness.routeNativeElement!;
+  const texto = () => tela().textContent!.replace(/\s+/g, ' ');
+  const input = (rotulo: string) =>
+    [...tela().querySelectorAll('mat-label')]
+      .find((l) => l.textContent!.trim() === rotulo)!
+      .closest('mat-form-field')!
+      .querySelector('input')!;
+  const botao = (nome: string) =>
+    [...document.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+      b.textContent!.includes(nome),
+    )!;
+
+  async function ir(caminho: string) {
+    await harness.navigateByUrl(caminho);
+    await estabilizar();
+  }
+
+  async function entrarComo(jwt = CLIENTE, caminho = '/minha-conta') {
+    TestBed.inject(Sessao).iniciar({ token: jwt, expiresIn: 3600 });
+    await ir(caminho);
+  }
+
+  const pedido = () => http.expectOne({ method: 'GET', url: '/api/v1/clientes/me' });
+
+  async function responder(corpo: object | null = DADOS, status = 200) {
+    pedido().flush(corpo, { status, statusText: 'x' });
+    await estabilizar();
+  }
+
+  it('busca os dados com o token da sessão', async () => {
+    await entrarComo();
+
+    const req = pedido();
+    expect(req.request.headers.get('Authorization')).toBe(`Bearer ${CLIENTE}`);
+    expect(texto()).toContain('Carregando seus dados…');
+    req.flush(DADOS);
+  });
+
+  it.each(['/api/v1/auth/login', '/api/v1/clientes', '/api/v1/restaurantes', '/api/v1/x/mesas'])(
+    'não manda o token para %s',
+    async (caminho) => {
+      TestBed.inject(Sessao).iniciar({ token: CLIENTE, expiresIn: 3600 });
+      TestBed.inject(HttpClient).post(caminho, {}).subscribe();
+
+      const req = http.expectOne(caminho);
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush({});
+    },
+  );
+
+  it('mostra os dados somente para leitura, com o CPF mascarado', async () => {
+    await entrarComo();
+    await responder();
+
+    expect(input('Nome completo').value).toBe('Ana Souza');
+    expect(input('Telefone').value).toBe('(85) 99876-5432');
+    expect(input('Email').value).toBe('ana@exemplo.com');
+    expect(input('CPF').value).toBe('***.456.789-**');
+    for (const rotulo of ['Nome completo', 'Telefone', 'Email', 'CPF']) {
+      expect(input(rotulo).readOnly, rotulo).toBe(true);
+    }
+    expect(texto()).toContain('Não pode ser alterado.');
+  });
+
+  it('mostra o endereço de entrega', async () => {
+    await entrarComo();
+    await responder();
+
+    expect(texto()).toContain('Rua Silva Paulet, 1200, Apto 302');
+    expect(texto()).toContain('Aldeota · Fortaleza/CE · 60160-230');
+    expect(texto()).toContain(
+      'Para entregar em outro lugar, informe o endereço na hora de finalizar o pedido.',
+    );
+  });
+
+  it('sem complemento, a primeira linha termina no número', async () => {
+    await entrarComo();
+    await responder({ ...DADOS, enderecos: [{ ...DADOS.enderecos[0], complemento: null }] });
+
+    expect(tela().querySelector('.rua')!.textContent!.trim()).toBe('Rua Silva Paulet, 1200');
+    expect(texto()).not.toContain('null');
+  });
+
+  it.each([
+    ['8532221234', '(85) 3222-1234'],
+    ['+55 85 99876-5432', '+55 85 99876-5432'],
+    ['ramal 12', 'ramal 12'],
+  ])('mostra o telefone "%s" como "%s"', async (guardado, esperado) => {
+    await entrarComo();
+    await responder({ ...DADOS, telefone: guardado });
+
+    expect(input('Telefone').value).toBe(esperado);
+  });
+
+  it('tem no cabeçalho só o link Minha conta e o nome do cliente', async () => {
+    await entrarComo();
+    expect(tela().querySelector('header')!.textContent).toContain('ana@exemplo.com');
+    await responder();
+
+    const links = [...tela().querySelectorAll('header a')];
+    expect(links.map((l) => l.textContent!.trim())).toEqual(['Minha conta']);
+    expect(links[0].getAttribute('aria-current')).toBe('page');
+    expect(tela().querySelector('.inicial')!.textContent!.trim()).toBe('A');
+  });
+
+  it('sai pelo menu do nome', async () => {
+    await entrarComo();
+    await responder();
+    botao('Ana Souza').click();
+    await estabilizar();
+    botao('Sair').click();
+    await estabilizar();
+
+    expect(url()).toBe('/entrar');
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('numa falha, avisa e tenta de novo', async () => {
+    await entrarComo();
+    await responder(null, 500);
+
+    expect(tela().querySelector('[role=alert]')!.textContent).toContain(
+      'Não foi possível carregar seus dados.',
+    );
+    botao('Tentar novamente').click();
+    await estabilizar();
+    await responder();
+
+    expect(tela().querySelector('[role=alert]')).toBeNull();
+    expect(input('Nome completo').value).toBe('Ana Souza');
+  });
+
+  it('com 401, encerra a sessão e avisa que expirou', async () => {
+    await entrarComo();
+    await responder(null, 401);
+
+    expect(url()).toBe('/entrar');
+    expect(sessionStorage.length).toBe(0);
+    expect(texto()).toContain('Sua sessão expirou.');
+  });
+
+  it('com 401, não mostra a falha de carregamento enquanto vai para o login', async () => {
+    await entrarComo();
+    pedido().flush(null, { status: 401, statusText: 'x' });
+    harness.fixture.detectChanges();
+
+    expect(texto()).not.toContain('Não foi possível carregar seus dados.');
+    await estabilizar();
+  });
+
+  it('a inicial é maiúscula', async () => {
+    await entrarComo();
+    await responder({ ...DADOS, nome: 'bia Lima' });
+
+    expect(tela().querySelector('.inicial')!.textContent!.trim()).toBe('B');
+  });
+
+  it('quando a sessão vence com a tela aberta, volta ao login', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await entrarComo();
+    await responder();
+    await vi.advanceTimersByTimeAsync(3_601_000);
+    await estabilizar();
+
+    expect(url()).toBe('/entrar');
+    expect(texto()).toContain('Sua sessão expirou.');
+  });
+
+  it.each(['/minha-conta', '/inicio', '/entrar'])(
+    'o cliente em %s fica em Minha conta',
+    async (c) => {
+      await entrarComo(CLIENTE, c);
+
+      expect(url()).toBe('/minha-conta');
+      await responder();
+    },
+  );
+
+  it('outro perfil vai para a página inicial, sem buscar dados de cliente', async () => {
+    await entrarComo(token('ENTREGADOR'));
+
+    expect(url()).toBe('/inicio');
+  });
+
+  it('sem sessão, vai para o login', async () => {
+    await ir('/minha-conta');
+
+    expect(url()).toBe('/entrar');
+  });
+});

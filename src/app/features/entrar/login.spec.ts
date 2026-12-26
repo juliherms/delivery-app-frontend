@@ -97,7 +97,6 @@ describe('Login', () => {
   });
 
   it.each([
-    ['CLIENTE', 'Cliente'],
     ['RESTAURANTE', 'Restaurante'],
     ['ADMIN', 'Admin'],
   ])('mostra o perfil %s como %s', async (grupo, rotulo) => {
@@ -399,15 +398,15 @@ describe('Login', () => {
       expect(localStorage.length).toBe(0);
     });
 
-    it('com o código certo, cria a sessão e abre a página inicial', async () => {
+    it('com o código certo, cria a sessão e abre Minha conta', async () => {
       await abrirEtapa();
       await confirmar('123456');
       const pedido = verificacao();
       expect(pedido.request.body).toStrictEqual({ desafio: 'd1', codigo: '123456' });
       await flush(pedido, 200, { token: CLIENTE, expiresIn: 3600 });
 
-      expect(url()).toBe('/inicio');
-      expect(texto()).toContain('Cliente');
+      expect(url()).toBe('/minha-conta');
+      http.expectOne('/api/v1/clientes/me').flush(null, { status: 500, statusText: 'x' });
     });
 
     it('com código errado, avisa, continua na etapa e volta o foco ao campo', async () => {
@@ -596,7 +595,8 @@ describe('Login', () => {
       await clicar('Confirmar');
 
       http.expectNone('/api/v1/auth/mfa/verificar');
-      expect(url()).toBe('/inicio');
+      expect(url()).toBe('/minha-conta');
+      http.expectOne('/api/v1/clientes/me').flush(null, { status: 500, statusText: 'x' });
       navegar.mockRestore();
     });
 
