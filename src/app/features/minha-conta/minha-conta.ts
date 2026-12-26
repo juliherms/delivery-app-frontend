@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -47,7 +48,12 @@ function mascararCpf(cpf: string): string {
   ],
   templateUrl: './minha-conta.html',
   styleUrl: './minha-conta.scss',
-  providers: [{ provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { hideRequiredMarker: true } }],
+  providers: [
+    {
+      provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
+      useValue: { hideRequiredMarker: true, subscriptSizing: 'dynamic' },
+    },
+  ],
 })
 export class MinhaConta {
   private readonly api = inject(ClienteApi);
@@ -55,6 +61,7 @@ export class MinhaConta {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly anunciador = inject(LiveAnnouncer);
   private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private confirmacao?: MatSnackBarRef<unknown>;
   private readonly formulario = viewChild(FormGroupDirective);
@@ -98,8 +105,16 @@ export class MinhaConta {
     this.destroyRef.onDestroy(() => this.confirmacao?.dismiss());
   }
 
-  protected carregar(): void {
+  /** O botão some ao ser acionado: sem levar o foco a outro lugar, ele se perderia. */
+  protected tentarNovamente(): void {
+    this.tela.querySelector('h1')!.focus();
+    this.carregar();
+  }
+
+  private carregar(): void {
     this.falhou.set(false);
+    // Um `role="status"` que já nasce com texto costuma passar em silêncio.
+    void this.anunciador.announce('Carregando seus dados…', 1000);
     this.api
       .meusDados()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -153,7 +168,14 @@ export class MinhaConta {
     }
     this.cliente.set(cliente);
     this.salvando.set(false);
-    this.confirmacao = this.snackBar.open('Dados atualizados.', 'OK');
+    this.confirmacao = this.snackBar.open('Dados atualizados.', 'OK', {
+      panelClass: 'aviso-salvo',
+    });
+    // O "OK" some junto com o aviso: sem isto o foco se perderia.
+    this.confirmacao
+      .onAction()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.tela.querySelector<HTMLElement>('button[type=submit]')!.focus());
   }
 
   private aoFalhar(erro: HttpErrorResponse, enviado: { nome: string; telefone: string }): void {

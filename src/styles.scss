@@ -1,4 +1,8 @@
+@use '@angular/cdk' as cdk;
 @use '@angular/material' as mat;
+
+/* Esconde a região em que o `LiveAnnouncer` escreve para o leitor de tela. */
+@include cdk.a11y-visually-hidden();
 
 html {
   @include mat.theme(
@@ -69,4 +73,23 @@ a:hover {
 
 .mat-mdc-form-field-hint {
   color: #53433f;
+}
+
+/* Aviso de salvamento, escuro como no mockup. Fica no estilo global porque nasce fora da tela. */
+.aviso-salvo {
+  @include mat.snack-bar-overrides(
+    (
+      container-color: #362f2d,
+      supporting-text-color: #fbeeea,
+      button-color: #ffb59c,
+    )
+  );
+
+  &.mat-mdc-snack-bar-container {
+    margin: 24px 16px;
+
+    .mdc-snackbar__surface {
+      min-width: 0;
+    }
+  }
 }
