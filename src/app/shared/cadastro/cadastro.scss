@@ -1,34 +1,3 @@
-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  min-height: 64px;
-  padding: 0 24px;
-  background: #fff;
-  border-bottom: 1px solid #e6d7d2;
-
-  .marca {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 22px;
-    font-weight: 700;
-
-    small {
-      font-size: 14px;
-      font-weight: 500;
-      color: #53433f;
-    }
-  }
-
-  .entrar {
-    margin-left: auto;
-    font-size: 14px;
-    color: #53433f;
-  }
-}
-
 main {
   max-width: 880px;
   margin: 0 auto;

@@ -10,7 +10,10 @@ import { RestauranteApi } from '../../core/api/restaurante-api';
 import { RestauranteResponse } from '../../core/api/restaurante.models';
 import { Mascara } from '../../shared/mascara';
 import * as v from '../../shared/validadores';
-import { interpretarErro } from './interpretar-erro';
+import { Cabecalho } from '../../shared/cadastro/cabecalho';
+import { interpretarErro } from '../../shared/cadastro/erros-da-api';
+import { focarPrimeiroErro, marcarCampos, mensagemDeErro } from '../../shared/cadastro/formulario';
+import { CAMPOS, CONFLITOS } from './mapa-da-api';
 import { CadastroForm, montarRequest } from './montar-request';
 
 const UFS = [
@@ -47,6 +50,7 @@ const UFS = [
   selector: 'app-restaurante-cadastro',
   imports: [
     ReactiveFormsModule,
+    Cabecalho,
     Mascara,
     RouterLink,
     MatButtonModule,
@@ -55,7 +59,7 @@ const UFS = [
     MatSelectModule,
   ],
   templateUrl: './restaurante-cadastro.html',
-  styleUrl: './restaurante-cadastro.scss',
+  styleUrl: '../../shared/cadastro/cadastro.scss',
   providers: [{ provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { hideRequiredMarker: true } }],
 })
 export class RestauranteCadastro {
@@ -91,13 +95,12 @@ export class RestauranteCadastro {
   }
 
   protected erro(campo: keyof typeof this.form.controls): string {
-    const erros = this.form.controls[campo].errors;
-    return erros?.['mensagem'] ?? (erros ? 'Valor muito longo.' : '');
+    return mensagemDeErro(this.form.controls[campo]);
   }
 
   protected enviar(): void {
     if (this.enviando()) return;
-    if (this.form.invalid) return this.focarPrimeiroErro();
+    if (this.form.invalid) return focarPrimeiroErro(this.pagina, this.form);
     this.enviando.set(true);
     this.aviso.set(null);
     const enviado = this.form.getRawValue();
@@ -107,25 +110,11 @@ export class RestauranteCadastro {
     });
   }
 
-  /** O erro posto no campo some sozinho quando ele é editado, pois os validadores rodam de novo. */
   private mostrarErro(erro: HttpErrorResponse, enviado: CadastroForm): void {
-    const { campos, aviso } = interpretarErro(erro);
-    for (const [campo, mensagem] of campos) {
-      // Editado durante o envio: o erro se refere a um valor que já não está na tela.
-      if (this.form.controls[campo].value !== enviado[campo]) continue;
-      this.form.controls[campo].setErrors({ mensagem });
-      this.form.controls[campo].markAsTouched();
-    }
+    const { campos, aviso } = interpretarErro(erro, CAMPOS, CONFLITOS);
+    marcarCampos(this.form, enviado, campos);
     this.aviso.set(aviso);
-    this.focarPrimeiroErro();
+    focarPrimeiroErro(this.pagina, this.form);
     this.enviando.set(false);
-  }
-
-  /** Segue a ordem da tela, e não a do formulário. */
-  private focarPrimeiroErro(): void {
-    const campos = this.form.controls;
-    [...this.pagina.querySelectorAll<HTMLElement>('[formcontrolname]')]
-      .find((el) => campos[el.getAttribute('formcontrolname') as keyof typeof campos].invalid)
-      ?.focus();
   }
 }
