@@ -7,6 +7,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { RestauranteApi } from '../../core/api/restaurante-api';
 import { RestauranteResponse } from '../../core/api/restaurante.models';
+import { Mascara } from '../../shared/mascara';
+import * as v from '../../shared/validadores';
 import { montarRequest } from './montar-request';
 
 const UFS = [
@@ -43,6 +45,7 @@ const UFS = [
   selector: 'app-restaurante-cadastro',
   imports: [
     ReactiveFormsModule,
+    Mascara,
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
@@ -60,23 +63,28 @@ export class RestauranteCadastro {
   protected readonly cadastrado = signal<RestauranteResponse | null>(null);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    nomeResponsavel: '',
-    email: '',
-    senha: '',
-    nomeRestaurante: '',
-    cnpj: '',
-    taxaEntrega: '',
-    cep: '',
-    logradouro: '',
-    numero: '',
+    nomeResponsavel: ['', v.obrigatorio],
+    email: ['', v.email],
+    senha: ['', v.senha],
+    nomeRestaurante: ['', v.obrigatorio],
+    cnpj: ['', v.cnpj],
+    taxaEntrega: ['', v.taxa],
+    cep: ['', v.cep],
+    logradouro: ['', v.obrigatorio],
+    numero: ['', v.obrigatorio],
     complemento: '',
-    bairro: '',
-    cidade: '',
-    uf: '',
+    bairro: ['', v.obrigatorio],
+    cidade: ['', v.obrigatorio],
+    uf: ['', v.uf],
   });
 
+  protected erro(campo: keyof typeof this.form.controls): string {
+    const erros = this.form.controls[campo].errors;
+    return erros?.['mensagem'] ?? (erros ? 'Valor muito longo.' : '');
+  }
+
   protected enviar(): void {
-    if (this.enviando()) return;
+    if (this.enviando() || this.form.invalid) return;
     this.enviando.set(true);
     this.api.cadastrar(montarRequest(this.form.getRawValue())).subscribe({
       next: (restaurante) => this.cadastrado.set(restaurante),

@@ -1,4 +1,5 @@
 import { CadastrarRestauranteRequest } from '../../core/api/restaurante.models';
+import { lerValor } from '../../shared/moeda';
 
 export interface CadastroForm {
   nomeResponsavel: string;
@@ -16,13 +17,6 @@ export interface CadastroForm {
   uf: string;
 }
 
-/** Aceita "7,90" e "7.90". Vazio vira NaN (e não 0), para a API recusar. */
-function lerValor(texto: string): number {
-  const limpo = texto.trim();
-  if (!limpo) return NaN;
-  return Number(limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo);
-}
-
 export function montarRequest(form: CadastroForm): CadastrarRestauranteRequest {
   const complemento = form.complemento.trim();
   return {
@@ -31,7 +25,7 @@ export function montarRequest(form: CadastroForm): CadastrarRestauranteRequest {
     senha: form.senha,
     nomeRestaurante: form.nomeRestaurante.trim(),
     cnpj: form.cnpj.trim(),
-    taxaEntrega: lerValor(form.taxaEntrega),
+    taxaEntrega: lerValor(form.taxaEntrega) ?? NaN,
     endereco: {
       logradouro: form.logradouro.trim(),
       numero: form.numero.trim(),
