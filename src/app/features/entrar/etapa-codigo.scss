@@ -1,17 +1,43 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
 p {
-  margin-bottom: 24px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.explicacao {
+  color: #53433f;
   /* Um email longo não tem onde quebrar em telas estreitas. */
   overflow-wrap: anywhere;
 }
 
-.erro-geral {
-  margin-bottom: 0;
+/* Vazia, a região não pode abrir um segundo espaço no cartão. */
+[role='status']:empty {
+  margin-top: -24px;
+}
+
+.aviso {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fff1d6;
+  color: #3d2a00;
 }
 
 form {
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+app-alerta {
+  margin-bottom: 20px;
+}
+
+button + button {
+  margin-top: 8px;
 }
