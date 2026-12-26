@@ -1,0 +1,84 @@
+<app-cabecalho publico="entregadores" />
+
+<main>
+  @if (envio.cadastrado(); as entregador) {
+    <section class="cartao sucesso">
+      <span class="selo" id="sucesso-situacao">Pendente de aprovação</span>
+      <h1 #tituloSucesso tabindex="-1" aria-describedby="sucesso-situacao sucesso-detalhe">
+        Cadastro recebido
+      </h1>
+      <p id="sucesso-detalhe">
+        {{ entregador.nome }}, seu cadastro foi recebido. Você já pode entrar com email e senha; o
+        Admin ainda vai conferir seus dados.
+      </p>
+      <a mat-flat-button routerLink="/entrar">Entrar</a>
+    </section>
+  } @else {
+    <div>
+      <h1>Quero ser entregador</h1>
+      <p>Preencha seus dados. O Admin confere e aprova o cadastro.</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="envio.enviar()">
+      <section class="cartao sem-ajuda">
+        <div class="linha">
+          <mat-form-field appearance="outline" class="inteiro">
+            <mat-label>Nome completo</mat-label>
+            <input matInput formControlName="nome" required maxlength="120" autocomplete="name" />
+            <mat-error>{{ erro('nome') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="metade ajuda-longa" subscriptSizing="dynamic">
+            <mat-label>Email</mat-label>
+            <input
+              matInput
+              type="email"
+              formControlName="email"
+              required
+              maxlength="180"
+              autocomplete="email"
+            />
+            <mat-hint>Um email só pode ter um tipo de conta.</mat-hint>
+            <mat-error>{{ erro('email') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="metade">
+            <mat-label>Senha</mat-label>
+            <input
+              matInput
+              type="password"
+              formControlName="senha"
+              required
+              autocomplete="new-password"
+            />
+            <mat-hint>Pelo menos 8 caracteres.</mat-hint>
+            <mat-error>{{ erro('senha') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="metade">
+            <mat-label>CPF</mat-label>
+            <input matInput formControlName="cpf" required appMascara="cpf" inputmode="numeric" />
+            <mat-error>{{ erro('cpf') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="metade">
+            <mat-label>Veículo</mat-label>
+            <mat-select formControlName="veiculo" required>
+              @for (veiculo of veiculos; track veiculo) {
+                <mat-option [value]="veiculo">{{ veiculo }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ erro('veiculo') }}</mat-error>
+          </mat-form-field>
+        </div>
+      </section>
+
+      @if (envio.aviso(); as texto) {
+        <p class="erro-geral" role="alert">{{ texto }}</p>
+      }
+
+      <div class="acoes">
+        <a mat-stroked-button routerLink="/entrar">Cancelar</a>
+        <button mat-flat-button type="submit" [disabled]="envio.enviando()" disabledInteractive>
+          Enviar cadastro
+        </button>
+      </div>
+    </form>
+  }
+</main>

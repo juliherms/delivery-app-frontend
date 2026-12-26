@@ -1,7 +1,7 @@
 <app-cabecalho publico="restaurantes" />
 
 <main>
-  @if (cadastrado(); as restaurante) {
+  @if (envio.cadastrado(); as restaurante) {
     <section class="cartao sucesso">
       <span class="selo" id="sucesso-situacao">Pendente de aprovação</span>
       <h1 #tituloSucesso tabindex="-1" aria-describedby="sucesso-situacao sucesso-detalhe">
@@ -30,7 +30,7 @@
       </span>
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="enviar()">
+    <form [formGroup]="form" (ngSubmit)="envio.enviar()">
       <section class="cartao">
         <h2>Acesso do dono</h2>
         <div class="linha">
@@ -146,13 +146,13 @@
         </div>
       </section>
 
-      @if (aviso(); as texto) {
+      @if (envio.aviso(); as texto) {
         <p class="erro-geral" role="alert">{{ texto }}</p>
       }
 
       <div class="acoes">
         <a mat-stroked-button routerLink="/entrar">Cancelar</a>
-        <button mat-flat-button type="submit" [disabled]="enviando()" disabledInteractive>
+        <button mat-flat-button type="submit" [disabled]="envio.enviando()" disabledInteractive>
           Cadastrar restaurante
         </button>
       </div>

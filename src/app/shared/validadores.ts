@@ -37,9 +37,24 @@ function cnpjValido(texto: string): boolean {
   });
 }
 
+function cpfValido(texto: string): boolean {
+  if (!/^[\d.\- ]+$/.test(texto)) return false;
+  const d = texto.replace(/\D/g, '');
+  if (d.length !== 11 || /^(\d)\1*$/.test(d)) return false;
+  return [9, 10].every((posicao) => {
+    let soma = 0;
+    for (let i = 0; i < posicao; i++) soma += Number(d[i]) * (posicao + 1 - i);
+    return Number(d[posicao]) === ((soma * 10) % 11) % 10;
+  });
+}
+
+export const cpf = validador(cpfValido, 'CPF inválido.');
 export const cnpj = validador(cnpjValido, 'CNPJ inválido.');
 export const cep = validador((texto) => /^\d{5}-?\d{3}$/.test(texto), 'CEP inválido.');
 export const taxa = validador((texto) => lerValor(texto) !== null, 'Informe um valor como 7,90.');
 
 export const uf: ValidatorFn = (controle) =>
   controle.value ? null : { mensagem: 'Selecione a UF.' };
+
+export const veiculo: ValidatorFn = (controle) =>
+  controle.value ? null : { mensagem: 'Selecione o veículo.' };
