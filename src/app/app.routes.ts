@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { clienteNaSuaConta, comSessao, semSessao, soCliente } from './core/auth/guardas';
+import { cadaUmNaSuaArea, comSessao, semSessao, soPerfil } from './core/auth/guardas';
 
 export const routes: Routes = [
   {
@@ -33,14 +33,21 @@ export const routes: Routes = [
   {
     path: 'inicio',
     title: 'Início',
-    canActivate: [comSessao, clienteNaSuaConta],
+    canActivate: [comSessao, cadaUmNaSuaArea],
     loadComponent: () => import('./features/inicio/inicio').then((m) => m.Inicio),
   },
   {
     path: 'minha-conta',
     title: 'Minha conta',
-    canActivate: [comSessao, soCliente],
+    canActivate: [comSessao, soPerfil('Cliente')],
     loadComponent: () => import('./features/minha-conta/minha-conta').then((m) => m.MinhaConta),
+  },
+  {
+    path: 'meu-restaurante',
+    title: 'Meu restaurante',
+    canActivate: [comSessao, soPerfil('Restaurante')],
+    loadComponent: () =>
+      import('./features/meu-restaurante/meu-restaurante').then((m) => m.MeuRestaurante),
   },
   { path: '**', redirectTo: 'entrar' },
 ];

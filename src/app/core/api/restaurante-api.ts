@@ -7,6 +7,10 @@ import { CadastrarRestauranteRequest, RestauranteResponse } from './restaurante.
 export class RestauranteApi {
   private readonly http = inject(HttpClient);
 
+  meuRestaurante(): Observable<RestauranteResponse> {
+    return this.http.get<RestauranteResponse>('/api/v1/restaurantes/me');
+  }
+
   cadastrar(request: CadastrarRestauranteRequest): Observable<RestauranteResponse> {
     return this.http.post<RestauranteResponse>('/api/v1/restaurantes', request);
   }

@@ -39,6 +39,11 @@ export function formatarTelefone(guardado: string): string {
   return brasileiro ? aplicar(guardado, 'telefone') : guardado;
 }
 
+/** Para mostrar um CNPJ guardado só com os dígitos. */
+export function formatarCnpj(digitos: string): string {
+  return aplicar(digitos, 'cnpj');
+}
+
 /** Posição logo depois do enésimo dígito. */
 function posicaoApos(texto: string, quantidade: number): number {
   let posicao = 0;

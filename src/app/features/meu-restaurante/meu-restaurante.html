@@ -1,0 +1,45 @@
+<nav aria-label="Menu do restaurante">
+  <span class="marca">
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 11h18a9 9 0 0 1-18 0z" />
+      <path d="M8 7c0-1 1-1.5 1-2.5M12 7c0-1 1-1.5 1-2.5M16 7c0-1 1-1.5 1-2.5" />
+    </svg>
+    Fominha
+  </span>
+  <a routerLink="/meu-restaurante" aria-current="page">Meu restaurante</a>
+  <button type="button" class="sair" (click)="sair()">Sair</button>
+</nav>
+
+<main>
+  @if (dados(); as d) {
+    <div class="titulo">
+      <h1>{{ d.nome }}</h1>
+      <span class="selo" [attr.data-situacao]="d.situacao">{{ d.selo }}</span>
+    </div>
+    <p class="aviso" [attr.data-situacao]="d.situacao">{{ d.aviso }}</p>
+
+    <section class="cartao" aria-labelledby="titulo-dados">
+      <h2 id="titulo-dados">Dados do restaurante</h2>
+      <dl>
+        <dt>CNPJ</dt>
+        <dd>{{ d.cnpj }}</dd>
+        <dt>Taxa de entrega</dt>
+        <dd>{{ d.taxaEntrega }}</dd>
+        <dt>Endereço</dt>
+        <dd>{{ d.endereco }}</dd>
+        <dt>Responsável</dt>
+        <dd>{{ d.responsavel }}</dd>
+      </dl>
+    </section>
+  } @else {
+    <h1>Meu restaurante</h1>
+    @if (falhou()) {
+      <div class="falha">
+        <p role="alert">Não foi possível carregar seu restaurante.</p>
+        <button mat-stroked-button type="button" (click)="carregar()">Tentar novamente</button>
+      </div>
+    } @else {
+      <p>Carregando seu restaurante…</p>
+    }
+  }
+</main>

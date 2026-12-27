@@ -1,16 +1,27 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { Sessao } from './sessao';
+import { Usuario } from './token';
 
 export const comSessao: CanActivateFn = () =>
   inject(Sessao).atual() ? true : inject(Router).createUrlTree(['/entrar']);
 
-/** Só o cliente tem área própria; os outros perfis ficam na página inicial. */
-export const soCliente: CanActivateFn = () =>
-  inject(Sessao).atual()?.perfil === 'Cliente' || inject(Router).createUrlTree(['/inicio']);
+/** Os perfis com área própria; os outros ficam na página inicial. */
+const AREAS: Partial<Record<Usuario['perfil'], string>> = {
+  Cliente: '/minha-conta',
+  Restaurante: '/meu-restaurante',
+};
 
-export const clienteNaSuaConta: CanActivateFn = () =>
-  inject(Sessao).atual()?.perfil !== 'Cliente' || inject(Router).createUrlTree(['/minha-conta']);
+export const soPerfil =
+  (perfil: Usuario['perfil']): CanActivateFn =>
+  () =>
+    inject(Sessao).atual()?.perfil === perfil || inject(Router).createUrlTree(['/inicio']);
+
+export const cadaUmNaSuaArea: CanActivateFn = () => {
+  const usuario = inject(Sessao).atual();
+  const area = usuario && AREAS[usuario.perfil];
+  return area ? inject(Router).createUrlTree([area]) : true;
+};
 
 export const semSessao: CanActivateFn = () =>
   inject(Sessao).atual() ? inject(Router).createUrlTree(['/inicio']) : true;
