@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Router, RouterLink } from '@angular/router';
 import { RestauranteApi } from '../../core/api/restaurante-api';
 import { RestauranteResponse } from '../../core/api/restaurante.models';
@@ -11,29 +12,38 @@ import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
 import { linhasDoEndereco } from '../../shared/endereco/endereco';
 import { formatarCnpj } from '../../shared/mascara';
 
-const SITUACOES: Record<RestauranteResponse['status'], { selo: string; aviso: string }> = {
+const SITUACOES: Record<
+  RestauranteResponse['status'],
+  { selo: string; aviso: string; abertura: string }
+> = {
   PENDENTE_APROVACAO: {
     selo: 'Pendente de aprovação',
     aviso:
       'O Admin ainda não aprovou seu restaurante. Monte categorias e produtos à vontade; ele aparece para os clientes depois da aprovação.',
+    abertura: 'Só é possível abrir depois da aprovação.',
   },
   ATIVO: {
     selo: 'Ativo',
     aviso:
       'Seu restaurante aparece na lista pública. Abra quando estiver pronto para receber pedidos.',
+    abertura:
+      'Aberto: clientes podem pedir. Fechado: o cardápio continua visível, mas sem pedidos novos.',
   },
   BLOQUEADO: {
     selo: 'Bloqueado',
     aviso:
       'O Admin bloqueou seu restaurante e ele foi fechado. Pedidos já recebidos continuam: você pode aceitar, preparar e marcar como pronto.',
+    abertura: 'Restaurante bloqueado não pode abrir. Quando reativado, ele volta fechado.',
   },
 };
+
+const FALHA_AO_ALTERAR = 'Não foi possível alterar. Tente novamente.';
 
 const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 @Component({
   selector: 'app-meu-restaurante',
-  imports: [RouterLink, MatButtonModule],
+  imports: [RouterLink, MatButtonModule, MatSlideToggleModule],
   templateUrl: './meu-restaurante.html',
   styleUrl: './meu-restaurante.scss',
 })
@@ -46,6 +56,12 @@ export class MeuRestaurante {
 
   protected readonly restaurante = signal<RestauranteResponse | null>(null);
   protected readonly falhou = signal(false);
+  /** A posição que a pessoa escolheu, enquanto a API não responde. */
+  private readonly pedida = signal<boolean | null>(null);
+  private readonly enviando = computed(() => this.pedida() !== null);
+  protected readonly avisoDaAbertura = signal<string | null>(null);
+  protected readonly aberto = computed(() => this.restaurante()?.aberto ?? false);
+  protected readonly chave = computed(() => this.pedida() ?? this.aberto());
 
   protected readonly dados = computed(() => {
     const r = this.restaurante();
@@ -81,6 +97,50 @@ export class MeuRestaurante {
           if (erro.status !== 401) this.falhou.set(true);
         },
       });
+  }
+
+  protected alterarAbertura({ checked, source }: MatSlideToggleChange): void {
+    // Com um envio em curso, a chave continua mostrando o que já foi pedido.
+    if (this.enviando()) {
+      source.checked = this.chave();
+      return;
+    }
+    this.pedida.set(checked);
+    this.avisoDaAbertura.set(null);
+    this.api
+      .alterarAbertura(checked)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (restaurante) => this.concluirAbertura(restaurante),
+        error: (erro: HttpErrorResponse) => {
+          if (erro.status === 422) return this.recarregarDepoisDeRecusa();
+          // No 401 o interceptor já encerra a sessão e leva ao login.
+          if (erro.status !== 401) this.concluirAbertura(null, FALHA_AO_ALTERAR);
+        },
+      });
+  }
+
+  /** A API recusou porque a situação mudou no servidor: a tela precisa mostrar a atual. */
+  private recarregarDepoisDeRecusa(): void {
+    this.api
+      .meuRestaurante()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (restaurante) =>
+          this.concluirAbertura(restaurante, 'Seu restaurante não pode abrir agora.'),
+        error: (erro: HttpErrorResponse) => {
+          if (erro.status !== 401) this.concluirAbertura(null, FALHA_AO_ALTERAR);
+        },
+      });
+  }
+
+  private concluirAbertura(
+    restaurante: RestauranteResponse | null,
+    aviso: string | null = null,
+  ): void {
+    if (restaurante) this.restaurante.set(restaurante);
+    this.pedida.set(null);
+    this.avisoDaAbertura.set(aviso);
   }
 
   protected sair(): void {

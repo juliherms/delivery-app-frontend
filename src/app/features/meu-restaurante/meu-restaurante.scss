@@ -140,6 +140,41 @@ dt {
   color: #53433f;
 }
 
+.abertura {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+
+  .explicacao {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  h2 {
+    margin-bottom: 4px;
+  }
+
+  p {
+    font-size: 14px;
+    line-height: 20px;
+    color: #53433f;
+  }
+
+  .erro-geral {
+    flex-basis: 100%;
+    color: var(--mat-sys-error);
+  }
+}
+
+.controle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
 .falha {
   display: flex;
   flex-direction: column;

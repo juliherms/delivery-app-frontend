@@ -211,4 +211,134 @@ describe('Meu restaurante', () => {
 
     expect(url()).toBe('/entrar');
   });
+
+  describe('receber pedidos', () => {
+    const chave = () => tela().querySelector<HTMLButtonElement>('button[role=switch]')!;
+    const ligada = () => chave().getAttribute('aria-checked') === 'true';
+    const rotulo = () => tela().querySelector('.estado')!.textContent!.trim();
+    const alerta = () => tela().querySelector('[role=alert]')?.textContent?.trim();
+    const mudanca = () =>
+      http.expectOne({ method: 'PATCH', url: '/api/v1/restaurantes/me/abertura' });
+
+    async function abrir(extra: object = {}) {
+      await entrarComo();
+      await responder({ ...DADOS, ...extra });
+    }
+
+    async function acionar() {
+      chave().click();
+      await estabilizar();
+    }
+
+    async function concluir(corpo: object | null, status = 200) {
+      mudanca().flush(corpo, { status, statusText: 'x' });
+      await estabilizar();
+    }
+
+    it.each([
+      [false, 'Fechado'],
+      [true, 'Aberto'],
+    ])('com aberto=%s mostra "%s"', async (aberto, esperado) => {
+      await abrir({ aberto });
+
+      expect(ligada()).toBe(aberto);
+      expect(rotulo()).toBe(esperado);
+      expect(chave().getAttribute('aria-label')).toBe('Restaurante aberto');
+      expect(texto()).toContain('Aberto: clientes podem pedir.');
+    });
+
+    it('abre e fecha, com o token, e o rótulo acompanha a resposta', async () => {
+      await abrir();
+      await acionar();
+
+      expect(rotulo()).toBe('Fechado');
+      const req = mudanca();
+      expect(req.request.body).toEqual({ aberto: true });
+      expect(req.request.headers.get('Authorization')).toBe(`Bearer ${DONO}`);
+      req.flush({ ...DADOS, aberto: true });
+      await estabilizar();
+      expect(rotulo()).toBe('Aberto');
+      expect(ligada()).toBe(true);
+
+      await acionar();
+      const volta = mudanca();
+      expect(volta.request.body).toEqual({ aberto: false });
+      volta.flush(DADOS);
+      await estabilizar();
+      expect(rotulo()).toBe('Fechado');
+      expect(ligada()).toBe(false);
+    });
+
+    it.each([
+      ['PENDENTE_APROVACAO', 'Só é possível abrir depois da aprovação.'],
+      ['BLOQUEADO', 'Restaurante bloqueado não pode abrir. Quando reativado, ele volta fechado.'],
+    ])('%s não deixa abrir', async (status, explicacao) => {
+      await abrir({ status });
+      await acionar();
+
+      expect(chave().disabled).toBe(true);
+      expect(ligada()).toBe(false);
+      expect(rotulo()).toBe('Fechado');
+      expect(texto()).toContain(explicacao);
+    });
+
+    it('não envia duas vezes', async () => {
+      await abrir();
+      await acionar();
+      await acionar();
+
+      expect(ligada()).toBe(true);
+      await concluir({ ...DADOS, aberto: true });
+      expect(ligada()).toBe(true);
+    });
+
+    it('numa falha, a chave volta e a tela avisa; a próxima tentativa limpa o aviso', async () => {
+      await abrir();
+      await acionar();
+      await concluir(null, 500);
+
+      expect(ligada()).toBe(false);
+      expect(rotulo()).toBe('Fechado');
+      expect(alerta()).toBe('Não foi possível alterar. Tente novamente.');
+
+      await acionar();
+      expect(alerta()).toBeUndefined();
+      await concluir({ ...DADOS, aberto: true });
+      expect(rotulo()).toBe('Aberto');
+    });
+
+    it('com 422, busca de novo e mostra a situação atual', async () => {
+      await abrir();
+      await acionar();
+      await concluir(null, 422);
+      await responder({ ...DADOS, status: 'BLOQUEADO' });
+
+      expect(tela().querySelector('.selo')!.textContent!.trim()).toBe('Bloqueado');
+      expect(chave().disabled).toBe(true);
+      expect(ligada()).toBe(false);
+      expect(alerta()).toBe('Seu restaurante não pode abrir agora.');
+    });
+
+    it('com 422 e a nova busca falhando, mantém os dados e avisa', async () => {
+      await abrir();
+      await acionar();
+      await concluir(null, 422);
+      await responder(null, 500);
+
+      expect(dado('CNPJ')).toBe('12.345.678/0001-90');
+      expect(ligada()).toBe(false);
+      expect(alerta()).toBe('Não foi possível alterar. Tente novamente.');
+    });
+
+    it('com 401, vai para o login sem avisar falha', async () => {
+      await abrir();
+      await acionar();
+      mudanca().flush(null, { status: 401, statusText: 'x' });
+      harness.fixture.detectChanges();
+
+      expect(texto()).not.toContain('Não foi possível alterar.');
+      await estabilizar();
+      expect(url()).toBe('/entrar');
+    });
+  });
 });

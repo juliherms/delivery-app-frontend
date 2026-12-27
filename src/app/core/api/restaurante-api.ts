@@ -11,6 +11,10 @@ export class RestauranteApi {
     return this.http.get<RestauranteResponse>('/api/v1/restaurantes/me');
   }
 
+  alterarAbertura(aberto: boolean): Observable<RestauranteResponse> {
+    return this.http.patch<RestauranteResponse>('/api/v1/restaurantes/me/abertura', { aberto });
+  }
+
   cadastrar(request: CadastrarRestauranteRequest): Observable<RestauranteResponse> {
     return this.http.post<RestauranteResponse>('/api/v1/restaurantes', request);
   }
