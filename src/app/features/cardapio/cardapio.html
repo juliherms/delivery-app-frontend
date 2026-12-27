@@ -1,0 +1,78 @@
+<nav appMenuRestaurante aria-label="Menu do restaurante"></nav>
+
+<main>
+  <h1 tabindex="-1">Cardápio</h1>
+
+  @if (categorias(); as lista) {
+    <div class="colunas">
+      <section class="cartao categorias" aria-labelledby="titulo-categorias">
+        <h2 id="titulo-categorias">Categorias · ordem de exibição</h2>
+        @if (lista.length) {
+          <ul>
+            @for (c of lista; track c.codigo) {
+              <li>
+                <button
+                  type="button"
+                  class="escolher"
+                  [attr.aria-current]="c.codigo === selecionada()?.codigo ? 'true' : null"
+                  (click)="escolher(c.codigo)"
+                >
+                  <span class="ordem">{{ c.ordem }}</span>&ngsp;
+                  <span
+                    >{{ c.nome }} <span class="quantidade">({{ c.produtos.length }})</span></span
+                  >
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="vazio">Nenhuma categoria ainda.</p>
+        }
+      </section>
+
+      @if (selecionada(); as c) {
+        <section class="cartao produtos" [attr.aria-label]="'Produtos de ' + c.nome">
+          <h2>{{ c.nome }}</h2>
+          @if (c.produtos.length) {
+            <div class="rolagem">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Produto</th>
+                    <th scope="col">Preço</th>
+                    <th scope="col">Disponível</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of c.produtos; track p.codigo) {
+                    <tr [class.oculto]="!p.disponivel">
+                      <th scope="row">{{ p.nome }}</th>
+                      <td>{{ p.preco }}</td>
+                      <td>
+                        <span class="disponibilidade">
+                          <svg width="12" height="12" aria-hidden="true">
+                            <circle cx="6" cy="6" r="5" />
+                          </svg>
+                          {{ p.disponivel ? 'Sim' : 'Não · oculto' }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="vazio">Nenhum produto nesta categoria.</p>
+          }
+        </section>
+      }
+    </div>
+  } @else if (falhou()) {
+    <div class="falha">
+      <p role="alert">Não foi possível carregar seu cardápio.</p>
+      <button mat-stroked-button type="button" (click)="tentarNovamente()">Tentar novamente</button>
+    </div>
+  } @else {
+    <p>Carregando seu cardápio…</p>
+  }
+</main>

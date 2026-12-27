@@ -1,0 +1,75 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  max-width: 1040px;
+  padding: 40px 32px 56px;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+h1:focus:not(:focus-visible) {
+  outline: none;
+}
+
+h1 {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 500;
+}
+
+h2 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.cartao {
+  background: #fff;
+  border: 1px solid #e6d7d2;
+  border-radius: 16px;
+}
+
+.falha {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+/* Em telas largas o menu fica ao lado; nas estreitas, acima do conteúdo e só com a própria altura. */
+@media (min-width: 800px) {
+  :host {
+    flex-direction: row;
+  }
+
+  nav {
+    flex: 0 0 240px;
+  }
+
+  main {
+    flex: 1 1 0;
+  }
+}
+
+@media (max-width: 480px) {
+  main {
+    padding: 24px 16px 40px;
+  }
+}
