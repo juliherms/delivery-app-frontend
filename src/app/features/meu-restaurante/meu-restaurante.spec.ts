@@ -161,6 +161,35 @@ describe('Meu restaurante', () => {
     expect(dado('CNPJ')).toBe('12.345.678/0001-90');
   });
 
+  it('depois de tentar de novo, o foco vai para o título, que fica na tela', async () => {
+    await entrarComo();
+    await responder(null, 500);
+    const titulo = tela().querySelector('h1');
+    botao('Tentar novamente').click();
+    await estabilizar();
+    await responder();
+
+    expect(document.activeElement).toBe(titulo);
+    expect(titulo!.textContent!.trim()).toBe('Cantina do Carlos');
+  });
+
+  it('ao abrir a tela, não tira o foco de onde está', async () => {
+    await entrarComo();
+    await responder();
+
+    expect(document.activeElement).not.toBe(tela().querySelector('h1'));
+  });
+
+  it('dá nome às seções pelos seus títulos', async () => {
+    await entrarComo();
+    await responder();
+
+    const nomes = [...tela().querySelectorAll('[aria-labelledby]')].map(
+      (e) => tela().querySelector(`#${e.getAttribute('aria-labelledby')}`)?.textContent,
+    );
+    expect(nomes).toEqual(['Receber pedidos', 'Dados do restaurante']);
+  });
+
   it('com 401, vai para o login sem mostrar a falha de carregamento', async () => {
     await entrarComo();
     pedido().flush(null, { status: 401, statusText: 'x' });
@@ -278,7 +307,7 @@ describe('Meu restaurante', () => {
       await abrir({ status });
       await acionar();
 
-      expect(chave().disabled).toBe(true);
+      expect(chave().getAttribute('aria-disabled')).toBe('true');
       expect(ligada()).toBe(false);
       expect(rotulo()).toBe('Fechado');
       expect(texto()).toContain(explicacao);
@@ -316,7 +345,8 @@ describe('Meu restaurante', () => {
       await responder({ ...DADOS, status: 'BLOQUEADO' });
 
       expect(tela().querySelector('.selo')!.textContent!.trim()).toBe('Bloqueado');
-      expect(chave().disabled).toBe(true);
+      expect(chave().getAttribute('aria-disabled')).toBe('true');
+      expect(chave().disabled).toBe(false);
       expect(ligada()).toBe(false);
       expect(alerta()).toBe('Seu restaurante não pode abrir agora.');
     });
@@ -330,6 +360,28 @@ describe('Meu restaurante', () => {
       expect(dado('CNPJ')).toBe('12.345.678/0001-90');
       expect(ligada()).toBe(false);
       expect(alerta()).toBe('Não foi possível alterar. Tente novamente.');
+    });
+
+    it.each([
+      [false, 'Restaurante aberto.'],
+      [true, 'Restaurante fechado.'],
+    ])('anuncia a mudança a partir de aberto=%s', async (aberto, anuncio) => {
+      await abrir({ aberto });
+      const anunciar = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+      await acionar();
+      expect(anunciar).not.toHaveBeenCalled();
+      await concluir({ ...DADOS, aberto: !aberto });
+
+      expect(anunciar).toHaveBeenCalledExactlyOnceWith(anuncio, 1000);
+    });
+
+    it('não anuncia mudança quando ela falha', async () => {
+      await abrir();
+      const anunciar = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+      await acionar();
+      await concluir(null, 500);
+
+      expect(anunciar).not.toHaveBeenCalled();
     });
 
     it('com 401, vai para o login sem avisar falha', async () => {

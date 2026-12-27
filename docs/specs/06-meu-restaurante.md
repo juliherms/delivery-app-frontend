@@ -1,6 +1,6 @@
 # Plano 06: Meu restaurante
 
-Status: aprovado. Feats 17, 18 e 19 implementadas; feat 20 pendente.
+Status: aprovado. Feats 17, 18, 19 e 20 implementadas.
 
 ## Problema e resultado
 

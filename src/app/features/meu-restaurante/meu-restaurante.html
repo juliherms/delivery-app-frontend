@@ -11,12 +11,22 @@
 </nav>
 
 <main>
-  @if (dados(); as d) {
-    <div class="titulo">
-      <h1>{{ d.nome }}</h1>
+  <!-- O título fica fora do `@if`: é nele que o foco cai ao tentar de novo. -->
+  <div class="titulo">
+    <h1 tabindex="-1">{{ dados()?.nome ?? 'Meu restaurante' }}</h1>
+    @if (dados(); as d) {
       <span class="selo" [attr.data-situacao]="d.situacao">{{ d.selo }}</span>
-    </div>
-    <p class="aviso" [attr.data-situacao]="d.situacao">{{ d.aviso }}</p>
+    }
+  </div>
+
+  @if (dados(); as d) {
+    <p class="aviso" [attr.data-situacao]="d.situacao">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5M12 7.5v.01" />
+      </svg>
+      <span>{{ d.aviso }}</span>
+    </p>
 
     <section class="cartao abertura" aria-labelledby="titulo-abertura">
       <div class="explicacao">
@@ -30,6 +40,7 @@
           hideIcon
           [checked]="chave()"
           [disabled]="d.situacao !== 'ATIVO'"
+          disabledInteractive
           (change)="alterarAbertura($event)"
         />
       </div>
@@ -60,15 +71,12 @@
         </p>
       }
     </div>
+  } @else if (falhou()) {
+    <div class="falha">
+      <p role="alert">Não foi possível carregar seu restaurante.</p>
+      <button mat-stroked-button type="button" (click)="tentarNovamente()">Tentar novamente</button>
+    </div>
   } @else {
-    <h1>Meu restaurante</h1>
-    @if (falhou()) {
-      <div class="falha">
-        <p role="alert">Não foi possível carregar seu restaurante.</p>
-        <button mat-stroked-button type="button" (click)="carregar()">Tentar novamente</button>
-      </div>
-    } @else {
-      <p>Carregando seu restaurante…</p>
-    }
+    <p>Carregando seu restaurante…</p>
   }
 </main>
