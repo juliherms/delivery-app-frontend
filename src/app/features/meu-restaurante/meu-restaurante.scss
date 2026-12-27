@@ -1,12 +1,11 @@
 :host {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
 }
 
 nav {
-  flex: 1 1 240px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -60,7 +59,7 @@ svg {
 }
 
 main {
-  flex: 999 1 560px;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -76,6 +75,10 @@ p,
 dl,
 dd {
   margin: 0;
+}
+
+h1:focus:not(:focus-visible) {
+  outline: none;
 }
 
 h1 {
@@ -109,7 +112,33 @@ h2 {
   font-weight: 500;
 }
 
+.selo[data-situacao='ATIVO'] {
+  background: #d3f0d9;
+  color: #0f4d24;
+}
+
+.selo[data-situacao='BLOQUEADO'] {
+  background: #ffdad6;
+  color: #7a1e14;
+}
+
+.aviso[data-situacao='ATIVO'] {
+  background: #e6f4ea;
+  color: #0f3d1e;
+}
+
+.aviso[data-situacao='BLOQUEADO'] {
+  background: #ffdad6;
+  color: #410002;
+}
+
+.aviso svg {
+  stroke: currentColor;
+}
+
 .aviso {
+  display: flex;
+  gap: 12px;
   padding: 16px;
   border-radius: 12px;
   background: #fff1d6;
@@ -167,7 +196,22 @@ dt {
   }
 }
 
+/* A chave desativada do mockup: a mesma, esmaecida. */
 .controle {
+  --mat-slide-toggle-unselected-track-color: #f5ded7;
+  --mat-slide-toggle-unselected-hover-track-color: #f5ded7;
+  --mat-slide-toggle-unselected-focus-track-color: #f5ded7;
+  --mat-slide-toggle-unselected-pressed-track-color: #f5ded7;
+  --mat-slide-toggle-track-outline-color: #85736e;
+  --mat-slide-toggle-unselected-handle-color: #85736e;
+  --mat-slide-toggle-unselected-hover-handle-color: #85736e;
+  --mat-slide-toggle-unselected-focus-handle-color: #85736e;
+  --mat-slide-toggle-unselected-pressed-handle-color: #85736e;
+  --mat-slide-toggle-disabled-unselected-track-color: #f5ded7;
+  --mat-slide-toggle-disabled-unselected-track-outline-color: #85736e;
+  --mat-slide-toggle-disabled-unselected-handle-color: #85736e;
+  --mat-slide-toggle-disabled-track-opacity: 0.45;
+  --mat-slide-toggle-disabled-unselected-handle-opacity: 0.45;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -188,7 +232,7 @@ dt {
 
   .valor {
     font-size: 32px;
-    line-height: 40px;
+    line-height: 37px;
     font-weight: 700;
   }
 
@@ -204,6 +248,21 @@ dt {
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
+}
+
+/* Em telas largas o menu fica ao lado; nas estreitas, acima do conteúdo e só com a própria altura. */
+@media (min-width: 800px) {
+  :host {
+    flex-direction: row;
+  }
+
+  nav {
+    flex: 0 0 240px;
+  }
+
+  main {
+    flex: 1 1 0;
+  }
 }
 
 /* Em telas estreitas a coluna dos rótulos tomaria o lugar dos valores: cada um vai para uma linha. */

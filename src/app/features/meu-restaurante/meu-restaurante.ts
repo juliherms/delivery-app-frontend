@@ -1,6 +1,14 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, WritableSignal, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  WritableSignal,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -54,6 +62,7 @@ export class MeuRestaurante {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly anunciador = inject(LiveAnnouncer);
+  private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly restaurante = signal<RestauranteResponse | null>(null);
   protected readonly falhou = signal(false);
@@ -106,7 +115,13 @@ export class MeuRestaurante {
     this.carregar();
   }
 
-  protected carregar(): void {
+  /** O botão some ao ser acionado: sem levar o foco a outro lugar, ele se perderia. */
+  protected tentarNovamente(): void {
+    this.tela.querySelector('h1')!.focus();
+    this.carregar();
+  }
+
+  private carregar(): void {
     this.falhou.set(false);
     void this.anunciador.announce('Carregando seu restaurante…', 1000);
     this.api
@@ -146,7 +161,14 @@ export class MeuRestaurante {
       .alterarAbertura(checked)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (restaurante) => this.concluirAbertura(restaurante),
+        next: (restaurante) => {
+          this.concluirAbertura(restaurante);
+          // O rótulo ao lado da chave muda sozinho, e o leitor de tela não o acompanha.
+          void this.anunciador.announce(
+            restaurante.aberto ? 'Restaurante aberto.' : 'Restaurante fechado.',
+            1000,
+          );
+        },
         error: (erro: HttpErrorResponse) => {
           if (erro.status === 422) return this.recarregarDepoisDeRecusa();
           // No 401 o interceptor já encerra a sessão e leva ao login.
