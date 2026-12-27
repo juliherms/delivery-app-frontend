@@ -114,6 +114,11 @@ form {
   gap: 4px;
 }
 
+/* Só entre os campos: sem a folga, o rótulo da Senha encosta no erro do Email. */
+mat-form-field + mat-form-field {
+  margin-top: 4px;
+}
+
 app-alerta {
   margin-bottom: 20px;
 }

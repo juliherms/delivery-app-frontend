@@ -36,7 +36,7 @@
       />
     } @else {
       @if (expirou()) {
-        <p class="aviso" role="status">Sua sessão expirou.</p>
+        <p class="aviso">Sua sessão expirou.</p>
       }
 
       <form [formGroup]="form" (ngSubmit)="enviar()">

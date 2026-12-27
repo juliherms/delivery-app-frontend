@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -64,6 +65,11 @@ export class Entrar {
     email: ['', v.email],
     senha: ['', v.obrigatorio],
   });
+
+  constructor() {
+    // Um `role="status"` que já nasce com texto costuma passar em silêncio.
+    if (this.expirou()) void inject(LiveAnnouncer).announce('Sua sessão expirou.', 1000);
+  }
 
   protected erro(campo: keyof typeof this.form.controls): string {
     return mensagemDeErro(this.form.controls[campo]);
