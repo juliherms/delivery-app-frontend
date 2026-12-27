@@ -1,10 +1,11 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, WritableSignal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Router, RouterLink } from '@angular/router';
+import { Observable, Subject, takeUntil } from 'rxjs';
 import { RestauranteApi } from '../../core/api/restaurante-api';
 import { RestauranteResponse } from '../../core/api/restaurante.models';
 import { Sessao } from '../../core/auth/sessao';
@@ -63,6 +64,27 @@ export class MeuRestaurante {
   protected readonly aberto = computed(() => this.restaurante()?.aberto ?? false);
   protected readonly chave = computed(() => this.pedida() ?? this.aberto());
 
+  /** `null` enquanto a contagem não chega, ou se ela falhar. */
+  private readonly pedidos = signal<number | null>(null);
+  private readonly categorias = signal<number | null>(null);
+  private readonly produtos = signal<number | null>(null);
+  /** Encerra as contagens da tentativa anterior, que chegariam atrasadas. */
+  private readonly novaContagem = new Subject<void>();
+
+  protected readonly numeros = computed(() => {
+    const [pedidos, categorias, produtos] = [this.pedidos(), this.categorias(), this.produtos()];
+    return [
+      {
+        valor: `${pedidos ?? '–'}`,
+        legenda: `${pedidos === 1 ? 'pedido' : 'pedidos'} aguardando aceite`,
+      },
+      {
+        valor: `${categorias ?? '–'} · ${produtos ?? '–'}`,
+        legenda: `${categorias === 1 ? 'categoria' : 'categorias'} · ${produtos === 1 ? 'produto' : 'produtos'} no cardápio`,
+      },
+    ];
+  });
+
   protected readonly dados = computed(() => {
     const r = this.restaurante();
     if (!r) return null;
@@ -97,6 +119,19 @@ export class MeuRestaurante {
           if (erro.status !== 401) this.falhou.set(true);
         },
       });
+    this.novaContagem.next();
+    this.contar(this.api.pedidosAguardandoAceite(), this.pedidos);
+    this.contar(this.api.totalDeCategorias(), this.categorias);
+    this.contar(this.api.totalDeProdutos(), this.produtos);
+  }
+
+  /** Cada contagem vem por conta própria: a falha de uma não derruba o resto da tela. */
+  private contar(total: Observable<number>, destino: WritableSignal<number | null>): void {
+    total.pipe(takeUntil(this.novaContagem), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (valor) => destino.set(valor),
+      // Fica o traço; o 401 é do interceptor.
+      error: () => destino.set(null),
+    });
   }
 
   protected alterarAbertura({ checked, source }: MatSlideToggleChange): void {

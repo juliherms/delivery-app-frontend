@@ -51,6 +51,15 @@
         <dd>{{ d.responsavel }}</dd>
       </dl>
     </section>
+
+    <div class="numeros">
+      @for (n of numeros(); track $index) {
+        <p class="cartao numero">
+          <span class="valor">{{ n.valor }}</span>
+          <span class="legenda">{{ n.legenda }}</span>
+        </p>
+      }
+    </div>
   } @else {
     <h1>Meu restaurante</h1>
     @if (falhou()) {

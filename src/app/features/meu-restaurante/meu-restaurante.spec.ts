@@ -50,6 +50,8 @@ describe('Meu restaurante', () => {
   });
 
   afterEach(() => {
+    // As contagens têm os seus próprios testes; nos outros, ficam sem resposta.
+    http.match((r) => r.method === 'GET' && r.url.startsWith('/api/v1/restaurantes/me/'));
     http.verify();
     vi.useRealTimers();
   });
@@ -339,6 +341,139 @@ describe('Meu restaurante', () => {
       expect(texto()).not.toContain('Não foi possível alterar.');
       await estabilizar();
       expect(url()).toBe('/entrar');
+    });
+  });
+
+  describe('números', () => {
+    const contagem = (caminho: string) =>
+      http.expectOne((r) => r.url === `/api/v1/restaurantes/me/${caminho}`);
+    const cartoes = () =>
+      [...tela().querySelectorAll('.numero')].map((c) =>
+        [...c.children].map((parte) => parte.textContent!.trim()),
+      );
+    const pagina = (total: number) => ({ content: [], page: 0, size: 1, totalElements: total });
+
+    async function contar(pedidos: number, categorias: number, produtos: number) {
+      contagem('pedidos').flush(pagina(pedidos));
+      contagem('categorias').flush(Array.from({ length: categorias }, () => ({})));
+      contagem('produtos').flush(pagina(produtos));
+      await estabilizar();
+    }
+
+    async function abrir(extra: object = {}) {
+      await entrarComo();
+      await responder({ ...DADOS, ...extra });
+    }
+
+    it('pede só o total, com o token', async () => {
+      await abrir();
+
+      const pedidos = contagem('pedidos');
+      expect(pedidos.request.params.toString()).toBe('status=CONFIRMADO&page=0&size=1');
+      expect(pedidos.request.headers.get('Authorization')).toBe(`Bearer ${DONO}`);
+      const produtos = contagem('produtos');
+      expect(produtos.request.params.toString()).toBe('page=0&size=1');
+      expect(produtos.request.headers.get('Authorization')).toBe(`Bearer ${DONO}`);
+      expect(contagem('categorias').request.headers.get('Authorization')).toBe(`Bearer ${DONO}`);
+    });
+
+    it('mostra os totais, sem link', async () => {
+      await abrir();
+      await contar(25, 4, 9);
+
+      expect(cartoes()).toEqual([
+        ['25', 'pedidos aguardando aceite'],
+        ['4 · 9', 'categorias · produtos no cardápio'],
+      ]);
+      expect(tela().querySelector('.numeros a')).toBeNull();
+    });
+
+    it.each([
+      [0, 'pedidos aguardando aceite', 'categorias · produtos no cardápio'],
+      [1, 'pedido aguardando aceite', 'categoria · produto no cardápio'],
+      [2, 'pedidos aguardando aceite', 'categorias · produtos no cardápio'],
+    ])('com %i usa o texto certo', async (n, pedidos, cardapio) => {
+      await abrir();
+      await contar(n, n, n);
+
+      expect(cartoes().map(([, legenda]) => legenda)).toEqual([pedidos, cardapio]);
+    });
+
+    it('aparecem também no restaurante bloqueado', async () => {
+      await abrir({ status: 'BLOQUEADO' });
+      await contar(3, 1, 2);
+
+      expect(cartoes()).toEqual([
+        ['3', 'pedidos aguardando aceite'],
+        ['1 · 2', 'categoria · produtos no cardápio'],
+      ]);
+    });
+
+    it('antes da resposta mostra um traço, sem segurar os dados', async () => {
+      await abrir();
+
+      expect(cartoes().map(([numero]) => numero)).toEqual(['–', '– · –']);
+      expect(dado('CNPJ')).toBe('12.345.678/0001-90');
+    });
+
+    it('a falha numa contagem não esconde os dados nem as outras', async () => {
+      await abrir();
+      contagem('pedidos').flush(null, { status: 500, statusText: 'x' });
+      contagem('categorias').flush(null, { status: 500, statusText: 'x' });
+      contagem('produtos').flush(pagina(9));
+      await estabilizar();
+
+      expect(cartoes().map(([numero]) => numero)).toEqual(['–', '– · 9']);
+      expect(dado('CNPJ')).toBe('12.345.678/0001-90');
+      expect(tela().querySelector('[role=alert]')).toBeNull();
+    });
+
+    it('com 401 numa contagem, vai para o login', async () => {
+      await abrir();
+      contagem('pedidos').flush(null, { status: 401, statusText: 'x' });
+      await estabilizar();
+
+      expect(url()).toBe('/entrar');
+      expect(sessionStorage.length).toBe(0);
+    });
+
+    it('uma contagem da tentativa anterior não sobrescreve a nova', async () => {
+      await entrarComo();
+      const antigas = ['pedidos', 'categorias', 'produtos'].map(contagem);
+      await responder(null, 500);
+      botao('Tentar novamente').click();
+      await estabilizar();
+
+      expect(antigas.map((r) => r.cancelled)).toEqual([true, true, true]);
+      await responder();
+      await contar(7, 1, 1);
+    });
+
+    it('abrir ou fechar não conta de novo', async () => {
+      await abrir();
+      await contar(1, 1, 1);
+      tela().querySelector<HTMLButtonElement>('button[role=switch]')!.click();
+      await estabilizar();
+      http
+        .expectOne({ method: 'PATCH', url: '/api/v1/restaurantes/me/abertura' })
+        .flush({ ...DADOS, aberto: true });
+      await estabilizar();
+
+      http.expectNone((r) => r.method === 'GET');
+    });
+
+    it('tentar de novo também conta de novo', async () => {
+      await entrarComo();
+      http
+        .match((r) => r.url.startsWith('/api/v1/restaurantes/me/'))
+        .forEach((r) => r.flush(null, { status: 500, statusText: 'x' }));
+      await responder(null, 500);
+      botao('Tentar novamente').click();
+      await estabilizar();
+      await responder();
+      await contar(7, 1, 1);
+
+      expect(cartoes()[0][0]).toBe('7');
     });
   });
 });

@@ -175,6 +175,30 @@ dt {
   font-weight: 500;
 }
 
+.numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+
+  .numero {
+    flex: 1 1 240px;
+    gap: 0;
+    padding: 20px 24px;
+  }
+
+  .valor {
+    font-size: 32px;
+    line-height: 40px;
+    font-weight: 700;
+  }
+
+  .legenda {
+    font-size: 14px;
+    line-height: 20px;
+    color: #53433f;
+  }
+}
+
 .falha {
   display: flex;
   flex-direction: column;
