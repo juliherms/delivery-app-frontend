@@ -22,7 +22,7 @@ Plano: `docs/specs/03-login.md`. Tela: `Main.dc.html`.
 - A etapa do código usa o mesmo cartão e os mesmos estilos.
 - Cores, campos, botões, foco e campos obrigatórios como nas outras telas.
 - A página inicial provisória não tem desenho: só legível e usável.
-- Diferenças aceitas: texto de pagamento, sem o link de cadastro de cliente e o aviso aparece só quando há erro.
+- Diferenças aceitas: texto de pagamento, sem o link de cadastro de cliente e o aviso aparece só quando há erro. Desde a issue #33, 28px entre Email e Senha em vez de 24px, para o rótulo não encostar na mensagem de erro.
 
 ## Aceite
 

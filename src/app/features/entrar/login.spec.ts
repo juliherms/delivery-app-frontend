@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
+import { Sessao } from '../../core/auth/sessao';
 
 /** JWT sem assinatura válida: o frontend só lê o conteúdo. */
 function token(claims: object): string {
@@ -217,6 +218,27 @@ describe('Login', () => {
 
     expect(url()).toBe('/entrar');
     expect(texto()).not.toContain('Sua sessão expirou.');
+  });
+
+  it('anuncia ao leitor de tela que a sessão expirou, sem deixar o texto repetido', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const regiao = () => document.querySelector('.cdk-live-announcer-element')?.textContent;
+    TestBed.inject(Sessao).expirar();
+    await abrir('/entrar');
+    await vi.advanceTimersByTimeAsync(200);
+
+    expect(regiao()).toBe('Sua sessão expirou.');
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(regiao()).toBe('');
+    expect(texto()).toContain('Sua sessão expirou.');
+  });
+
+  it('sem sessão expirada, não anuncia nada ao abrir', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await abrir('/entrar');
+    await vi.advanceTimersByTimeAsync(200);
+
+    expect(document.querySelector('.cdk-live-announcer-element')?.textContent ?? '').toBe('');
   });
 
   it('Sair apaga a sessão e volta para /entrar', async () => {
