@@ -23,6 +23,7 @@ import { Sessao } from '../../core/auth/sessao';
 import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
 import { interpretarErro } from '../../shared/cadastro/erros-da-api';
 import { focarPrimeiroErro, marcarCampos, mensagemDeErro } from '../../shared/cadastro/formulario';
+import { linhasDoEndereco } from '../../shared/endereco/endereco';
 import { Mascara, formatarTelefone } from '../../shared/mascara';
 import * as v from '../../shared/validadores';
 
@@ -90,12 +91,7 @@ export class MinhaConta {
 
   protected readonly endereco = computed(() => {
     const e = this.cliente()?.enderecos[0];
-    if (!e) return null;
-    const cep = e.cep.replace(/^(\d{5})(\d{3})$/, '$1-$2');
-    return {
-      rua: [e.logradouro, e.numero, e.complemento].filter(Boolean).join(', '),
-      local: `${e.bairro} · ${e.cidade}/${e.uf} · ${cep}`,
-    };
+    return e ? linhasDoEndereco(e) : null;
   });
 
   constructor() {

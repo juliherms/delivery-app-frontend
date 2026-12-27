@@ -97,13 +97,17 @@ describe('Login', () => {
     expect(texto()).toContain('Entregador');
   });
 
-  it.each([
-    ['RESTAURANTE', 'Restaurante'],
-    ['ADMIN', 'Admin'],
-  ])('mostra o perfil %s como %s', async (grupo, rotulo) => {
-    await entrarComo(token({ email: 'a@b.com', groups: [grupo] }));
+  it('mostra o perfil ADMIN como Admin', async () => {
+    await entrarComo(token({ email: 'a@b.com', groups: ['ADMIN'] }));
 
-    expect(tela().querySelector('dd:last-of-type')!.textContent!.trim()).toBe(rotulo);
+    expect(tela().querySelector('dd:last-of-type')!.textContent!.trim()).toBe('Admin');
+  });
+
+  it('leva o restaurante para a área dele', async () => {
+    await entrarComo(token({ email: 'a@b.com', groups: ['RESTAURANTE'] }));
+
+    expect(url()).toBe('/meu-restaurante');
+    http.expectOne('/api/v1/restaurantes/me').flush(null, { status: 500, statusText: 'x' });
   });
 
   it('envia a senha como digitada, sem exigir tamanho', async () => {

@@ -1,4 +1,4 @@
-import { Endereco } from '../../core/api/endereco.models';
+import { Endereco, EnderecoResponse } from '../../core/api/endereco.models';
 import * as v from '../validadores';
 
 export interface EnderecoForm {
@@ -45,3 +45,12 @@ export const CAMPOS_DE_ENDERECO: Record<string, keyof EnderecoForm> = {
   'endereco.cidade': 'cidade',
   'endereco.uf': 'uf',
 };
+
+/** O endereço guardado, nas duas partes que as telas mostram. */
+export function linhasDoEndereco(e: EnderecoResponse): { rua: string; local: string } {
+  const cep = e.cep.replace(/^(\d{5})(\d{3})$/, '$1-$2');
+  return {
+    rua: [e.logradouro, e.numero, e.complemento].filter(Boolean).join(', '),
+    local: `${e.bairro} · ${e.cidade}/${e.uf} · ${cep}`,
+  };
+}
