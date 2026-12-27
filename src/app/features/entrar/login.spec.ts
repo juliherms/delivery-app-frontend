@@ -108,6 +108,8 @@ describe('Login', () => {
 
     expect(url()).toBe('/meu-restaurante');
     http.expectOne('/api/v1/restaurantes/me').flush(null, { status: 500, statusText: 'x' });
+    // As contagens da tela são assunto do teste dela.
+    http.match((r) => r.url.startsWith('/api/v1/restaurantes/me/'));
   });
 
   it('envia a senha como digitada, sem exigir tamanho', async () => {

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { CadastrarRestauranteRequest, RestauranteResponse } from './restaurante.models';
 
 @Injectable({ providedIn: 'root' })
@@ -13,6 +13,29 @@ export class RestauranteApi {
 
   alterarAbertura(aberto: boolean): Observable<RestauranteResponse> {
     return this.http.patch<RestauranteResponse>('/api/v1/restaurantes/me/abertura', { aberto });
+  }
+
+  pedidosAguardandoAceite(): Observable<number> {
+    return this.total('pedidos', { status: 'CONFIRMADO' });
+  }
+
+  totalDeProdutos(): Observable<number> {
+    return this.total('produtos');
+  }
+
+  totalDeCategorias(): Observable<number> {
+    return this.http
+      .get<unknown[]>('/api/v1/restaurantes/me/categorias')
+      .pipe(map((categorias) => categorias.length));
+  }
+
+  /** Pede uma página de um item: só o total interessa. */
+  private total(recurso: string, filtros: Record<string, string> = {}): Observable<number> {
+    return this.http
+      .get<{ totalElements: number }>(`/api/v1/restaurantes/me/${recurso}`, {
+        params: { ...filtros, page: 0, size: 1 },
+      })
+      .pipe(map((pagina) => pagina.totalElements));
   }
 
   cadastrar(request: CadastrarRestauranteRequest): Observable<RestauranteResponse> {
