@@ -18,6 +18,26 @@
     </div>
     <p class="aviso" [attr.data-situacao]="d.situacao">{{ d.aviso }}</p>
 
+    <section class="cartao abertura" aria-labelledby="titulo-abertura">
+      <div class="explicacao">
+        <h2 id="titulo-abertura">Receber pedidos</h2>
+        <p>{{ d.abertura }}</p>
+      </div>
+      <div class="controle">
+        <span class="estado" aria-hidden="true">{{ aberto() ? 'Aberto' : 'Fechado' }}</span>
+        <mat-slide-toggle
+          aria-label="Restaurante aberto"
+          hideIcon
+          [checked]="chave()"
+          [disabled]="d.situacao !== 'ATIVO'"
+          (change)="alterarAbertura($event)"
+        />
+      </div>
+      @if (avisoDaAbertura(); as texto) {
+        <p class="erro-geral" role="alert">{{ texto }}</p>
+      }
+    </section>
+
     <section class="cartao" aria-labelledby="titulo-dados">
       <h2 id="titulo-dados">Dados do restaurante</h2>
       <dl>
