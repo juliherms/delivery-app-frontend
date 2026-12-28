@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { AsyncSubject, Observable, catchError, map, of, switchMap, throwError } from 'rxjs';
+import { Endereco } from '../api/endereco.models';
 import { PedidoApi } from '../api/pedido-api';
 import { CriarPedidoRequest, PedidoResumo } from '../api/pedido.models';
 import { lembrarDestino } from '../auth/destino';
@@ -49,6 +50,13 @@ export class EnvioDoPedido {
   /** Recarregar a página com o resultado desconhecido não pode liberar o reenvio. */
   private readonly semConferencia = signal(lerTentativa());
 
+  private entrega?: Endereco;
+
+  /** O outro endereço do envio em curso, para a tela que voltar. Só em memória. */
+  get enderecoEmCurso(): Endereco | undefined {
+    return this.emCurso() ? this.entrega : undefined;
+  }
+
   /** A resposta que se espera; `null` se não há envio nem conferência em curso. */
   readonly emCurso = this.atual.asReadonly();
 
@@ -70,6 +78,7 @@ export class EnvioDoPedido {
       desde: Date.now(),
       email: this.sessao.atual()?.email,
     };
+    this.entrega = request.enderecoEntrega;
     // Guardada antes do envio: a página pode ser recarregada com o `POST` no ar.
     guardarTentativa(tentativa);
     return this.acompanhar(

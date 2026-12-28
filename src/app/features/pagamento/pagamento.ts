@@ -31,6 +31,12 @@ import { EnvioDoPedido, FalhaNoEnvio } from '../../core/pedido/envio-do-pedido';
 import { frasesDosRetirados } from '../../core/sacola/retirados';
 import { Sacola, subtotalDoItem, totais } from '../../core/sacola/sacola';
 import { focarPrimeiroErro, mensagemDeErro } from '../../shared/cadastro/formulario';
+import { CamposEndereco } from '../../shared/endereco/campos-endereco';
+import {
+  CAMPOS_DE_ENDERECO,
+  controlesDeEndereco,
+  montarEndereco,
+} from '../../shared/endereco/endereco';
 import { Mascara } from '../../shared/mascara';
 import { formatarReais, lerValor } from '../../shared/moeda';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
@@ -47,18 +53,25 @@ function motivoDaRecusa({ error }: HttpErrorResponse): string {
 }
 
 /** Caminho do campo na API → campo da tela. */
-const CAMPOS = {
+const CAMPOS: Record<string, string> = {
   trocoPara: 'troco',
-  'cartao.numero': 'numero',
+  'cartao.numero': 'numeroDoCartao',
   'cartao.validade': 'validade',
   'cartao.cvv': 'cvv',
   'cartao.titular': 'titular',
-} as const;
+  ...Object.fromEntries(
+    Object.entries(CAMPOS_DE_ENDERECO).map(([naApi, naTela]) => [
+      naApi.replace('endereco.', 'enderecoEntrega.'),
+      naTela,
+    ]),
+  ),
+};
 
 /** Onde o cliente escolhe como pagar e confirma o pedido. */
 @Component({
   selector: 'app-pagamento',
   imports: [
+    CamposEndereco,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -133,10 +146,12 @@ export class Pagamento {
     troco: ['', (controle: AbstractControl<string>) => this.validarTroco(controle.value)],
     semTroco: false,
     forma: 'DINHEIRO' as FormaPagamento,
-    numero: [{ value: '', disabled: true }, v.numeroDoCartao],
+    numeroDoCartao: [{ value: '', disabled: true }, v.numeroDoCartao],
     validade: [{ value: '', disabled: true }, v.validadeDoCartao],
     cvv: [{ value: '', disabled: true }, v.cvv],
     titular: [{ value: '', disabled: true }, v.obrigatorio],
+    destino: 'CADASTRO' as 'CADASTRO' | 'OUTRO',
+    ...controlesDeEndereco(),
   });
 
   private readonly codigo = computed(() => this.sacola.atual()?.restaurante.codigo);
@@ -192,20 +207,30 @@ export class Pagamento {
       this.resumo();
       untracked(() => this.form.controls.troco.updateValueAndValidity());
     });
+    // Os campos de outro endereço só valem quando ele é o escolhido.
+    const camposDoEndereco = Object.keys(controlesDeEndereco()).map((campo) =>
+      this.form.get(campo)!,
+    );
+    for (const campo of camposDoEndereco) campo.disable();
     // Cada forma tem os seus campos: os das outras não bloqueiam o envio.
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      const { forma, semTroco } = this.form.getRawValue();
-      const { troco, numero, validade, cvv, titular } = this.form.controls;
+      const { forma, semTroco, destino } = this.form.getRawValue();
+      const { troco, numeroDoCartao, validade, cvv, titular } = this.form.controls;
       const habilitar = (controle: AbstractControl, sim: boolean) => {
         if (sim === controle.enabled) return;
         if (sim) controle.enable();
         else controle.disable();
       };
       habilitar(troco, forma === 'DINHEIRO' && !semTroco);
-      for (const campo of [numero, validade, cvv, titular]) {
+      for (const campo of [numeroDoCartao, validade, cvv, titular]) {
         habilitar(campo, forma === 'CARTAO_CREDITO');
       }
+      for (const campo of camposDoEndereco) habilitar(campo, destino === 'OUTRO');
     });
+
+    // Sem isto, um reenvio depois de voltar iria para o endereço do cadastro.
+    const entrega = this.envio.enderecoEmCurso;
+    if (entrega) this.form.patchValue({ destino: 'OUTRO', ...entrega });
 
     if (this.topo.perfil() === 'Cliente') this.carregarEndereco();
   }
@@ -235,7 +260,8 @@ export class Pagamento {
     if (this.form.invalid) return focarPrimeiroErro(this.tela, this.form);
     this.anunciar('Enviando o pedido…');
 
-    const { troco, semTroco, forma, numero, validade, cvv, titular } = this.form.getRawValue();
+    const valores = this.form.getRawValue();
+    const { troco, semTroco, forma, numeroDoCartao, validade, cvv, titular, destino } = valores;
     const request: CriarPedidoRequest = {
       restauranteCodigo: sacola.restaurante.codigo,
       formaPagamento: forma,
@@ -245,9 +271,10 @@ export class Pagamento {
         ...(observacao.trim() && { observacao: observacao.trim() }),
       })),
       ...(forma === 'DINHEIRO' && !semTroco && { trocoPara: lerValor(troco)! }),
+      ...(destino === 'OUTRO' && { enderecoEntrega: montarEndereco(valores) }),
       ...(forma === 'CARTAO_CREDITO' && {
         cartao: {
-          numero: numero.replace(/ /g, ''),
+          numero: numeroDoCartao.replace(/ /g, ''),
           validade: validade.trim(),
           cvv: cvv.trim(),
           titular: titular.trim(),
@@ -273,17 +300,15 @@ export class Pagamento {
     // No 401 o interceptor já encerra a sessão e leva ao login.
     if (status === 401) return;
     const erros = (error as ProblemDetails | null)?.errors ?? [];
-    const nosCampos = erros
-      .flatMap(
-        ({ campo, mensagem }) =>
-          campo in CAMPOS ? [{ campo: CAMPOS[campo as keyof typeof CAMPOS], mensagem }] : [],
-        // Campo de outra forma de pagamento está fora da tela: o aviso vai para o topo.
-      )
-      .filter(({ campo }) => this.form.controls[campo].enabled);
+    // Campo que não está na tela (de outra forma ou endereço): o aviso vai para o topo.
+    const nosCampos = erros.flatMap(({ campo, mensagem }) => {
+      const controle = this.form.get(CAMPOS[campo] ?? '');
+      return controle?.enabled ? [{ controle, mensagem }] : [];
+    });
     if (status === 400 && nosCampos.length) {
-      for (const { campo, mensagem } of nosCampos) {
-        this.form.controls[campo].setErrors({ mensagem });
-        this.form.controls[campo].markAsTouched();
+      for (const { controle, mensagem } of nosCampos) {
+        controle.setErrors({ mensagem });
+        controle.markAsTouched();
       }
       return focarPrimeiroErro(this.tela, this.form);
     }

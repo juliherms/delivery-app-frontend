@@ -936,7 +936,7 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
   describe('cartão de crédito', () => {
     const RECUSADO = 'Pagamento recusado. Tente outro cartão ou outra forma de pagamento.';
     const CARTAO = {
-      numero: '4111 1111 1111 0000',
+      numeroDoCartao: '4111 1111 1111 0000',
       validade: '12/2030',
       cvv: '987',
       titular: 'ANA SOUZA',
@@ -982,8 +982,8 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
     }
 
     it.each([
-      ['numero', '4111', 'O número do cartão tem de 13 a 19 dígitos.'],
-      ['numero', '', 'Campo obrigatório.'],
+      ['numeroDoCartao', '4111', 'O número do cartão tem de 13 a 19 dígitos.'],
+      ['numeroDoCartao', '', 'Campo obrigatório.'],
       ['validade', '13/2030', 'Informe a validade como MM/AAAA.'],
       ['validade', '01/2020', 'Cartão vencido.'],
       ['cvv', '12', 'O CVV tem 3 ou 4 dígitos.'],
@@ -1002,7 +1002,8 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
       semDadosDoCartao();
       const [post] = posts();
       expect(post.request.body.formaPagamento).toBe('CARTAO_CREDITO');
-      expect(post.request.body.cartao).toEqual({ ...CARTAO, numero: '4111111111110000' });
+      const { numeroDoCartao: _, ...outros } = CARTAO;
+      expect(post.request.body.cartao).toEqual({ ...outros, numero: '4111111111110000' });
       expect(post.request.body).not.toHaveProperty('trocoPara');
 
       post.flush(resposta('APROVADO'), { status: 201, statusText: 'x' });
@@ -1026,7 +1027,7 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
       expect(alerta()).toBe(RECUSADO);
       expect(document.activeElement).toBe(tela().querySelector('[role=alert]'));
       expect(texto()).toContain('2× Lasanha');
-      expect(campo('numero').value).toBe(CARTAO.numero);
+      expect(campo('numeroDoCartao').value).toBe(CARTAO.numeroDoCartao);
       semDadosDoCartao();
 
       await forma('DINHEIRO');
@@ -1147,6 +1148,148 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
 
       expect(texto()).toContain('Cartão vencido na operadora.');
       expect(document.activeElement).toBe(campo('validade'));
+    });
+  });
+
+  describe('outro endereço', () => {
+    const OUTRO = {
+      cep: '60160-000',
+      logradouro: ' Av. Santos Dumont ',
+      numero: '50',
+      complemento: '',
+      bairro: 'Meireles',
+      cidade: 'Fortaleza',
+    };
+    const posts = () => http.match((r) => r.method === 'POST' && r.url === '/api/v1/pedidos');
+    const campo = (nome: string) => tela().querySelector<HTMLElement>(`[formcontrolname=${nome}]`);
+    const botao = () => tela().querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const escolher = async (valor: string) => {
+      tela().querySelector<HTMLInputElement>(`input[value=${valor}]`)!.click();
+      await estabilizar();
+    };
+    async function confirmar() {
+      botao().click();
+      await estabilizar();
+    }
+    async function uf(sigla: string) {
+      campo('uf')!.click();
+      await estabilizar();
+      [...document.querySelectorAll<HTMLElement>('mat-option')]
+        .find((o) => limpo(o) === sigla)!
+        .click();
+      await estabilizar();
+    }
+    async function abrir() {
+      semear();
+      logar('CLIENTE');
+      await ir('/pagamento');
+      nome();
+      await consultar();
+      // Dinheiro sem troco: o que se testa aqui é o endereço.
+      tela().querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+      await estabilizar();
+    }
+    async function preencher() {
+      await escolher('OUTRO');
+      for (const [chave, valor] of Object.entries(OUTRO)) digitar(chave, valor);
+      await uf('CE');
+    }
+
+    it('com o endereço do cadastro, o pedido não leva endereço', async () => {
+      await abrir();
+      expect(texto()).toContain('Só para este pedido. Seu cadastro não muda.');
+      expect(campo('cep')).toBeNull();
+      await confirmar();
+
+      expect(posts()[0].request.body).not.toHaveProperty('enderecoEntrega');
+    });
+
+    it('com campos vazios, mostra os erros, foca o primeiro e não envia', async () => {
+      await abrir();
+      await escolher('OUTRO');
+      await confirmar();
+
+      expect(texto()).toContain('Campo obrigatório.');
+      expect(texto()).toContain('Selecione a UF.');
+      expect(document.activeElement).toBe(campo('cep'));
+      expect(posts()).toHaveLength(0);
+    });
+
+    it('leva o endereço informado, sem guardá-lo no navegador', async () => {
+      await abrir();
+      await preencher();
+      await confirmar();
+
+      expect(posts()[0].request.body.enderecoEntrega).toEqual({
+        cep: '60160-000',
+        logradouro: 'Av. Santos Dumont',
+        numero: '50',
+        bairro: 'Meireles',
+        cidade: 'Fortaleza',
+        uf: 'CE',
+      });
+      expect(JSON.stringify({ ...sessionStorage })).not.toContain('Meireles');
+    });
+
+    it('de volta ao endereço do cadastro, os campos não bloqueiam o envio', async () => {
+      await abrir();
+      await escolher('OUTRO');
+      await confirmar();
+      await escolher('CADASTRO');
+      expect(campo('cep')).toBeNull();
+      await confirmar();
+
+      expect(posts()[0].request.body).not.toHaveProperty('enderecoEntrega');
+    });
+
+    it('ao voltar durante o envio, mantém o outro endereço para o reenvio', async () => {
+      await abrir();
+      await preencher();
+      digitar('complemento', 'Sala 4');
+      await confirmar();
+      const [primeiro] = posts();
+      await ir('/restaurantes/r1');
+      nome();
+      await consultar();
+      await ir('/pagamento');
+      nome();
+      await consultar();
+
+      expect(campo('logradouro')).not.toBeNull();
+      primeiro.flush({}, { status: 422, statusText: 'x' });
+      await estabilizar();
+      await consultar();
+      // Ao voltar, a forma é dinheiro e o troco volta a ser pedido.
+      tela().querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+      await estabilizar();
+      await confirmar();
+
+      expect(posts()[0].request.body.enderecoEntrega).toEqual(
+        primeiro.request.body.enderecoEntrega,
+      );
+    });
+
+    it('preenchido e abandonado, o outro endereço não vai no pedido', async () => {
+      await abrir();
+      await preencher();
+      await escolher('CADASTRO');
+      await confirmar();
+
+      expect(posts()[0].request.body).not.toHaveProperty('enderecoEntrega');
+    });
+
+    it('mostra no campo o erro que a API der sobre o endereço', async () => {
+      await abrir();
+      await preencher();
+      await confirmar();
+      posts()[0].flush(
+        { errors: [{ campo: 'enderecoEntrega.numero', mensagem: 'Número inválido.' }] },
+        { status: 400, statusText: 'x' },
+      );
+      await estabilizar();
+
+      expect(texto()).toContain('Número inválido.');
+      expect(document.activeElement).toBe(campo('numero'));
     });
   });
 
