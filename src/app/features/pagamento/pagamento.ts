@@ -117,6 +117,7 @@ export class Pagamento {
   protected readonly form = inject(NonNullableFormBuilder).group({
     troco: ['', (controle: AbstractControl<string>) => this.validarTroco(controle.value)],
     semTroco: false,
+    forma: 'DINHEIRO' as 'DINHEIRO' | 'PIX',
   });
 
   private readonly codigo = computed(() => this.sacola.atual()?.restaurante.codigo);
@@ -172,9 +173,13 @@ export class Pagamento {
       this.resumo();
       untracked(() => this.form.controls.troco.updateValueAndValidity());
     });
-    this.form.controls.semTroco.valueChanges.pipe(takeUntilDestroyed()).subscribe((sem) => {
-      const troco = this.form.controls.troco;
-      if (sem) troco.disable();
+    // O troco só existe em dinheiro, e só quando se precisa dele.
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      const { troco } = this.form.controls;
+      const { forma, semTroco } = this.form.getRawValue();
+      const dispensado = forma !== 'DINHEIRO' || semTroco;
+      if (dispensado === troco.disabled) return;
+      if (dispensado) troco.disable();
       else troco.enable();
     });
 
@@ -206,16 +211,16 @@ export class Pagamento {
     if (this.form.invalid) return focarPrimeiroErro(this.tela, this.form);
     this.anunciar('Enviando o pedido…');
 
-    const { troco, semTroco } = this.form.getRawValue();
+    const { troco, semTroco, forma } = this.form.getRawValue();
     const request: CriarPedidoRequest = {
       restauranteCodigo: sacola.restaurante.codigo,
-      formaPagamento: 'DINHEIRO',
+      formaPagamento: forma,
       itens: sacola.itens.map(({ codigo, quantidade, observacao }) => ({
         produtoCodigo: codigo,
         quantidade,
         ...(observacao.trim() && { observacao: observacao.trim() }),
       })),
-      ...(!semTroco && { trocoPara: lerValor(troco)! }),
+      ...(forma === 'DINHEIRO' && !semTroco && { trocoPara: lerValor(troco)! }),
     };
     this.acompanhar(this.envio.enviar(request, totais(sacola).total));
   }

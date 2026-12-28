@@ -4,6 +4,7 @@ import { Component, DestroyRef, ElementRef, computed, inject, signal } from '@an
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { timeout } from 'rxjs';
 import { PedidoApi } from '../../core/api/pedido-api';
 import { FormaPagamento, PedidoResponse, StatusPedido } from '../../core/api/pedido.models';
 import { lembrarDestino } from '../../core/auth/destino';
@@ -30,6 +31,21 @@ const FORMAS: Record<FormaPagamento, string> = {
   CARTAO_CREDITO: 'Cartão de crédito',
 };
 
+/** De quanto em quanto se pergunta se o PIX já foi pago. */
+const INTERVALO = 5_000;
+/** Uma consulta presa não pode parar as seguintes. */
+const PRAZO = 15_000;
+const FALHAS_ATE_AVISAR = 3;
+
+const HORA = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+/** Como terminou a espera pelo PIX; vazio se o pedido não é PIX ou ainda espera. */
+function desfechoDoPix({ formaPagamento, pagamento }: PedidoResponse): string {
+  if (formaPagamento !== 'PIX') return '';
+  if (pagamento?.status === 'APROVADO') return 'Pagamento aprovado.';
+  return pagamento?.status === 'EXPIRADO' ? 'O PIX venceu e o pedido foi cancelado.' : '';
+}
+
 /** A confirmação de um pedido do cliente. */
 @Component({
   selector: 'app-pedido',
@@ -45,17 +61,30 @@ export class Pedido {
   private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly codigo = inject(ActivatedRoute).snapshot.paramMap.get('codigo')!;
   private saiu = false;
+  private relogio?: ReturnType<typeof setTimeout>;
+  private falhasSeguidas = 0;
+  /** O status na tela pode estar velho. */
+  protected readonly semAtualizar = signal(false);
 
   protected readonly topo = sessaoNoTopo();
   protected readonly falha = signal<'inexistente' | 'outra' | null>(null);
   private readonly resposta = signal<PedidoResponse | null>(null);
+  /** O que houve com a última tentativa de copiar o código. */
+  protected readonly copia = signal('');
 
   protected readonly pedido = computed(() => {
     const p = this.resposta();
     if (!p) return null;
     const troco = p.pagamento?.trocoPara;
     const e = p.enderecoEntrega;
+    const { codigoPix, expiraEm } = p.pagamento ?? {};
     return {
+      // Só enquanto se espera o pagamento há o que copiar.
+      pix:
+        p.status === 'AGUARDANDO_PAGAMENTO' && codigoPix
+          ? { codigo: codigoPix, vence: expiraEm ? HORA.format(new Date(expiraEm)) : '' }
+          : null,
+      desfecho: desfechoDoPix(p),
       codigo: p.codigo,
       restaurante: p.restaurante.nome,
       situacao: SITUACOES[p.status],
@@ -80,6 +109,7 @@ export class Pedido {
     this.destroyRef.onDestroy(() => {
       if (!this.saiu && !sessao.atual()) lembrarDestino(`/pedidos/${this.codigo}`);
     });
+    this.destroyRef.onDestroy(() => clearTimeout(this.relogio));
     this.carregar();
   }
 
@@ -95,23 +125,67 @@ export class Pedido {
     this.carregar();
   }
 
+  protected async copiar(codigo: string): Promise<void> {
+    this.copia.set('');
+    try {
+      await navigator.clipboard.writeText(codigo);
+      this.copia.set('Código copiado.');
+    } catch {
+      this.copia.set('Não foi possível copiar. Selecione o código e copie.');
+    }
+    void this.anunciador.announce(this.copia());
+  }
+
   private carregar(): void {
     this.falha.set(null);
     void this.anunciador.announce('Carregando o pedido…');
+    this.consultar();
+  }
+
+  /** A primeira consulta e, enquanto se espera o pagamento, as seguintes. */
+  private consultar(): void {
     this.api
       .buscar(this.codigo)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(timeout(PRAZO), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (pedido) => {
-          this.resposta.set(pedido);
-          void this.anunciador.announce(`Pedido ${SITUACOES[pedido.status].toLowerCase()}.`);
-        },
+        next: (pedido) => this.receber(pedido),
         // No 401 o interceptor já encerra a sessão e leva ao login.
         error: (erro: HttpErrorResponse) => {
           if (erro.status === 401) return;
+          // Numa consulta seguinte, o pedido continua na tela e se pergunta de novo.
+          if (this.resposta()) return this.tentarMaisTarde();
           this.falha.set(erro.status === 404 ? 'inexistente' : 'outra');
           void this.anunciador.announce(erro.status === 404 ? 'Pedido não encontrado.' : '');
         },
       });
+  }
+
+  private receber(pedido: PedidoResponse): void {
+    const antes = this.resposta()?.status;
+    this.resposta.set(pedido);
+    this.falhasSeguidas = 0;
+    this.semAtualizar.set(false);
+    if (antes !== pedido.status) {
+      // O código some junto com o botão "Copiar": sem isto o foco se perderia.
+      if (antes && this.tela.querySelector('.pix')?.contains(document.activeElement)) {
+        this.tela.querySelector('h1')!.focus();
+      }
+      void this.anunciador.announce(
+        desfechoDoPix(pedido) || `Pedido ${SITUACOES[pedido.status].toLowerCase()}.`,
+      );
+    }
+    if (pedido.status === 'AGUARDANDO_PAGAMENTO') this.agendar();
+  }
+
+  private tentarMaisTarde(): void {
+    if (++this.falhasSeguidas === FALHAS_ATE_AVISAR) {
+      this.semAtualizar.set(true);
+      void this.anunciador.announce('Não foi possível atualizar o status. Continuamos tentando.');
+    }
+    this.agendar();
+  }
+
+  private agendar(): void {
+    this.relogio = setTimeout(() => this.consultar(), INTERVALO);
   }
 }

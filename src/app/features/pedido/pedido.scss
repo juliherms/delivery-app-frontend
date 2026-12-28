@@ -107,3 +107,25 @@ dl {
     font-weight: 700;
   }
 }
+
+.pix {
+  code {
+    padding: 12px;
+    border: 1px solid #d8c2bb;
+    border-radius: 8px;
+    background: #fff4f0;
+    font-size: 14px;
+    user-select: all;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    align-self: flex-start;
+
+    /* O indicador de foco do Material é quase invisível sobre a cor da marca. */
+    &:focus-visible {
+      outline: 2px solid #a33a12;
+      outline-offset: 2px;
+    }
+  }
+}
