@@ -32,7 +32,7 @@ const NOME_EM_USO = 'Já existe um produto com esse nome na categoria.';
     MatSelectModule,
   ],
   templateUrl: './produto-form.html',
-  styleUrls: ['../../shared/restaurante/icone.scss', './formulario.scss'],
+  styleUrls: ['../../shared/painel/icone.scss', './formulario.scss'],
   providers: [
     {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,

@@ -1,0 +1,120 @@
+main {
+  gap: 20px;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid #85736e;
+    border-radius: 8px;
+    background: #fff;
+    color: #3f302c;
+    font:
+      500 13px Roboto,
+      sans-serif;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      border-color: #ffdbcf;
+      background: #ffdbcf;
+      color: #380d00;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #a33a12;
+      outline-offset: 2px;
+    }
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+}
+
+.rolagem {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+
+  th,
+  td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #efe2de;
+    text-align: left;
+  }
+
+  thead th {
+    color: #53433f;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  tbody th {
+    font-weight: 500;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  td {
+    white-space: nowrap;
+  }
+}
+
+.situacao {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+
+  &[data-status='PENDENTE_APROVACAO'] {
+    background: #ffe8b5;
+    color: #5c3b00;
+  }
+
+  &[data-status='ATIVO'] {
+    background: #d3f0d9;
+    color: #0f4d24;
+  }
+
+  &[data-status='BLOQUEADO'] {
+    background: #ffdad6;
+    color: #7a1e14;
+  }
+}
+
+.rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 24px;
+  color: #53433f;
+  font-size: 14px;
+
+  strong {
+    color: #231917;
+    font-weight: 500;
+  }
+}

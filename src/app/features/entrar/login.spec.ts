@@ -97,10 +97,12 @@ describe('Login', () => {
     expect(texto()).toContain('Entregador');
   });
 
-  it('mostra o perfil ADMIN como Admin', async () => {
+  it('leva o Admin para a área dele', async () => {
     await entrarComo(token({ email: 'a@b.com', groups: ['ADMIN'] }));
 
-    expect(tela().querySelector('dd:last-of-type')!.textContent!.trim()).toBe('Admin');
+    expect(url()).toBe('/admin/restaurantes');
+    // Os pedidos da tela são assunto do teste dela.
+    http.match((r) => r.url === '/api/v1/admin/restaurantes');
   });
 
   it('leva o restaurante para a área dele', async () => {

@@ -1,0 +1,85 @@
+<nav appMenuAdmin aria-label="Menu do Admin"></nav>
+
+<main>
+  <h1 tabindex="-1">Restaurantes</h1>
+
+  @if (falhou()) {
+    <div class="falha">
+      <p role="alert">Não foi possível carregar os restaurantes.</p>
+      <button mat-stroked-button type="button" (click)="tentarNovamente()">Tentar novamente</button>
+    </div>
+  } @else {
+    <div class="filtros" role="group" aria-label="Filtrar por status">
+      @for (f of filtros(); track f.nome) {
+        <button type="button" [attr.aria-pressed]="f.escolhido" (click)="filtrar(f.status)">
+          @if (f.escolhido) {
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12l5 5 9-10" />
+            </svg>
+          }
+          {{ f.rotulo }}
+        </button>
+      }
+    </div>
+
+    @if (linhas(); as lista) {
+      @if (lista.length) {
+        <div class="cartao rolagem">
+          <table aria-label="Restaurantes">
+            <thead>
+              <tr>
+                <th scope="col">Restaurante</th>
+                <th scope="col">CNPJ</th>
+                <th scope="col">Cidade</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of lista; track r.codigo) {
+                <tr>
+                  <th scope="row">{{ r.nome }}</th>
+                  <td>{{ r.cnpj }}</td>
+                  <td>{{ r.cidade }}</td>
+                  <td>
+                    <span class="situacao" [attr.data-status]="r.status">{{ r.situacao }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p>{{ vazio() }}</p>
+      }
+    } @else {
+      <p>Carregando restaurantes…</p>
+    }
+
+    @if (rodape(); as r) {
+      <div class="rodape">
+        <span
+          >Itens por página: <strong>{{ porPagina }}</strong></span
+        >
+        <span>{{ r.intervalo }}</span>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="!r.temAnterior"
+          disabledInteractive
+          (click)="anterior()"
+        >
+          Anterior
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="!r.temProxima"
+          disabledInteractive
+          (click)="proxima()"
+        >
+          Próxima
+        </button>
+      </div>
+    }
+  }
+</main>

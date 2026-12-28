@@ -27,10 +27,3 @@ export interface ProdutoRequest {
   preco: number;
   disponivel: boolean;
 }
-
-export interface PaginaProdutos {
-  content: Produto[];
-  page: number;
-  size: number;
-  totalElements: number;
-}
