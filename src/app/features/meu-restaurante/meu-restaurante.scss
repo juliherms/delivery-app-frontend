@@ -1,98 +1,3 @@
-:host {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-
-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 20px 12px;
-  background: #fff;
-  border-right: 1px solid #e6d7d2;
-
-  a,
-  .sair {
-    display: flex;
-    align-items: center;
-    height: 48px;
-    padding: 0 16px;
-    border: 0;
-    border-radius: 24px;
-    background: transparent;
-    color: #3f302c;
-    font:
-      500 14px Roboto,
-      sans-serif;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  a[aria-current] {
-    background: #ffdbcf;
-    color: #380d00;
-  }
-
-  .sair {
-    margin-top: auto;
-  }
-}
-
-.marca {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px 20px;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-svg {
-  flex: none;
-  fill: none;
-  stroke: #a33a12;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-main {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-width: 0;
-  max-width: 1040px;
-  padding: 40px 32px 56px;
-  overflow-wrap: anywhere;
-}
-
-h1,
-h2,
-p,
-dl,
-dd {
-  margin: 0;
-}
-
-h1:focus:not(:focus-visible) {
-  outline: none;
-}
-
-h1 {
-  font-size: 32px;
-  line-height: 40px;
-  font-weight: 500;
-}
-
-h2 {
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 500;
-}
-
 .titulo {
   display: flex;
   flex-wrap: wrap;
@@ -133,7 +38,12 @@ h2 {
 }
 
 .aviso svg {
+  flex: none;
+  fill: none;
   stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .aviso {
@@ -152,9 +62,6 @@ h2 {
   flex-direction: column;
   gap: 20px;
   padding: 24px 28px;
-  background: #fff;
-  border: 1px solid #e6d7d2;
-  border-radius: 16px;
 }
 
 dl {
@@ -243,34 +150,8 @@ dt {
   }
 }
 
-.falha {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-/* Em telas largas o menu fica ao lado; nas estreitas, acima do conteúdo e só com a própria altura. */
-@media (min-width: 800px) {
-  :host {
-    flex-direction: row;
-  }
-
-  nav {
-    flex: 0 0 240px;
-  }
-
-  main {
-    flex: 1 1 0;
-  }
-}
-
 /* Em telas estreitas a coluna dos rótulos tomaria o lugar dos valores: cada um vai para uma linha. */
 @media (max-width: 480px) {
-  main {
-    padding: 24px 16px 40px;
-  }
-
   .cartao {
     padding: 20px;
   }

@@ -132,18 +132,33 @@ describe('Meu restaurante', () => {
     expect(tela().querySelector('.aviso')!.textContent).toContain(aviso);
   });
 
-  it('tem no menu só Meu restaurante e Sair', async () => {
+  it('tem no menu Meu restaurante, Cardápio e Sair', async () => {
     await entrarComo();
     await responder();
 
     const itens = [...tela().querySelectorAll('nav a, nav button')];
-    expect(itens.map((i) => i.textContent!.trim())).toEqual(['Meu restaurante', 'Sair']);
+    expect(itens.map((i) => i.textContent!.trim())).toEqual([
+      'Meu restaurante',
+      'Cardápio',
+      'Sair',
+    ]);
     expect(itens[0].getAttribute('aria-current')).toBe('page');
 
     botao('Sair').click();
     await estabilizar();
     expect(url()).toBe('/entrar');
     expect(sessionStorage.length).toBe(0);
+  });
+
+  it('leva ao cardápio pelo menu', async () => {
+    await entrarComo();
+    await responder();
+
+    tela().querySelector<HTMLAnchorElement>('nav a[href="/meu-restaurante/cardapio"]')!.click();
+    await estabilizar();
+
+    expect(url()).toBe('/meu-restaurante/cardapio');
+    http.match(() => true);
   });
 
   it('numa falha, avisa e tenta de novo', async () => {

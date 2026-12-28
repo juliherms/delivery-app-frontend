@@ -12,7 +12,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { Router, RouterLink } from '@angular/router';
 import { Observable, Subject, takeUntil } from 'rxjs';
 import { RestauranteApi } from '../../core/api/restaurante-api';
 import { RestauranteResponse } from '../../core/api/restaurante.models';
@@ -20,6 +19,8 @@ import { Sessao } from '../../core/auth/sessao';
 import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
 import { linhasDoEndereco } from '../../shared/endereco/endereco';
 import { formatarCnpj } from '../../shared/mascara';
+import { formatarReais } from '../../shared/moeda';
+import { MenuRestaurante } from '../../shared/restaurante/menu-restaurante';
 
 const SITUACOES: Record<
   RestauranteResponse['status'],
@@ -48,18 +49,15 @@ const SITUACOES: Record<
 
 const FALHA_AO_ALTERAR = 'Não foi possível alterar. Tente novamente.';
 
-const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-
 @Component({
   selector: 'app-meu-restaurante',
-  imports: [RouterLink, MatButtonModule, MatSlideToggleModule],
+  imports: [MenuRestaurante, MatButtonModule, MatSlideToggleModule],
   templateUrl: './meu-restaurante.html',
-  styleUrl: './meu-restaurante.scss',
+  styleUrls: ['../../shared/restaurante/layout.scss', './meu-restaurante.scss'],
 })
 export class MeuRestaurante {
   private readonly api = inject(RestauranteApi);
   private readonly sessao = inject(Sessao);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly anunciador = inject(LiveAnnouncer);
   private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -103,7 +101,7 @@ export class MeuRestaurante {
       situacao: r.status,
       ...SITUACOES[r.status],
       cnpj: formatarCnpj(r.cnpj),
-      taxaEntrega: REAIS.format(r.taxaEntrega),
+      taxaEntrega: formatarReais(r.taxaEntrega),
       endereco: `${rua} · ${local}`,
       responsavel: r.emailResponsavel,
     };
@@ -198,10 +196,5 @@ export class MeuRestaurante {
     if (restaurante) this.restaurante.set(restaurante);
     this.pedida.set(null);
     this.avisoDaAbertura.set(aviso);
-  }
-
-  protected sair(): void {
-    this.sessao.encerrar();
-    void this.router.navigate(['/entrar']);
   }
 }

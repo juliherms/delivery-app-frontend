@@ -49,5 +49,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/meu-restaurante/meu-restaurante').then((m) => m.MeuRestaurante),
   },
+  {
+    path: 'meu-restaurante/cardapio',
+    title: 'Cardápio',
+    canActivate: [comSessao, soPerfil('Restaurante')],
+    loadComponent: () => import('./features/cardapio/cardapio').then((m) => m.Cardapio),
+  },
   { path: '**', redirectTo: 'entrar' },
 ];

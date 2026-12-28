@@ -1,14 +1,4 @@
-<nav aria-label="Menu do restaurante">
-  <span class="marca">
-    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 11h18a9 9 0 0 1-18 0z" />
-      <path d="M8 7c0-1 1-1.5 1-2.5M12 7c0-1 1-1.5 1-2.5M16 7c0-1 1-1.5 1-2.5" />
-    </svg>
-    Fominha
-  </span>
-  <a routerLink="/meu-restaurante" aria-current="page">Meu restaurante</a>
-  <button type="button" class="sair" (click)="sair()">Sair</button>
-</nav>
+<nav appMenuRestaurante aria-label="Menu do restaurante"></nav>
 
 <main>
   <!-- O título fica fora do `@if`: é nele que o foco cai ao tentar de novo. -->

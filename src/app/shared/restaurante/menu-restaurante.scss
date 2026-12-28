@@ -1,0 +1,52 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 12px;
+  background: #fff;
+  border-right: 1px solid #e6d7d2;
+}
+
+a,
+.sair {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: #3f302c;
+  font:
+    500 14px Roboto,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a[aria-current] {
+  background: #ffdbcf;
+  color: #380d00;
+}
+
+.sair {
+  margin-top: auto;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 20px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+svg {
+  flex: none;
+  fill: none;
+  stroke: #a33a12;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
