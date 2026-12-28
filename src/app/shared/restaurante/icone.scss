@@ -1,0 +1,27 @@
+/* Botão só de ícone; o nome vem do `aria-label`. */
+.icone {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: #53433f;
+  cursor: pointer;
+
+  &:hover {
+    background: rgb(83 67 63 / 8%);
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}

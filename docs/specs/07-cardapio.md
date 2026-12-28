@@ -1,6 +1,6 @@
 # Plano 07: Cardápio do restaurante
 
-Status: aprovado. Feat 21 implementada; feats 22 a 24 pendentes.
+Status: aprovado. Feats 21 e 22 implementadas; feats 23 e 24 pendentes.
 
 ## Problema e resultado
 
