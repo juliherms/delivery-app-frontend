@@ -34,6 +34,9 @@ h1:focus:not(:focus-visible) {
   .dados {
     flex: 1 1 320px;
     min-width: 0;
+  }
+
+  a {
     font-size: 14px;
   }
 
@@ -46,6 +49,7 @@ h1:focus:not(:focus-visible) {
 
   p {
     color: #53433f;
+    font-size: 14px;
     line-height: 20px;
   }
 }
@@ -177,6 +181,10 @@ h2 {
   font-size: 22px;
   line-height: 28px;
   font-weight: 500;
+
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
 }
 
 article {

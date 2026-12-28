@@ -41,15 +41,10 @@
   } @else if (categorias(); as lista) {
     <div class="colunas">
       <div class="cardapio">
-        @if (retirados().length) {
-          <div class="aviso" role="status">
-            <div>
-              @for (nome of retirados(); track $index) {
-                <p>{{ nome }} não está mais disponível e saiu da sacola.</p>
-              }
-            </div>
-          </div>
+        @if (retirados()) {
+          <div class="aviso">{{ retirados() }}</div>
         }
+
         @if (!restaurante()!.aberto) {
           <div class="aviso">
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
@@ -72,7 +67,7 @@
           <div class="categorias" #secoes>
             @for (c of lista; track c.codigo) {
               <section>
-                <h2>{{ c.nome }}</h2>
+                <h2 tabindex="-1">{{ c.nome }}</h2>
                 @for (p of c.produtos; track p.codigo) {
                   <article>
                     <div>
@@ -87,9 +82,11 @@
                       [attr.aria-label]="'Adicionar ' + p.nome + ' à sacola'"
                       [disabled]="!restaurante()!.aberto"
                       [attr.aria-disabled]="p.noLimite || null"
-                      (click)="adicionar(p.dados)"
+                      (click)="adicionar(p.dados, $event.currentTarget)"
                     >
-                      +
+                      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
                     </button>
                   </article>
                 }

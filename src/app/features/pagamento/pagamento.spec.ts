@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -44,7 +45,8 @@ const item = (codigo: string, nome: string) => ({
   observacao: 'Sem cebola',
 });
 
-describe('Ir para pagamento', () => {
+// O primeiro teste carrega várias telas sob demanda e passa perto dos 5 s padrão.
+describe('Ir para pagamento', { timeout: 15_000 }, () => {
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
 
@@ -350,4 +352,35 @@ describe('Ir para pagamento', () => {
     nome();
     http.expectOne((r) => r.url === '/api/v1/restaurantes');
   });
+
+  const falado = () =>
+    vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue(undefined);
+
+  it.each([
+    [
+      200,
+      false,
+      [item('p1', 'Lasanha')],
+      'O restaurante está fechado agora. Não é possível pedir.',
+    ],
+    [200, false, [item('fora', 'Nhoque')], 'Nhoque não está mais disponível e saiu da sacola.'],
+    [200, true, [item('p1', 'Lasanha')], ''],
+    [500, true, [item('p1', 'Lasanha')], ''],
+    [404, true, [item('p1', 'Lasanha')], 'A sacola que era deste restaurante foi descartada.'],
+  ])(
+    'anuncia o carregamento e o resultado (%s, aberto %s)',
+    async (status, aberto, itens, frase) => {
+      const espiao = falado();
+      semear(itens);
+      logar('CLIENTE');
+      await ir('/pagamento');
+      nome();
+      http
+        .expectOne(URL_CARDAPIO)
+        .flush(cardapio({ ...RESTAURANTE, aberto }), { status, statusText: 'x' });
+      await estabilizar();
+
+      expect(espiao.mock.calls.map(([t]) => t)).toEqual(['Carregando…', frase]);
+    },
+  );
 });

@@ -15,6 +15,13 @@
   line-height: 1;
   cursor: pointer;
 
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
   &:focus-visible {
     outline: 2px solid #a33a12;
     outline-offset: 2px;

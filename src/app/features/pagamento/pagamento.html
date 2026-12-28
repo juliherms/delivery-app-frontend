@@ -1,18 +1,16 @@
 <header appTopo [perfil]="topo.perfil()" [nome]="topo.nome()" (sair)="sair()"></header>
 
-<main>
+<div class="faixa">
   <h1 tabindex="-1">Pagamento</h1>
+</div>
 
+<main>
   @if (topo.perfil() === 'Entregador') {
     <p>Para pedir, entre com uma conta de cliente.</p>
     <button mat-stroked-button type="button" (click)="sair()">Sair</button>
   } @else {
-    @if (retirados().length) {
-      <div class="aviso" role="status">
-        @for (nome of retirados(); track $index) {
-          <p>{{ nome }} não está mais disponível e saiu da sacola.</p>
-        }
-      </div>
+    @if (retirados()) {
+      <p class="aviso">{{ retirados() }}</p>
     }
 
     @if (descartada()) {
