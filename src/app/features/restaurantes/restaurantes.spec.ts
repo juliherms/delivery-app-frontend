@@ -1,4 +1,5 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -237,5 +238,237 @@ describe('Lista pública de restaurantes', () => {
     expect(url()).toBe('/');
     nomeDoCliente().flush({ nome: 'Ana Souza' });
     await responder();
+  });
+
+  describe('busca e paginação', () => {
+    const campo = (nome: 'nome' | 'cidade') =>
+      tela().querySelector<HTMLInputElement>(`input[formcontrolname=${nome}]`)!;
+    const seta = (rotulo: string) =>
+      tela().querySelector<HTMLButtonElement>(`button[aria-label="${rotulo}"]`)!;
+    const muitos = (n: number) => Array.from({ length: n }, (_, i) => restaurante(`R ${i}`));
+    const parametros = () => {
+      const pedido = lista();
+      return {
+        pedido,
+        ...Object.fromEntries(
+          pedido.request.params.keys().map((k) => [k, pedido.request.params.get(k)]),
+        ),
+      } as Record<string, string> & { pedido: ReturnType<typeof lista> };
+    };
+
+    function digitar(nome: 'nome' | 'cidade', valor: string) {
+      campo(nome).value = valor;
+      campo(nome).dispatchEvent(new Event('input'));
+    }
+
+    async function buscar(nome: string, cidade = '') {
+      digitar('nome', nome);
+      digitar('cidade', cidade);
+      await clicar('Buscar');
+    }
+
+    async function devolver(
+      pedido: ReturnType<typeof lista>,
+      content: object[],
+      total = content.length,
+    ) {
+      pedido.flush({
+        content,
+        page: Number(pedido.request.params.get('page')),
+        size: 20,
+        totalElements: total,
+      });
+      await estabilizar();
+    }
+
+    it('tem o formulário de busca, vazio', async () => {
+      await abrir();
+      await responder();
+
+      expect(tela().querySelector('form[role=search]')).not.toBeNull();
+      expect([campo('nome').value, campo('cidade').value]).toEqual(['', '']);
+      expect(texto()).toContain(
+        'Busque pelo nome ou pela cidade. Acentos e maiúsculas não importam.',
+      );
+    });
+
+    it('busca só ao enviar, pelos dois campos, sem espaços nas pontas', async () => {
+      await abrir();
+      await responder();
+      digitar('nome', ' Pizza ');
+      await estabilizar();
+      http.expectNone((r) => r.url === '/api/v1/restaurantes');
+
+      await buscar(' Pizza ', 'fortaleza');
+      const { pedido, ...enviados } = parametros();
+      expect(enviados).toEqual({ nome: 'Pizza', cidade: 'fortaleza', page: '0', size: '20' });
+      expect(url()).toBe('/?nome=Pizza&cidade=fortaleza');
+      await devolver(pedido, DOIS);
+    });
+
+    it('o endereço manda: preenche os campos e consulta a página', async () => {
+      await abrir(undefined, '/?nome=pizza&cidade=recife&pagina=2');
+      const { pedido, ...enviados } = parametros();
+      expect(enviados).toEqual({ nome: 'pizza', cidade: 'recife', page: '1', size: '20' });
+      await devolver(pedido, [DOIS[0]], 21);
+
+      expect([campo('nome').value, campo('cidade').value]).toEqual(['pizza', 'recife']);
+      expect(texto()).toContain('21–21 de 21');
+    });
+
+    it('percorre as páginas, mantendo o foco no botão, e uma nova busca volta à primeira', async () => {
+      await abrir();
+      await responder(muitos(20), 41);
+      expect(texto()).toContain('Itens por página: 20');
+      expect(texto()).toContain('1–20 de 41');
+      expect(seta('Página anterior').getAttribute('aria-disabled')).toBe('true');
+
+      seta('Próxima página').focus();
+      seta('Próxima página').click();
+      await estabilizar();
+      // Enquanto carrega, um segundo clique não pula outra página.
+      seta('Próxima página').click();
+      await estabilizar();
+      const { pedido, page } = parametros();
+      expect(page).toBe('1');
+      expect(url()).toBe('/?pagina=2');
+      await devolver(pedido, muitos(20), 41);
+      expect(texto()).toContain('21–40 de 41');
+      expect(document.activeElement).toBe(seta('Próxima página'));
+
+      await buscar('sushi');
+      const nova = parametros();
+      expect(nova['page']).toBe('0');
+      expect(url()).toBe('/?nome=sushi');
+      await devolver(nova.pedido, DOIS);
+    });
+
+    it('voltar refaz a busca anterior e preenche o campo', async () => {
+      // Sem a navegação inicial, o roteador não escuta o histórico.
+      TestBed.inject(Router).setUpLocationChangeListener();
+      await abrir();
+      await responder();
+      await buscar('pizza');
+      await devolver(parametros().pedido, [DOIS[0]]);
+      await buscar('sushi');
+      await devolver(parametros().pedido, [DOIS[1]]);
+
+      TestBed.inject(Location).back();
+      await vi.waitFor(() => expect(url()).toBe('/?nome=pizza'));
+      await estabilizar();
+      const { pedido, nome } = parametros();
+      expect(nome).toBe('pizza');
+      await devolver(pedido, [DOIS[0]]);
+      expect(campo('nome').value).toBe('pizza');
+    });
+
+    it('trocar de página pelo rodapé preserva o que está sendo digitado', async () => {
+      await abrir();
+      await responder(muitos(20), 41);
+      digitar('nome', 'abc');
+      seta('Próxima página').click();
+      await estabilizar();
+      await devolver(parametros().pedido, muitos(20), 41);
+
+      expect(campo('nome').value).toBe('abc');
+    });
+
+    it('o link "Restaurantes" limpa o que foi digitado junto com o endereço', async () => {
+      await abrir(undefined, '/?pagina=2');
+      await devolver(parametros().pedido, [DOIS[0]], 21);
+      digitar('nome', 'abc');
+      tela().querySelector<HTMLAnchorElement>('header a[href="/"]')!.click();
+      await estabilizar();
+      await devolver(parametros().pedido, DOIS);
+
+      expect(url()).toBe('/');
+      expect(campo('nome').value).toBe('');
+    });
+
+    it('não desfaz a ida a outra tela para corrigir a página', async () => {
+      await abrir(undefined, '/?pagina=9');
+      const { pedido } = parametros();
+      const router = TestBed.inject(Router);
+      // A resposta chega com a navegação para o login ainda em andamento.
+      const ida = router.navigateByUrl('/entrar');
+      pedido.flush({ content: [], page: 8, size: 20, totalElements: 21 });
+      await ida;
+      await estabilizar();
+
+      expect(url()).toBe('/entrar');
+    });
+
+    it('a resposta de uma busca anterior não substitui a da atual', async () => {
+      await abrir();
+      await responder();
+      await buscar('a');
+      const a = parametros().pedido;
+      await buscar('b');
+
+      expect(a.cancelled).toBe(true);
+      await devolver(parametros().pedido, [DOIS[1]]);
+      expect(cartoes().map((c) => limpo(c.querySelector('h2')!))).toEqual(['Cantina do Carlos']);
+    });
+
+    it('apagar os campos e buscar lista todos', async () => {
+      await abrir(undefined, '/?nome=pizza');
+      await devolver(parametros().pedido, [DOIS[0]]);
+      await buscar('');
+      const { pedido, ...enviados } = parametros();
+
+      expect(enviados).toEqual({ page: '0', size: '20' });
+      expect(url()).toBe('/');
+      await devolver(pedido, DOIS);
+    });
+
+    it('buscar de novo a mesma coisa consulta outra vez', async () => {
+      await abrir();
+      await responder();
+      await clicar('Buscar');
+
+      await devolver(parametros().pedido, DOIS);
+    });
+
+    it('sem resultado, diz que nada foi encontrado e mantém a busca', async () => {
+      await abrir(undefined, '/?nome=xyz');
+      await devolver(parametros().pedido, []);
+
+      expect(texto()).toContain('Nenhum restaurante encontrado.');
+      expect(texto()).not.toContain('disponível no momento');
+      expect(texto()).not.toContain('Itens por página');
+      expect(campo('nome').value).toBe('xyz');
+    });
+
+    it('além do fim, vai para a última página', async () => {
+      await abrir(undefined, '/?pagina=9');
+      await devolver(parametros().pedido, [], 21);
+      const { pedido, page } = parametros();
+      expect(page).toBe('1');
+      await devolver(pedido, [DOIS[0]], 21);
+
+      expect(url()).toBe('/?pagina=2');
+    });
+
+    for (const pagina of ['0', '-1', 'abc', '1.5']) {
+      it(`trata pagina=${pagina} como a primeira`, async () => {
+        await abrir(undefined, `/?pagina=${pagina}`);
+        const { pedido, page } = parametros();
+
+        expect(page).toBe('0');
+        await devolver(pedido, DOIS);
+      });
+    }
+
+    it('numa falha, mantém os campos e tenta a mesma busca', async () => {
+      await abrir(undefined, '/?cidade=recife');
+      parametros().pedido.flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+      expect(campo('cidade').value).toBe('recife');
+
+      await clicar('Tentar novamente');
+      const { pedido, cidade } = parametros();
+      expect(cidade).toBe('recife');
+      await devolver(pedido, DOIS);
+    });
   });
 });
