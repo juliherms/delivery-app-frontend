@@ -37,6 +37,27 @@ const cardapio = (restaurante = RESTAURANTE) => ({
     },
   ],
 });
+const ENDERECO = {
+  logradouro: 'Rua Silva Paulet',
+  numero: '1200',
+  complemento: 'Apto 302',
+  bairro: 'Aldeota',
+  cidade: 'Fortaleza',
+  uf: 'CE',
+  cep: '60120020',
+};
+const PEDIDO = {
+  codigo: 'ped-1',
+  restaurante: { codigo: 'r1', nome: 'Cantina' },
+  status: 'CONFIRMADO',
+  formaPagamento: 'DINHEIRO',
+  itens: [{ nomeProduto: 'Lasanha', precoUnitario: 45, quantidade: 2, subtotal: 90 }],
+  enderecoEntrega: ENDERECO,
+  subtotal: 90,
+  taxaEntrega: 7.9,
+  total: 97.9,
+  pagamento: { forma: 'DINHEIRO', status: 'PENDENTE', valor: 97.9, trocoPara: 100 },
+};
 const item = (codigo: string, nome: string) => ({
   codigo,
   nome,
@@ -98,7 +119,11 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
   }
 
   /** O cabeçalho do cliente pede o nome. */
-  const nome = () => http.match('/api/v1/clientes/me').forEach((r) => r.flush({ nome: 'Ana' }));
+  const nome = () =>
+    http
+      .match('/api/v1/clientes/me')
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush({ nome: 'Ana', enderecos: [ENDERECO] }));
 
   async function clicar(rotulo: string) {
     [...document.querySelectorAll<HTMLElement>('button, a')]
@@ -175,7 +200,7 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
     http.expectOne((r) => r.url === '/api/v1/restaurantes');
   });
 
-  it('mostra ao cliente o resumo, sem criar pedido', async () => {
+  it('mostra ao cliente o endereço, as formas e o resumo, sem criar pedido sozinho', async () => {
     semear();
     logar('CLIENTE');
     await ir('/pagamento');
@@ -183,16 +208,22 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
     expect(texto()).toContain('Carregando…');
     await consultar();
 
-    expect(limpo(tela().querySelector('h1')!)).toBe('Pagamento');
+    expect(limpo(tela().querySelector('h1')!)).toBe('Finalizar pedido');
+    expect(texto()).toContain('Rua Silva Paulet, 1200, Apto 302 · Aldeota · Fortaleza/CE');
+    const formas = [...tela().querySelectorAll<HTMLInputElement>('input[name=forma]')];
+    expect(formas.map((f) => [f.checked, f.disabled])).toEqual([
+      [true, false],
+      [false, true],
+      [false, true],
+    ]);
     expect(limpo(tela().querySelector('h2')!)).toBe('Cantina');
     expect(texto()).toContain('2× Lasanha');
-    expect(texto()).toContain('Observação: Sem cebola');
+    expect(texto()).toContain('Obs.: Sem cebola');
     expect([...tela().querySelectorAll('dd')].map(limpo)).toEqual([
       'R$ 84,00',
       'R$ 7,90',
       'R$ 91,90',
     ]);
-    expect(texto()).toContain('O pagamento ainda não está disponível.');
     const voltar = [...tela().querySelectorAll('a')].find(
       (a) => limpo(a) === '← Voltar ao cardápio',
     )!;
@@ -383,4 +414,275 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
       expect(espiao.mock.calls.map(([t]) => t)).toEqual(['Carregando…', frase]);
     },
   );
+
+  describe('confirmar o pedido', () => {
+    // 2 × R$ 42,00 + R$ 7,90 = R$ 91,90.
+    async function abrir() {
+      semear();
+      logar('CLIENTE');
+      await ir('/pagamento');
+      nome();
+      await consultar();
+    }
+    const confirmar = () => clicar('Confirmar pedido · R$ 91,90');
+    const posts = () => http.match((r) => r.method === 'POST' && r.url === '/api/v1/pedidos');
+    async function troco(valor: string) {
+      digitar('troco', valor);
+      await estabilizar();
+    }
+    async function semTroco() {
+      tela().querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+      await estabilizar();
+    }
+    async function criado() {
+      const [post] = posts();
+      post.flush(PEDIDO, { status: 201, statusText: 'x' });
+      await vi.waitFor(() => expect(url()).toBe('/pedidos/ped-1'));
+      await estabilizar();
+      return post.request;
+    }
+    async function consultarPedido() {
+      nome();
+      const pedido = http.expectOne('/api/v1/pedidos/ped-1');
+      pedido.flush(PEDIDO);
+      await estabilizar();
+      return pedido.request;
+    }
+
+    it.each([
+      ['', 'Informe o valor ou marque "Não preciso de troco".'],
+      ['abc', 'Informe um valor como 100,00.'],
+      ['50,00', 'Precisa ser igual ou maior que o total (R$ 91,90).'],
+    ])('com o troco "%s", mostra o erro e não envia', async (valor, erro) => {
+      await abrir();
+      await troco(valor);
+      await confirmar();
+
+      expect(texto()).toContain(erro);
+      expect(posts()).toHaveLength(0);
+      expect(document.activeElement).toBe(tela().querySelector('[formcontrolname=troco]'));
+    });
+
+    it('envia o pedido com o token, uma vez só, e mostra a confirmação', async () => {
+      await abrir();
+      await troco('91,90');
+      await confirmar();
+      await confirmar();
+      const enviados = posts();
+      expect(enviados).toHaveLength(1);
+      expect(enviados[0].request.headers.get('Authorization')).toBe(`Bearer ${token('CLIENTE')}`);
+      expect(enviados[0].request.body).toEqual({
+        restauranteCodigo: 'r1',
+        formaPagamento: 'DINHEIRO',
+        itens: [{ produtoCodigo: 'p1', quantidade: 2, observacao: 'Sem cebola' }],
+        trocoPara: 91.9,
+      });
+
+      enviados[0].flush(PEDIDO, { status: 201, statusText: 'x' });
+      await vi.waitFor(() => expect(url()).toBe('/pedidos/ped-1'));
+      await estabilizar();
+      const consulta = await consultarPedido();
+
+      expect(consulta.headers.get('Authorization')).toContain('Bearer ');
+      expect(localStorage.getItem('fominha.sacola')).toBeNull();
+      // Os valores são os do pedido criado, não os que a sacola mostrava.
+      expect([...tela().querySelectorAll('dd')].map(limpo)).toEqual([
+        'R$ 90,00',
+        'R$ 7,90',
+        'R$ 97,90',
+      ]);
+      expect(texto()).toContain('ped-1');
+      expect(texto()).toContain('Confirmado');
+      expect(texto()).toContain('2× Lasanha');
+      expect(texto()).toContain('Rua Silva Paulet, 1200, Apto 302');
+      expect(texto()).toContain('Dinheiro na entrega · troco para R$ 100,00');
+    });
+
+    it('sem troco, não manda `trocoPara`', async () => {
+      await abrir();
+      await semTroco();
+      expect(tela().querySelector<HTMLInputElement>('[formcontrolname=troco]')!.disabled).toBe(
+        true,
+      );
+      await confirmar();
+      const pedido = await criado();
+
+      expect(pedido.body).not.toHaveProperty('trocoPara');
+      await consultarPedido();
+    });
+
+    it('avisa da falha e mantém a sacola', async () => {
+      await abrir();
+      await semTroco();
+      await confirmar();
+      posts()[0].flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(limpo(tela().querySelector('[role=alert]')!)).toBe(
+        'Não foi possível enviar o pedido.',
+      );
+      expect(document.activeElement).toBe(tela().querySelector('[role=alert]'));
+      expect(url()).toBe('/pagamento');
+      expect(localStorage.getItem('fominha.sacola')).not.toBeNull();
+      await confirmar();
+      expect(posts()).toHaveLength(1);
+    });
+
+    it('esvazia a sacola mesmo que a pessoa saia da tela antes da resposta', async () => {
+      await abrir();
+      await semTroco();
+      await confirmar();
+      await ir('/restaurantes/r1');
+      http.expectOne(URL_CARDAPIO).flush(cardapio());
+      posts()[0].flush(PEDIDO, { status: 201, statusText: 'x' });
+      await estabilizar();
+
+      expect(url()).toBe('/restaurantes/r1');
+      expect(localStorage.getItem('fominha.sacola')).toBeNull();
+      nome();
+    });
+
+    it('quem sai e volta durante o envio não envia de novo, e vê a confirmação', async () => {
+      await abrir();
+      await semTroco();
+      await confirmar();
+      await ir('/restaurantes/r1');
+      http.expectOne(URL_CARDAPIO).flush(cardapio());
+      await ir('/pagamento');
+      nome();
+      await consultar();
+      await semTroco();
+      await confirmar();
+      const enviados = posts();
+      expect(enviados).toHaveLength(1);
+
+      enviados[0].flush(PEDIDO, { status: 201, statusText: 'x' });
+      await vi.waitFor(() => expect(url()).toBe('/pedidos/ped-1'));
+      await estabilizar();
+      await consultarPedido();
+    });
+
+    it('com a sessão vencida durante o envio, o login leva ao pedido criado', async () => {
+      await abrir();
+      await semTroco();
+      await confirmar();
+      const [post] = posts();
+      TestBed.inject(Sessao).expirar();
+      await ir('/entrar');
+      post.flush(PEDIDO, { status: 201, statusText: 'x' });
+      await entrarComoCliente();
+
+      expect(url()).toBe('/pedidos/ped-1');
+      await consultarPedido();
+    });
+
+    it('se a sessão venceu sem a tela saber, o login também leva ao pedido criado', async () => {
+      await abrir();
+      await semTroco();
+      await confirmar();
+      const [post] = posts();
+      // O temporizador atrasado de uma aba em segundo plano: só o relógio andou.
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(Date.now() + 2 * 3600_000);
+      post.flush(PEDIDO, { status: 201, statusText: 'x' });
+      await vi.waitFor(() => expect(url()).toBe('/entrar'));
+      vi.useRealTimers();
+      await estabilizar();
+      await entrarComoCliente();
+
+      expect(url()).toBe('/pedidos/ped-1');
+      await consultarPedido();
+    });
+
+    it('o aviso de falha some quando se tenta de novo, mesmo com o troco inválido', async () => {
+      await abrir();
+      await semTroco();
+      await confirmar();
+      posts()[0].flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+      await semTroco();
+      await confirmar();
+
+      expect(tela().querySelector('[role=alert]')).toBeNull();
+    });
+
+    it('não envia com o restaurante fechado', async () => {
+      semear();
+      logar('CLIENTE');
+      await ir('/pagamento');
+      nome();
+      await consultar(cardapio({ ...RESTAURANTE, aberto: false }));
+      await semTroco();
+      await confirmar();
+
+      expect(posts()).toHaveLength(0);
+    });
+
+    it('sem o endereço do cadastro, não deixa confirmar, e tenta de novo', async () => {
+      semear();
+      logar('CLIENTE');
+      await ir('/pagamento');
+      http
+        .match('/api/v1/clientes/me')
+        .filter((r) => !r.cancelled)
+        .forEach((r) => r.flush({}, { status: 500, statusText: 'x' }));
+      await consultar();
+      await semTroco();
+      expect(texto()).toContain('Não foi possível carregar seu endereço.');
+      await confirmar();
+      expect(posts()).toHaveLength(0);
+
+      await clicar('Tentar novamente');
+      nome();
+      await estabilizar();
+      expect(texto()).toContain('Rua Silva Paulet');
+    });
+  });
+
+  describe('confirmação do pedido', () => {
+    it('mostra o pedido ao recarregar, e avisa quando ele não existe', async () => {
+      logar('CLIENTE');
+      await ir('/pedidos/outro');
+      nome();
+      http.expectOne('/api/v1/pedidos/outro').flush({}, { status: 404, statusText: 'x' });
+      await estabilizar();
+
+      expect(texto()).toContain('Pedido não encontrado.');
+    });
+
+    it('tenta de novo depois de uma falha', async () => {
+      logar('CLIENTE');
+      await ir('/pedidos/ped-1');
+      nome();
+      http.expectOne('/api/v1/pedidos/ped-1').flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+      await clicar('Tentar novamente');
+      http.expectOne('/api/v1/pedidos/ped-1').flush(PEDIDO);
+      await estabilizar();
+
+      expect(texto()).toContain('2× Lasanha');
+    });
+
+    it('pede o login ao visitante e volta ao mesmo pedido', async () => {
+      await ir('/pedidos/ped-1');
+      expect(url()).toBe('/entrar');
+      await entrarComoCliente();
+
+      expect(url()).toBe('/pedidos/ped-1');
+      nome();
+      http.expectOne('/api/v1/pedidos/ped-1').flush(PEDIDO);
+    });
+
+    it.each([
+      ['RESTAURANTE', '/meu-restaurante'],
+      ['ADMIN', '/admin/restaurantes'],
+      ['ENTREGADOR', '/inicio'],
+    ])('leva o perfil %s para fora', async (grupo, destino) => {
+      logar(grupo);
+      await ir('/pedidos/ped-1');
+
+      expect(url()).toBe(destino);
+      http.match(() => true);
+    });
+  });
 });

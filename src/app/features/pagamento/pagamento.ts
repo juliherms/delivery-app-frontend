@@ -4,6 +4,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -11,31 +13,55 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MAT_FORM_FIELD_DEFAULT_OPTIONS, MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
+import { ClienteApi } from '../../core/api/cliente-api';
+import { EnderecoResponse } from '../../core/api/endereco.models';
+import { PedidoResponse } from '../../core/api/pedido.models';
 import { RestauranteApi } from '../../core/api/restaurante-api';
 import { lembrarDestino } from '../../core/auth/destino';
 import { Sessao } from '../../core/auth/sessao';
 import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
+import { EnvioDoPedido } from '../../core/pedido/envio-do-pedido';
 import { frasesDosRetirados } from '../../core/sacola/retirados';
 import { Sacola, subtotalDoItem, totais } from '../../core/sacola/sacola';
-import { formatarReais } from '../../shared/moeda';
+import { focarPrimeiroErro, mensagemDeErro } from '../../shared/cadastro/formulario';
+import { formatarReais, lerValor } from '../../shared/moeda';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
 import { Topo } from '../../shared/topo/topo';
 
-/** Provisória: o resumo do que se vai pedir. O checkout tem plano próprio. */
+/** Onde o cliente escolhe como pagar e confirma o pedido. */
 @Component({
   selector: 'app-pagamento',
-  imports: [MatButtonModule, RouterLink, Topo],
+  imports: [
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    ReactiveFormsModule,
+    RouterLink,
+    Topo,
+  ],
   templateUrl: './pagamento.html',
   styleUrl: './pagamento.scss',
+  providers: [
+    {
+      provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
+      useValue: { hideRequiredMarker: true, subscriptSizing: 'dynamic' },
+    },
+  ],
 })
 export class Pagamento {
   private readonly api = inject(RestauranteApi);
   private readonly sacola = inject(Sacola);
+  private readonly clienteApi = inject(ClienteApi);
+  private readonly envio = inject(EnvioDoPedido);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly anunciador = inject(LiveAnnouncer);
   private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -50,6 +76,17 @@ export class Pagamento {
   private consultado?: string;
   private saiu = false;
   private esvaziadaPelaConsulta = false;
+
+  /** `undefined` enquanto o cadastro não respondeu; `null` se ele falhou. */
+  protected readonly endereco = signal<EnderecoResponse | null | undefined>(undefined);
+  protected readonly enviando = computed(() => !!this.envio.emCurso());
+  private pedidoCriado = false;
+  protected readonly falhaNoEnvio = signal(false);
+
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    troco: ['', (controle: AbstractControl<string>) => this.validarTroco(controle.value)],
+    semTroco: false,
+  });
 
   private readonly codigo = computed(() => this.sacola.atual()?.restaurante.codigo);
 
@@ -72,20 +109,115 @@ export class Pagamento {
     if (usuario) vigiarVencimento(usuario.venceEm);
     // Se a sessão acabar aqui (e não por um "Sair"), o login devolve a pessoa a esta tela.
     this.destroyRef.onDestroy(() => {
-      if (!this.saiu && !sessao.atual()) lembrarDestino('/pagamento');
+      // Com o pedido já criado, o destino é ele, e não esta tela.
+      if (!this.saiu && !this.pedidoCriado && !sessao.atual()) lembrarDestino('/pagamento');
     });
 
     effect(() => {
       const codigo = this.codigo();
+      // Lido fora do `untracked`: se o envio falhar com a sacola já vazia, isto roda de novo.
+      const enviando = this.enviando();
       untracked(() => {
         if (codigo) {
           if (codigo !== this.consultado) this.consultar(codigo);
-        } else if (!this.esvaziadaPelaConsulta && !this.descartada()) {
+        } else if (
+          !this.esvaziadaPelaConsulta &&
+          !this.descartada() &&
+          !enviando &&
+          !this.pedidoCriado
+        ) {
           // Esvaziada por fora (outra aba): não há o que pagar.
           void this.router.navigate(['/']);
         }
       });
     });
+
+    // Quem voltou durante um envio acompanha a resposta dele.
+    const emCurso = this.envio.emCurso();
+    if (emCurso) this.acompanhar(emCurso);
+
+    // Com o total novo, o troco que servia pode não servir mais.
+    effect(() => {
+      this.resumo();
+      untracked(() => this.form.controls.troco.updateValueAndValidity());
+    });
+    this.form.controls.semTroco.valueChanges.pipe(takeUntilDestroyed()).subscribe((sem) => {
+      const troco = this.form.controls.troco;
+      if (sem) troco.disable();
+      else troco.enable();
+    });
+
+    if (this.topo.perfil() === 'Cliente') this.carregarEndereco();
+  }
+
+  protected erroNoTroco(): string {
+    return mensagemDeErro(this.form.controls.troco);
+  }
+
+  protected tentarEndereco(): void {
+    this.tela.querySelector('h1')!.focus();
+    this.carregarEndereco();
+  }
+
+  protected confirmar(): void {
+    const sacola = this.sacola.atual();
+    if (this.enviando() || !sacola || !this.aberto() || !this.endereco()) return;
+    this.falhaNoEnvio.set(false);
+    if (this.form.invalid) return focarPrimeiroErro(this.tela, this.form);
+    this.anunciar('Enviando o pedido…');
+
+    const { troco, semTroco } = this.form.getRawValue();
+    this.acompanhar(
+      this.envio.enviar({
+        restauranteCodigo: sacola.restaurante.codigo,
+        formaPagamento: 'DINHEIRO',
+        itens: sacola.itens.map(({ codigo, quantidade, observacao }) => ({
+          produtoCodigo: codigo,
+          quantidade,
+          ...(observacao.trim() && { observacao: observacao.trim() }),
+        })),
+        ...(!semTroco && { trocoPara: lerValor(troco)! }),
+      }),
+    );
+  }
+
+  private acompanhar(envio: Observable<PedidoResponse>): void {
+    envio.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (pedido) => {
+        this.pedidoCriado = true;
+        void this.router.navigate(['/pedidos', pedido.codigo]);
+      },
+      // No 401 o interceptor já encerra a sessão e leva ao login.
+      error: (erro: HttpErrorResponse) => {
+        if (erro.status === 401) return;
+        this.falhaNoEnvio.set(true);
+        // O aviso fica no topo, e o botão acionado, no fim: sem isto ele passa despercebido.
+        afterNextRender(() => this.tela.querySelector<HTMLElement>('.erro-geral')?.focus(), {
+          injector: this.injector,
+        });
+      },
+    });
+  }
+
+  private validarTroco(texto: string) {
+    const total = this.sacola.atual() && totais(this.sacola.atual()!).total;
+    if (!texto.trim()) return { mensagem: 'Informe o valor ou marque "Não preciso de troco".' };
+    const valor = lerValor(texto);
+    if (valor === null) return { mensagem: 'Informe um valor como 100,00.' };
+    return total && valor < total
+      ? { mensagem: `Precisa ser igual ou maior que o total (${formatarReais(total)}).` }
+      : null;
+  }
+
+  private carregarEndereco(): void {
+    this.endereco.set(undefined);
+    this.clienteApi
+      .meusDados()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (cliente) => this.endereco.set(cliente.enderecos[0] ?? null),
+        error: () => this.endereco.set(null),
+      });
   }
 
   protected sair(): void {

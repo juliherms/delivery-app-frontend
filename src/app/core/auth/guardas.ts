@@ -51,3 +51,13 @@ export const paraPagar: CanActivateFn = () => {
   lembrarDestino('/pagamento');
   return router.createUrlTree(['/entrar']);
 };
+
+/** O pedido é do cliente: o visitante entra e volta a ele; os outros perfis não têm o que ver. */
+export const verPedido: CanActivateFn = (_rota, estado) => {
+  const router = inject(Router);
+  const usuario = inject(Sessao).atual();
+  if (usuario?.perfil === 'Cliente') return true;
+  if (usuario) return router.createUrlTree([AREAS[usuario.perfil] ?? '/inicio']);
+  lembrarDestino(estado.url);
+  return router.createUrlTree(['/entrar']);
+};

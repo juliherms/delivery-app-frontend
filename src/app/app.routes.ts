@@ -6,6 +6,7 @@ import {
   paraPagar,
   semSessao,
   soPerfil,
+  verPedido,
 } from './core/auth/guardas';
 
 export const routes: Routes = [
@@ -34,9 +35,15 @@ export const routes: Routes = [
   },
   {
     path: 'pagamento',
-    title: 'Pagamento',
+    title: 'Finalizar pedido',
     canActivate: [paraPagar],
     loadComponent: () => import('./features/pagamento/pagamento').then((m) => m.Pagamento),
+  },
+  {
+    path: 'pedidos/:codigo',
+    title: 'Pedido',
+    canActivate: [verPedido],
+    loadComponent: () => import('./features/pedido/pedido').then((m) => m.Pedido),
   },
   {
     path: 'entregadores/cadastro',

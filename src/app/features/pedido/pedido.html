@@ -1,0 +1,54 @@
+<header appTopo [perfil]="topo.perfil()" [nome]="topo.nome()" (sair)="sair()"></header>
+
+<main>
+  <h1 tabindex="-1">Seu pedido</h1>
+
+  @if (pedido(); as p) {
+    <section class="cartao">
+      <div>
+        <span class="apoio">Pedido em</span>
+        <h2>{{ p.restaurante }}</h2>
+      </div>
+      <p>
+        Situação: <strong>{{ p.situacao }}</strong>
+      </p>
+      <p class="apoio">Número {{ p.codigo }}</p>
+      <ul>
+        @for (i of p.itens; track $index) {
+          <li>
+            <div class="linha">
+              <span>{{ i.quantidade }}× {{ i.nomeProduto }}</span>
+              <span>{{ i.valor }}</span>
+            </div>
+            @if (i.observacao) {
+              <span class="apoio">Obs.: {{ i.observacao }}</span>
+            }
+          </li>
+        }
+      </ul>
+      <dl>
+        <dt>Subtotal</dt>
+        <dd>{{ p.subtotal }}</dd>
+        <dt>Taxa de entrega</dt>
+        <dd>{{ p.taxa }}</dd>
+        <dt class="total">Total</dt>
+        <dd class="total">{{ p.total }}</dd>
+      </dl>
+    </section>
+    <section class="cartao">
+      <h2>Entrega</h2>
+      <p>{{ p.rua }}<br />{{ p.local }}</p>
+      <h2>Pagamento</h2>
+      <p>{{ p.pagamento }}</p>
+    </section>
+    <a routerLink="/">Ver restaurantes</a>
+  } @else if (falha() === 'inexistente') {
+    <p>Pedido não encontrado.</p>
+    <a routerLink="/">Ver restaurantes</a>
+  } @else if (falha()) {
+    <p role="alert">Não foi possível carregar o pedido.</p>
+    <button mat-stroked-button type="button" (click)="tentarNovamente()">Tentar novamente</button>
+  } @else {
+    <p>Carregando o pedido…</p>
+  }
+</main>
