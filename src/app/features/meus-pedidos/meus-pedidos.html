@@ -1,0 +1,105 @@
+<header appTopo [perfil]="topo.perfil()" [nome]="topo.nome()" (sair)="sair()"></header>
+
+<main>
+  <h1 tabindex="-1">Meus pedidos</h1>
+
+  <div class="filtros" role="group" aria-label="Filtrar por status">
+    @for (f of filtros(); track f.nome) {
+      <button type="button" [attr.aria-pressed]="f.escolhido" (click)="filtrar(f.status)">
+        @if (f.escolhido) {
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 12l5 5 9-10" />
+          </svg>
+        }
+        {{ f.nome }}
+      </button>
+    }
+  </div>
+
+  @if (falhou()) {
+    <div class="falha">
+      <p role="alert">Não foi possível carregar seus pedidos.</p>
+      <button mat-stroked-button type="button" (click)="tentarNovamente()">Tentar novamente</button>
+    </div>
+  } @else if (linhas(); as lista) {
+    @if (lista.length) {
+      <!-- Focável: em tela estreita, é pelo teclado que se rola a tabela de volta. -->
+      <div class="cartao" tabindex="0" role="region" aria-label="Tabela de pedidos">
+        <table aria-label="Meus pedidos">
+          <thead>
+            <tr>
+              <th scope="col" class="col-pedido">Pedido</th>
+              <th scope="col" class="col-restaurante">Restaurante</th>
+              <th scope="col" class="col-data">Feito em</th>
+              <th scope="col" class="col-total">Total</th>
+              <th scope="col" class="col-status">Status</th>
+              <th scope="col" class="col-abrir"><span class="so-leitor">Abrir</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of lista; track p.codigo) {
+              <tr>
+                <th scope="row">
+                  <a [routerLink]="['/pedidos', p.codigo]">{{ p.numero }}</a>
+                </th>
+                <td class="nome">{{ p.restaurante }}</td>
+                <td>{{ p.feitoEm }}</td>
+                <td>{{ p.total }}</td>
+                <td>
+                  <span class="situacao" [attr.data-status]="p.status">{{ p.situacao }}</span>
+                </td>
+                <td>
+                  <!-- Repete o link do número: no teclado e no leitor de tela basta um. -->
+                  <a
+                    class="abrir"
+                    [routerLink]="['/pedidos', p.codigo]"
+                    tabindex="-1"
+                    aria-hidden="true"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p>{{ vazio() }}</p>
+      @if (semFiltro()) {
+        <a routerLink="/">Ver restaurantes</a>
+      }
+    }
+  } @else {
+    <p>Carregando pedidos…</p>
+  }
+
+  @if (!falhou() && rodape(); as r) {
+    <div class="rodape">
+      <span
+        >Itens por página: <strong>{{ porPagina }}</strong></span
+      >
+      <span>{{ r.intervalo }}</span>
+      @if (r.temOutras) {
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="!r.temAnterior"
+          disabledInteractive
+          (click)="anterior()"
+        >
+          Anterior
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="!r.temProxima"
+          disabledInteractive
+          (click)="proxima()"
+        >
+          Próxima
+        </button>
+      }
+    </div>
+  }
+</main>

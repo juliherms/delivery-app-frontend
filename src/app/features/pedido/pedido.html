@@ -1,6 +1,7 @@
 <header appTopo [perfil]="topo.perfil()" [nome]="topo.nome()" (sair)="sair()"></header>
 
 <main>
+  <a routerLink="/pedidos" [queryParams]="consultaAnterior">← Meus pedidos</a>
   <h1 tabindex="-1">Seu pedido</h1>
 
   @if (pedido(); as p) {
@@ -38,7 +39,7 @@
       <p>
         Situação: <strong>{{ p.situacao }}</strong>
       </p>
-      <p class="apoio">Número {{ p.codigo }}</p>
+      <p class="apoio">Número {{ p.numero }}</p>
       <ul>
         @for (i of p.itens; track $index) {
           <li>

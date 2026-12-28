@@ -32,5 +32,6 @@ function destino(): string | null {
 
 /** O que vem depois do login. O destino só é esquecido quando a página abre. */
 export function abrirDestino(router: Router): Promise<void> {
-  return router.navigate([destino() ?? '/inicio']).then(esquecerDestino);
+  // O destino é um endereço, que pode ter parâmetros, e não uma lista de segmentos.
+  return router.navigateByUrl(destino() ?? '/inicio').then(esquecerDestino);
 }

@@ -212,7 +212,7 @@ describe('Cardápio público', () => {
     await abrir(token('CLIENTE'));
     http.expectOne('/api/v1/clientes/me').flush({ nome: 'Ana Souza' });
     await responder();
-    expect(cabecalho()).toEqual(['Restaurantes', 'Minha conta', 'AAna Souza']);
+    expect(cabecalho()).toEqual(['Restaurantes', 'Meus pedidos', 'Minha conta', 'AAna Souza']);
 
     await clicar('AAna Souza');
     await clicar('Sair');

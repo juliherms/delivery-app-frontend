@@ -152,7 +152,7 @@ describe('Lista pública de restaurantes', () => {
     nomeDoCliente().flush({ nome: 'Ana Souza' });
     await responder();
 
-    expect(cabecalho()).toEqual(['Restaurantes', 'Minha conta', 'AAna Souza']);
+    expect(cabecalho()).toEqual(['Restaurantes', 'Meus pedidos', 'Minha conta', 'AAna Souza']);
     await clicar('AAna Souza');
     await clicar('Sair');
 
@@ -167,7 +167,7 @@ describe('Lista pública de restaurantes', () => {
     nomeDoCliente().flush({}, { status: 500, statusText: 'x' });
     await responder();
 
-    expect(cabecalho()).toEqual(['Restaurantes', 'Minha conta', 'CCliente']);
+    expect(cabecalho()).toEqual(['Restaurantes', 'Meus pedidos', 'Minha conta', 'CCliente']);
     expect(cartoes().length).toBe(2);
   });
 

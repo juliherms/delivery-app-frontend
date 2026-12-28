@@ -21,7 +21,7 @@ Isso reduz o risco de duplicar, mas não o elimina. **Só idempotência no backe
 
 - Chave de idempotência no backend: o frontend enviaria um identificador por tentativa, e a API devolveria o mesmo pedido a um envio repetido. É a solução segura; exige mudar a API.
 - Liberar o reenvio sem conferir: mais simples, mas duplica sempre que a resposta se perde depois de o pedido ser criado.
-- Bloquear o reenvio até a pessoa confirmar por conta própria: não há "Meus pedidos" onde ela possa olhar.
+- Bloquear o reenvio até a pessoa confirmar por conta própria: quando a decisão foi tomada não havia "Meus pedidos" onde olhar. Hoje há (`/pedidos`), e a conferência continua sendo a escolha, por não depender de a pessoa lembrar de olhar.
 
 ## Consequências
 
