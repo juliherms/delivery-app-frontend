@@ -14,10 +14,10 @@ import { FormGroupDirective, NonNullableFormBuilder, ReactiveFormsModule } from 
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS, MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar, MatSnackBarRef } from '@angular/material/snack-bar';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { ClienteApi } from '../../core/api/cliente-api';
+import { Topo } from '../../shared/topo/topo';
 import { ClienteResponse } from '../../core/api/cliente.models';
 import { Sessao } from '../../core/auth/sessao';
 import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
@@ -39,13 +39,12 @@ function mascararCpf(cpf: string): string {
 @Component({
   selector: 'app-minha-conta',
   imports: [
+    Topo,
     ReactiveFormsModule,
-    RouterLink,
     Mascara,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatMenuModule,
   ],
   templateUrl: './minha-conta.html',
   styleUrl: './minha-conta.scss',
@@ -81,7 +80,6 @@ export class MinhaConta {
 
   /** Até os dados chegarem, o cabeçalho mostra o email da sessão. */
   protected readonly nome = computed(() => this.cliente()?.nome ?? this.usuario?.email ?? '');
-  protected readonly inicial = computed(() => this.nome().trim().charAt(0).toUpperCase());
 
   protected readonly dados = computed(() => {
     const cliente = this.cliente();

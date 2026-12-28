@@ -221,8 +221,8 @@ describe('Login', () => {
     expect(url()).toBe('/inicio');
   });
 
-  it.each(['/inicio', '/nao-existe', '/'])('sem sessão, %s leva a /entrar', async (caminho) => {
-    await abrir(caminho);
+  it('sem sessão, /inicio leva a /entrar', async () => {
+    await abrir('/inicio');
 
     expect(url()).toBe('/entrar');
     expect(texto()).not.toContain('Sua sessão expirou.');
@@ -428,15 +428,20 @@ describe('Login', () => {
       expect(localStorage.length).toBe(0);
     });
 
-    it('com o código certo, cria a sessão e abre Minha conta', async () => {
+    it('com o código certo, cria a sessão e abre a lista de restaurantes', async () => {
       await abrirEtapa();
       await confirmar('123456');
       const pedido = verificacao();
       expect(pedido.request.body).toStrictEqual({ desafio: 'd1', codigo: '123456' });
       await flush(pedido, 200, { token: CLIENTE, expiresIn: 3600 });
 
-      expect(url()).toBe('/minha-conta');
-      http.expectOne('/api/v1/clientes/me').flush(null, { status: 500, statusText: 'x' });
+      expect(url()).toBe('/');
+      http.expectOne((r) => r.url === '/api/v1/restaurantes').flush({ content: [] });
+      http.expectOne('/api/v1/clientes/me').flush({ nome: 'Ana Souza' });
+      await harness.fixture.whenStable();
+      expect(harness.routeNativeElement!.querySelector('header')!.textContent).toContain(
+        'Minha conta',
+      );
     });
 
     it('com código errado, avisa, continua na etapa e volta o foco ao campo', async () => {
@@ -625,8 +630,13 @@ describe('Login', () => {
       await clicar('Confirmar');
 
       http.expectNone('/api/v1/auth/mfa/verificar');
-      expect(url()).toBe('/minha-conta');
-      http.expectOne('/api/v1/clientes/me').flush(null, { status: 500, statusText: 'x' });
+      expect(url()).toBe('/');
+      http.expectOne((r) => r.url === '/api/v1/restaurantes').flush({ content: [] });
+      http.expectOne('/api/v1/clientes/me').flush({ nome: 'Ana Souza' });
+      await harness.fixture.whenStable();
+      expect(harness.routeNativeElement!.querySelector('header')!.textContent).toContain(
+        'Minha conta',
+      );
       navegar.mockRestore();
     });
 

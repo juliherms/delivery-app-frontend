@@ -156,14 +156,14 @@ describe('Minha conta', () => {
     expect(input('Telefone').value).toBe(esperado);
   });
 
-  it('tem no cabeçalho só o link Minha conta e o nome do cliente', async () => {
+  it('tem no cabeçalho os links, Minha conta como atual, e o nome do cliente', async () => {
     await entrarComo();
     expect(tela().querySelector('header')!.textContent).toContain('ana@exemplo.com');
     await responder();
 
     const links = [...tela().querySelectorAll('header a')];
-    expect(links.map((l) => l.textContent!.trim())).toEqual(['Minha conta']);
-    expect(links[0].getAttribute('aria-current')).toBe('page');
+    expect(links.map((l) => l.textContent!.trim())).toEqual(['Restaurantes', 'Minha conta']);
+    expect(links.map((l) => l.getAttribute('aria-current'))).toEqual([null, 'page']);
     expect(tela().querySelector('.inicial')!.textContent!.trim()).toBe('A');
   });
 
@@ -269,15 +269,20 @@ describe('Minha conta', () => {
     expect(texto()).toContain('Sua sessão expirou.');
   });
 
-  it.each(['/minha-conta', '/inicio', '/entrar'])(
-    'o cliente em %s fica em Minha conta',
-    async (c) => {
-      await entrarComo(CLIENTE, c);
+  it('o cliente em /minha-conta fica nela', async () => {
+    await entrarComo();
 
-      expect(url()).toBe('/minha-conta');
-      await responder();
-    },
-  );
+    expect(url()).toBe('/minha-conta');
+    await responder();
+  });
+
+  it.each(['/inicio', '/entrar'])('o cliente em %s vai para a lista', async (c) => {
+    await entrarComo(CLIENTE, c);
+
+    expect(url()).toBe('/');
+    // Os pedidos da lista não interessam aqui.
+    http.match(() => true);
+  });
 
   it('outro perfil vai para a página inicial, sem buscar dados de cliente', async () => {
     await entrarComo(token('ENTREGADOR'));

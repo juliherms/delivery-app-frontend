@@ -1,0 +1,116 @@
+:host {
+  display: block;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 24px 56px;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1:focus:not(:focus-visible) {
+  outline: none;
+}
+
+h1 {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 500;
+}
+
+.falha {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.total {
+  color: #53433f;
+  font-size: 14px;
+}
+
+ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e6d7d2;
+  border-radius: 16px;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  h2 {
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 500;
+  }
+
+  p {
+    color: #53433f;
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+
+/* O mockup usa 0,72, que deixa o texto secundário abaixo do contraste mínimo. */
+.fechado {
+  opacity: 0.8;
+
+  .situacao {
+    background: #ede0dc;
+    color: #3f302c;
+  }
+}
+
+.inicial {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: #ffdbcf;
+  color: #380d00;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.situacao {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #d3f0d9;
+  color: #0f4d24;
+  font-size: 12px;
+  font-weight: 500;
+}

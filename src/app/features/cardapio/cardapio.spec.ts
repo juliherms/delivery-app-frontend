@@ -257,10 +257,10 @@ describe('Cardápio', () => {
   it('manda o cliente para a área dele', async () => {
     await abrir(token('CLIENTE'));
 
-    expect(url()).toBe('/minha-conta');
+    expect(url()).toBe('/');
     http.expectNone(CATEGORIAS_URL);
     http.expectNone((r) => r.url === PRODUTOS_URL);
-    // Os pedidos da tela do cliente não interessam aqui.
+    // Os pedidos da lista não interessam aqui.
     http.match(() => true);
   });
 

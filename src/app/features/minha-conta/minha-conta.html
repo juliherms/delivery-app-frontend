@@ -1,22 +1,4 @@
-<header>
-  <span class="marca">
-    <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 11h18a9 9 0 0 1-18 0z" />
-      <path d="M8 7c0-1 1-1.5 1-2.5M12 7c0-1 1-1.5 1-2.5M16 7c0-1 1-1.5 1-2.5" />
-    </svg>
-    Fominha
-  </span>
-  <nav aria-label="Principal">
-    <a routerLink="/minha-conta" aria-current="page">Minha conta</a>
-  </nav>
-  <button mat-button type="button" class="usuario" [matMenuTriggerFor]="menu">
-    <span class="inicial" aria-hidden="true">{{ inicial() }}</span>
-    <span class="nome">{{ nome() }}</span>
-  </button>
-  <mat-menu #menu="matMenu" xPosition="before">
-    <button mat-menu-item type="button" (click)="sair()">Sair</button>
-  </mat-menu>
-</header>
+<header appTopo perfil="Cliente" [nome]="nome()" (sair)="sair()"></header>
 
 <main>
   <h1 tabindex="-1">Minha conta</h1>

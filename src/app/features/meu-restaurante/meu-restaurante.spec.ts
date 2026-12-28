@@ -238,7 +238,7 @@ describe('Meu restaurante', () => {
   );
 
   it.each([
-    ['CLIENTE', '/minha-conta'],
+    ['CLIENTE', '/'],
     ['ENTREGADOR', '/inicio'],
     ['ADMIN', '/admin/restaurantes'],
   ])('%s não abre a tela nem busca; vai para %s', async (grupo, destino) => {
@@ -249,6 +249,7 @@ describe('Meu restaurante', () => {
       .match('/api/v1/clientes/me')
       .forEach((r) => r.flush(null, { status: 500, statusText: 'x' }));
     http.match((r) => r.url === '/api/v1/admin/restaurantes');
+    http.match((r) => r.url === '/api/v1/restaurantes');
     http.expectNone('/api/v1/restaurantes/me');
   });
 

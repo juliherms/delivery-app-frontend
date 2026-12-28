@@ -1,7 +1,20 @@
 import { Routes } from '@angular/router';
-import { cadaUmNaSuaArea, comSessao, semSessao, soPerfil } from './core/auth/guardas';
+import {
+  cadaUmNaSuaArea,
+  comSessao,
+  paginaPublica,
+  semSessao,
+  soPerfil,
+} from './core/auth/guardas';
 
 export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Restaurantes',
+    canActivate: [paginaPublica],
+    loadComponent: () => import('./features/restaurantes/restaurantes').then((m) => m.Restaurantes),
+  },
   {
     path: 'restaurantes/cadastro',
     title: 'Cadastro de restaurante',
@@ -62,5 +75,5 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/admin-restaurantes/admin-restaurantes').then((m) => m.AdminRestaurantes),
   },
-  { path: '**', redirectTo: 'entrar' },
+  { path: '**', redirectTo: '' },
 ];
