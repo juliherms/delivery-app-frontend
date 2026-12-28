@@ -13,6 +13,11 @@
   color: #53433f;
   cursor: pointer;
 
+  &:focus-visible {
+    outline: 2px solid #a33a12;
+    outline-offset: -2px;
+  }
+
   &:hover {
     background: rgb(83 67 63 / 8%);
   }

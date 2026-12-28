@@ -51,6 +51,8 @@ function comItem<T extends { codigo: string }>(lista: T[], item: T): T[] {
 interface Exclusao {
   chamada: () => Observable<void>;
   remover: () => void;
+  /** O que o leitor de tela ouve quando dá certo. */
+  feito: string;
   /** O que dizer no 422; só categorias são recusadas. */
   recusa?: string;
 }
@@ -122,6 +124,10 @@ export class Cardapio {
 
   protected escolher(codigo: string): void {
     this.escolhida.set(codigo);
+    const { nome, produtos } = this.selecionada()!;
+    const total = produtos.length;
+    const quantos = total ? `${total} ${total === 1 ? 'produto' : 'produtos'}` : 'nenhum produto';
+    this.anunciar(`${nome}: ${quantos}.`);
   }
 
   protected editarCategoria(categoria: Categoria | null, origem: EventTarget | null): void {
@@ -147,26 +153,30 @@ export class Cardapio {
   protected fecharFormulario(): void {
     this.formulario.set(null);
     this.focar(this.origem);
+    // O redesenho pode mover a linha que acabou de receber o foco.
+    this.reporFoco();
   }
 
   protected aoSalvarCategoria(categoria: Categoria): void {
-    this.aoSalvar(categoria.codigo, (c) => ({
+    this.aoSalvar('Categoria salva.', categoria.codigo, (c) => ({
       ...c,
       categorias: comItem(c.categorias, categoria),
     }));
   }
 
   protected aoSalvarProduto(produto: Produto): void {
-    this.aoSalvar(produto.categoriaCodigo, (c) => ({
+    this.aoSalvar('Produto salvo.', produto.categoriaCodigo, (c) => ({
       ...c,
       produtos: comItem(c.produtos, produto),
     }));
   }
 
-  private aoSalvar(categoria: string, mudar: (dados: Dados) => Dados): void {
+  private aoSalvar(feito: string, categoria: string, mudar: (dados: Dados) => Dados): void {
+    const antes = this.selecionada()?.codigo;
     this.escolhida.set(categoria);
     // Já na lista, para um formulário reaberto antes da nova busca não partir de dados antigos.
     this.mudar(mudar);
+    this.anunciar(feito + this.trocaDeCategoria(antes));
     this.fecharFormulario();
     this.buscar();
   }
@@ -183,6 +193,7 @@ export class Cardapio {
     this.confirmarExclusao(categoria, origem as HTMLElement, {
       chamada: () => this.api.apagarCategoria(categoria.codigo),
       remover: () => this.removerCategoria(categoria.codigo),
+      feito: `Categoria “${categoria.nome}” apagada.`,
       recusa: `Não dá para apagar “${categoria.nome}”: a categoria ainda tem produtos.`,
     });
   }
@@ -191,6 +202,7 @@ export class Cardapio {
     this.confirmarExclusao(produto, origem as HTMLElement, {
       chamada: () => this.api.apagarProduto(produto.codigo),
       remover: () => this.removerProduto(produto.codigo),
+      feito: `Produto “${produto.nome}” apagado.`,
     });
   }
 
@@ -219,7 +231,9 @@ export class Cardapio {
       .subscribe({
         next: () => {
           this.apagando.delete(codigo);
+          const antes = this.selecionada()?.codigo;
           exclusao.remover();
+          this.anunciar(exclusao.feito + this.trocaDeCategoria(antes));
           this.buscar();
         },
         error: (erro: HttpErrorResponse) => {
@@ -229,7 +243,10 @@ export class Cardapio {
           if (erro.status === 422 && exclusao.recusa) {
             this.avisar(exclusao.recusa, origem);
           } else if (erro.status === 404) {
+            const antes = this.selecionada()?.codigo;
             exclusao.remover();
+            const troca = this.trocaDeCategoria(antes);
+            if (troca) this.anunciar(troca.trim());
             this.avisar('Esse item não existe mais.');
           } else {
             return this.avisar('Não foi possível apagar. Tente novamente.', origem);
@@ -286,9 +303,22 @@ export class Cardapio {
     );
   }
 
+  /** Vai na mesma frase: dois anúncios seguidos se atropelam. */
+  private trocaDeCategoria(antes: string | undefined): string {
+    const agora = this.selecionada();
+    return agora && agora.codigo !== antes ? ` Mostrando ${agora.nome}.` : '';
+  }
+
+  private anunciar(frase: string): void {
+    void this.anunciador.announce(frase, 1000);
+  }
+
   /** Fica na tela até o "OK"; o foco volta a `origem`, pois o botão some com o aviso. */
   private avisar(texto: string, origem?: HTMLElement): void {
-    this.aviso = this.snackBar.open(texto, 'OK', { panelClass: 'aviso-escuro' });
+    this.aviso = this.snackBar.open(texto, 'OK', {
+      panelClass: ['aviso-escuro', 'aviso-do-cardapio'],
+      horizontalPosition: 'end',
+    });
     this.aviso
       .onAction()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -308,7 +338,7 @@ export class Cardapio {
 
   private carregar(): void {
     // Um `role="status"` que já nasce com texto costuma passar em silêncio.
-    void this.anunciador.announce('Carregando seu cardápio…', 1000);
+    this.anunciar('Carregando seu cardápio…');
     this.buscar();
   }
 

@@ -1,3 +1,18 @@
+/* O mockup desta tela usa botões mais baixos que os dos cadastros. */
+:host {
+  --mat-button-filled-container-height: 40px;
+  --mat-button-filled-container-shape: 20px;
+  --mat-button-outlined-container-height: 40px;
+  --mat-button-outlined-container-shape: 20px;
+  --mat-button-filled-horizontal-padding: 20px;
+  --mat-button-outlined-horizontal-padding: 20px;
+}
+
+/* Sobra embaixo para o aviso não cobrir o último botão. */
+main {
+  padding-bottom: 96px;
+}
+
 .cabecalho {
   display: flex;
   flex-wrap: wrap;
@@ -67,6 +82,11 @@
   text-align: left;
   cursor: pointer;
 
+  &:focus-visible {
+    outline: 2px solid #a33a12;
+    outline-offset: -2px;
+  }
+
   &[aria-current] {
     font-weight: 500;
   }
@@ -128,9 +148,25 @@ table {
     color: #53433f;
     font-size: 13px;
     font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* As larguras do mockup. */
+  th:first-child {
+    width: 34%;
+  }
+
+  th:nth-child(2) {
+    width: 18%;
+  }
+
+  th:nth-child(3) {
+    width: 26%;
   }
 
   tbody th {
+    color: #53433f;
+    font-size: 13px;
     font-weight: 500;
   }
 
@@ -144,10 +180,6 @@ table {
     white-space: nowrap;
   }
 
-  td.acoes {
-    padding-block: 4px;
-  }
-
   tbody tr:last-child > * {
     border-bottom: 0;
   }
@@ -159,6 +191,7 @@ table {
 }
 
 .disponibilidade {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 6px;

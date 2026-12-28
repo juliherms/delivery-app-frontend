@@ -53,6 +53,11 @@ h2 {
 
   .descricao {
     flex-basis: 100%;
+
+    /* Com o preenchimento do campo, dá os 88px do mockup. */
+    textarea {
+      height: 56px;
+    }
   }
 }
 

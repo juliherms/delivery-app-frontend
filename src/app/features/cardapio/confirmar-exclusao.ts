@@ -14,6 +14,8 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
       <button mat-flat-button type="button" [mat-dialog-close]="true">Apagar</button>
     </mat-dialog-actions>
   `,
+  // O nome pode ser uma palavra longa, maior que o diálogo no celular.
+  styles: 'h2 { overflow-wrap: anywhere; }',
 })
 export class ConfirmarExclusao {
   protected readonly nome = inject<{ nome: string }>(MAT_DIALOG_DATA).nome;
