@@ -53,6 +53,11 @@
         <dt class="total">Total</dt>
         <dd class="total">{{ s.total }}</dd>
       </dl>
+      @if (aberto()) {
+        <a mat-flat-button routerLink="/pagamento">Ir para pagamento</a>
+      } @else {
+        <button mat-flat-button type="button" disabled>Restaurante fechado</button>
+      }
     }
   } @else {
     <p class="apoio">Itens de um restaurante por pedido.</p>

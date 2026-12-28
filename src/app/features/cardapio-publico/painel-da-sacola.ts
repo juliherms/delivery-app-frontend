@@ -1,4 +1,5 @@
 import { Component, ElementRef, computed, inject, input, viewChild } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import {
   ItemDaSacola,
@@ -14,7 +15,7 @@ import { formatarReais } from '../../shared/moeda';
 /** O painel "Sua sacola", ao lado do cardápio de um restaurante. */
 @Component({
   selector: 'app-painel-da-sacola',
-  imports: [RouterLink],
+  imports: [MatButtonModule, RouterLink],
   templateUrl: './painel-da-sacola.html',
   styleUrl: './painel-da-sacola.scss',
 })

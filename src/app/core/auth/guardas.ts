@@ -1,5 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { Sacola } from '../sacola/sacola';
+import { esquecerDestino, lembrarDestino } from './destino';
 import { Sessao } from './sessao';
 import { Usuario } from './token';
 
@@ -24,8 +26,12 @@ export const cadaUmNaSuaArea: CanActivateFn = () => {
   return area ? inject(Router).createUrlTree([area]) : true;
 };
 
-/** A lista é de visitantes e clientes; quem tem um painel vai para ele. */
+/**
+ * A lista e o cardápio são de visitantes e clientes; quem tem um painel vai para ele. Abri-los é
+ * desistir do caminho que tinha levado ao login.
+ */
 export const paginaPublica: CanActivateFn = () => {
+  esquecerDestino();
   const usuario = inject(Sessao).atual();
   const area = usuario && AREAS[usuario.perfil];
   return area && area !== '/' ? inject(Router).createUrlTree([area]) : true;
@@ -33,3 +39,15 @@ export const paginaPublica: CanActivateFn = () => {
 
 export const semSessao: CanActivateFn = () =>
   inject(Sessao).atual() ? inject(Router).createUrlTree(['/inicio']) : true;
+
+/** Só aqui o login é exigido: é a hora de pedir. O perfil Entregador vê o motivo na própria tela. */
+export const paraPagar: CanActivateFn = () => {
+  const router = inject(Router);
+  const usuario = inject(Sessao).atual();
+  const area = usuario && AREAS[usuario.perfil];
+  if (area && area !== '/') return router.createUrlTree([area]);
+  if (!inject(Sacola).atual()) return router.createUrlTree(['/']);
+  if (usuario) return true;
+  lembrarDestino('/pagamento');
+  return router.createUrlTree(['/entrar']);
+};

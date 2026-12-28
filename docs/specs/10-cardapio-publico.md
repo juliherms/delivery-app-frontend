@@ -1,6 +1,6 @@
 # Plano 10: cardápio público e sacola
 
-Status: feats 31 e 32 implementadas; 33 e 34 pendentes.
+Status: feats 31 a 33 implementadas; 34 pendente.
 
 ## Problema e resultado
 

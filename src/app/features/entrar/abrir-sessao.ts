@@ -1,5 +1,6 @@
 import { Router } from '@angular/router';
 import { TokenResponse } from '../../core/api/auth.models';
+import { abrirDestino } from '../../core/auth/destino';
 import { Sessao } from '../../core/auth/sessao';
 
 /** `falhar` cobre o token ilegível e a página inicial que não abre. */
@@ -10,5 +11,5 @@ export function abrirSessao(
   falhar: () => void,
 ): void {
   if (!sessao.iniciar(resposta)) return falhar();
-  router.navigate(['/inicio']).catch(falhar);
+  abrirDestino(router).catch(falhar);
 }
