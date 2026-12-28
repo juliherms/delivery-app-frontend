@@ -1,6 +1,6 @@
 # Plano 08: Restaurantes, a tela inicial do Admin
 
-Status: aprovado. Feats 25 a 27 pendentes.
+Status: feats 25 e 26 implementadas; 27 pendente.
 
 ## Problema e resultado
 

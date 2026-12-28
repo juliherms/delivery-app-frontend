@@ -12,13 +12,16 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { Subscription, forkJoin } from 'rxjs';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatSnackBar, MatSnackBarRef } from '@angular/material/snack-bar';
+import { Subscription, filter, forkJoin } from 'rxjs';
 import { AdminApi, POR_PAGINA, StatusDoRestaurante } from '../../core/api/admin-api';
 import { Pagina } from '../../core/api/pagina.models';
 import { RestauranteResponse } from '../../core/api/restaurante.models';
 import { Sessao } from '../../core/auth/sessao';
 import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
 import { formatarCnpj } from '../../shared/mascara';
+import { Confirmar, Pergunta } from '../../shared/painel/confirmar';
 import { MenuAdmin } from '../../shared/painel/menu-admin';
 
 /** `status` nulo é "Todos". */
@@ -28,6 +31,19 @@ const FILTROS: { status: StatusDoRestaurante | null; nome: string; vazio: string
   { status: 'BLOQUEADO', nome: 'Bloqueados', vazio: 'Nenhum restaurante bloqueado.' },
   { status: null, nome: 'Todos', vazio: 'Nenhum restaurante cadastrado.' },
 ];
+
+const BLOQUEAR = {
+  acao: 'Bloquear',
+  texto:
+    'O restaurante sai da lista pública e é fechado na hora. Pedidos já recebidos continuam e podem ser preparados; só pedidos novos ficam impedidos.',
+};
+const REPROVAR = {
+  acao: 'Reprovar',
+  texto:
+    'O restaurante fica bloqueado e não aparece para os clientes. Ele não volta para pendente.',
+};
+
+type Novo = 'ATIVO' | 'BLOQUEADO';
 
 function situacao({ status, aberto }: RestauranteResponse): string {
   if (status === 'PENDENTE_APROVACAO') return 'Pendente';
@@ -47,6 +63,13 @@ export class AdminRestaurantes {
   private readonly anunciador = inject(LiveAnnouncer);
   private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
+  private readonly dialogos = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
+  private confirmacao?: MatDialogRef<Confirmar, boolean>;
+  private aviso?: MatSnackBarRef<unknown>;
+  /** Restaurantes com ação em curso, ou já feita e ainda não refletida na lista. */
+  protected readonly agindo = signal<ReadonlySet<string>>(new Set());
+  private readonly respondidos = new Set<string>();
   private busca?: Subscription;
 
   protected readonly porPagina = POR_PAGINA;
@@ -105,6 +128,11 @@ export class AdminRestaurantes {
     const usuario = inject(Sessao).atual();
     if (usuario) vigiarVencimento(usuario.venceEm);
     this.buscar();
+    // O diálogo e o aviso são globais: sem isto acompanhariam a pessoa para a próxima tela.
+    this.destroyRef.onDestroy(() => {
+      this.confirmacao?.close();
+      this.aviso?.dismiss();
+    });
   }
 
   protected filtrar(status: StatusDoRestaurante | null): void {
@@ -129,18 +157,130 @@ export class AdminRestaurantes {
     this.buscar();
   }
 
+  protected aprovar(codigo: string, origem: EventTarget | null): void {
+    this.alterar(codigo, 'ATIVO', origem as HTMLElement);
+  }
+
+  protected bloquear(codigo: string, nome: string, origem: EventTarget | null): void {
+    this.confirmar(codigo, nome, BLOQUEAR, origem as HTMLElement);
+  }
+
+  protected reprovar(codigo: string, nome: string, origem: EventTarget | null): void {
+    this.confirmar(codigo, nome, REPROVAR, origem as HTMLElement);
+  }
+
+  private confirmar(
+    codigo: string,
+    nome: string,
+    { acao, texto }: { acao: string; texto: string },
+    origem: HTMLElement,
+  ): void {
+    // Enter repetido antes de o foco entrar no diálogo abriria um segundo.
+    if (this.agindo().has(codigo) || this.dialogos.openDialogs.length) return;
+    const pergunta: Pergunta = { titulo: `${acao} ${nome}?`, texto, acao, perigo: true };
+    this.confirmacao = this.dialogos.open(Confirmar, {
+      data: pergunta,
+      maxWidth: 'min(480px, 100vw - 32px)',
+    });
+    this.confirmacao
+      .afterClosed()
+      .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.alterar(codigo, 'BLOQUEADO', origem));
+  }
+
+  private alterar(codigo: string, status: Novo, origem: HTMLElement): void {
+    if (this.agindo().has(codigo)) return;
+    this.agindo.update((atual) => new Set(atual).add(codigo));
+    this.api
+      .alterarStatus(codigo, status)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.respondidos.add(codigo);
+          this.buscar({ manter: true });
+        },
+        error: (erro: HttpErrorResponse) => {
+          // No 401 o interceptor já encerra a sessão e leva ao login.
+          if (erro.status === 401) return;
+          if (erro.status === 409 || erro.status === 404) {
+            this.avisar(
+              erro.status === 409
+                ? 'Esse restaurante já mudou de situação.'
+                : 'Esse restaurante não existe mais.',
+              origem,
+              codigo,
+            );
+            this.respondidos.add(codigo);
+            this.buscar({ manter: true });
+          } else {
+            this.liberar([codigo]);
+            this.avisar('Não foi possível alterar. Tente novamente.', origem, codigo);
+          }
+        },
+      });
+  }
+
+  private liberar(codigos: Iterable<string>): void {
+    this.agindo.update((atual) => {
+      const novo = new Set(atual);
+      for (const codigo of codigos) novo.delete(codigo);
+      return novo;
+    });
+  }
+
+  /** Fica na tela até o "OK"; o foco volta a `origem`, pois o botão some com o aviso. */
+  private avisar(texto: string, origem: HTMLElement, codigo: string): void {
+    this.aviso = this.snackBar.open(texto, 'OK', {
+      panelClass: 'aviso-escuro',
+      horizontalPosition: 'end',
+    });
+    this.aviso
+      .onAction()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        (origem.isConnected ? origem : this.alvoDe(codigo)).focus();
+      });
+  }
+
+  /** O botão da linha do restaurante ou, se ela saiu, o título. */
+  private alvoDe(codigo: string | undefined): HTMLElement {
+    const botao = codigo
+      ? this.tela.querySelector<HTMLElement>(`tr[data-codigo="${codigo}"] button`)
+      : null;
+    return botao ?? this.tela.querySelector('h1')!;
+  }
+
+  /**
+   * A lista nova pode tirar o botão focado. Depois de desenhar, o foco volta à mesma linha, ou vai
+   * para o título se ela saiu. Quem foi para outro lugar não é interrompido.
+   */
+  private reporFoco(): void {
+    const focado = document.activeElement;
+    if (focado === document.body) return;
+    const linha = focado?.closest('tr')?.dataset['codigo'];
+    afterNextRender(
+      () => {
+        if (document.activeElement === document.body) this.alvoDe(linha).focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   /** O botão some ao ser acionado: sem levar o foco a outro lugar, ele se perderia. */
   protected tentarNovamente(): void {
     this.tela.querySelector('h1')!.focus();
     this.buscar();
   }
 
-  private buscar(): void {
+  /** Com `manter`, a tabela fica na tela até a resposta: é a atualização depois de uma ação. */
+  private buscar({ manter = false } = {}): void {
     this.falhou.set(false);
-    this.lista.set(null);
     // A resposta de um filtro ou página anterior não pode substituir a do atual.
     this.busca?.unsubscribe();
-    void this.anunciador.announce('Carregando restaurantes…', 1000);
+    if (!manter) {
+      this.lista.set(null);
+      void this.anunciador.announce('Carregando restaurantes…', 1000);
+    }
     this.busca = forkJoin({
       lista: this.api.restaurantes(this.status(), this.pagina()),
       PENDENTE_APROVACAO: this.api.totalDeRestaurantes('PENDENTE_APROVACAO'),
@@ -151,6 +291,9 @@ export class AdminRestaurantes {
       .subscribe({
         next: ({ lista, ...contagens }) => {
           this.contagens.set(contagens);
+          this.reporFoco();
+          this.liberar(this.respondidos);
+          this.respondidos.clear();
           // A lista encolheu desde a última busca: a página pedida já não existe.
           if (!lista.content.length && this.pagina() > 0) {
             const ultima = Math.max(0, Math.ceil(lista.totalElements / POR_PAGINA) - 1);
@@ -161,14 +304,13 @@ export class AdminRestaurantes {
         // No 401 o interceptor já encerra a sessão e leva ao login.
         error: (erro: HttpErrorResponse) => {
           if (erro.status === 401) return;
+          // Os botões somem junto com a tabela, levando o foco.
+          this.reporFoco();
+          this.liberar(this.respondidos);
+          this.respondidos.clear();
+          // Sem isto, uma atualização posterior mostraria a tabela velha, com botões ativos.
+          this.lista.set(null);
           this.falhou.set(true);
-          // Os botões de página somem junto com a tabela, levando o foco.
-          afterNextRender(
-            () => {
-              if (document.activeElement === document.body) this.tela.querySelector('h1')!.focus();
-            },
-            { injector: this.injector },
-          );
         },
       });
   }
