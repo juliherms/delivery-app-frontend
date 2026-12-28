@@ -104,17 +104,17 @@ a:hover {
  * Enquanto o aviso está aberto, a página ganha folga e a rolagem do foco para antes dele, para
  * que nenhum controle focado fique escondido atrás.
  */
-html:has(.aviso-do-cardapio) {
+html:has(.aviso-do-painel) {
   scroll-padding-bottom: 200px;
 
-  app-cardapio main {
+  :where(app-cardapio, app-admin-restaurantes) main {
     padding-bottom: 220px;
   }
 }
 
-/* No cardápio o mockup põe o aviso no canto direito, alinhado ao conteúdo. */
+/* Nos painéis o mockup põe o aviso no canto direito, alinhado ao conteúdo. */
 @media (min-width: 800px) {
-  .aviso-do-cardapio.aviso-escuro.mat-mdc-snack-bar-container {
+  .aviso-do-painel.aviso-escuro.mat-mdc-snack-bar-container {
     margin-right: 32px;
     max-width: 520px;
   }

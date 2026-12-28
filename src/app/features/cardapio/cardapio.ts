@@ -321,7 +321,7 @@ export class Cardapio {
   /** Fica na tela até o "OK"; o foco volta a `origem`, pois o botão some com o aviso. */
   private avisar(texto: string, origem?: HTMLElement): void {
     this.aviso = this.snackBar.open(texto, 'OK', {
-      panelClass: ['aviso-escuro', 'aviso-do-cardapio'],
+      panelClass: ['aviso-escuro', 'aviso-do-painel'],
       horizontalPosition: 'end',
     });
     this.aviso

@@ -657,4 +657,127 @@ describe('Admin · Restaurantes', () => {
       expect(dialogo()).toBeNull();
     });
   });
+
+  describe('acessibilidade', () => {
+    const espiar = () => vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+    const ditos = (anunciar: ReturnType<typeof espiar>) => anunciar.mock.calls.map((c) => c[0]);
+    const patch = (codigo: string) =>
+      http.expectOne({ method: 'PATCH', url: `${URL_API}/${codigo}/status` });
+    const acao = (rotulo: string) =>
+      tela().querySelector<HTMLButtonElement>(`button[aria-label="${rotulo}"]`)!;
+
+    const rolagemOriginal = HTMLElement.prototype.scrollIntoView;
+    afterEach(() => {
+      HTMLElement.prototype.scrollIntoView = rolagemOriginal;
+      TestBed.inject(OverlayContainer).ngOnDestroy();
+    });
+
+    it('ao trocar de filtro durante a atualização, diz o resultado junto com o carregamento', async () => {
+      await abrirCarregado();
+      const anunciar = espiar();
+      acao('Aprovar Cantina do Carlos').click();
+      await estabilizar();
+      patch('r1').flush({});
+      await estabilizar();
+      const antiga = pedidos();
+      await clicar('Ativos');
+
+      expect(antiga.lista.cancelled).toBe(true);
+      expect(ditos(anunciar)).toEqual(['Cantina do Carlos aprovado. Carregando restaurantes…']);
+      await responder(pedidos(), muitos(1), 1);
+      // Repetido de propósito: uma resposta rápida cancelaria a frase anterior.
+      expect(ditos(anunciar).at(-1)).toBe('Cantina do Carlos aprovado. Ativos: 1 restaurante.');
+    });
+
+    for (const [rotulo, status, confirmar, frase] of [
+      ['Reativar Cantina do Carlos', 'BLOQUEADO', null, 'reativado'],
+      ['Bloquear Cantina do Carlos', 'ATIVO', 'Bloquear', 'bloqueado'],
+      ['Reprovar Cantina do Carlos', 'PENDENTE_APROVACAO', 'Reprovar', 'reprovado'],
+    ] as const) {
+      it(`anuncia "${frase}"`, async () => {
+        await abrirCarregado([{ ...PENDENTES[0], status }]);
+        const anunciar = espiar();
+        acao(rotulo).click();
+        await estabilizar();
+        if (confirmar) {
+          [...document.querySelectorAll<HTMLButtonElement>('mat-dialog-container button')]
+            .find((b) => limpo(b) === confirmar)!
+            .click();
+          await estabilizar();
+        }
+        patch('r1').flush({});
+        await estabilizar();
+        await responder(pedidos(), []);
+
+        expect(ditos(anunciar).at(-1)).toContain(`Cantina do Carlos ${frase}.`);
+      });
+    }
+
+    it('anuncia a quantidade ao carregar, filtrar e mudar de página', async () => {
+      const anunciar = espiar();
+      await abrirCarregado(PENDENTES);
+      expect(ditos(anunciar).at(-1)).toBe('Pendentes: 2 restaurantes.');
+
+      await clicar('Ativos');
+      await responder(pedidos(), muitos(20), 41);
+      expect(ditos(anunciar).at(-1)).toBe('Ativos: 1 a 20 de 41 restaurantes.');
+
+      await clicar('Próxima');
+      await responder(pedidos(), muitos(20), 41);
+      expect(ditos(anunciar).at(-1)).toBe('Ativos: 21 a 40 de 41 restaurantes.');
+
+      await clicar('Bloqueados');
+      await responder(pedidos(), [], 0);
+      expect(ditos(anunciar).at(-1)).toBe('Nenhum restaurante bloqueado.');
+    });
+
+    it('anuncia o resultado da ação junto com a nova quantidade, uma vez só', async () => {
+      await abrirCarregado();
+      const anunciar = espiar();
+      acao('Aprovar Cantina do Carlos').click();
+      await estabilizar();
+      patch('r1').flush({});
+      await estabilizar();
+      await responder(pedidos(), [PENDENTES[1]]);
+
+      expect(ditos(anunciar)).toEqual(['Cantina do Carlos aprovado. Pendentes: 1 restaurante.']);
+    });
+
+    it('anuncia o resultado mesmo se a atualização falhar', async () => {
+      await abrirCarregado();
+      const anunciar = espiar();
+      acao('Aprovar Cantina do Carlos').click();
+      await estabilizar();
+      patch('r1').flush({});
+      await estabilizar();
+      pedidos().lista.flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(ditos(anunciar)).toEqual(['Cantina do Carlos aprovado.']);
+    });
+
+    it('deixa a tabela alcançável pelo teclado', async () => {
+      await abrirCarregado();
+      const regiao = tela().querySelector('.rolagem')!;
+
+      expect(regiao.getAttribute('tabindex')).toBe('0');
+      expect(regiao.getAttribute('role')).toBe('region');
+      expect(regiao.getAttribute('aria-label')).toBe('Tabela de restaurantes');
+    });
+
+    it('rola o controle focado para fora de trás do aviso', async () => {
+      const rolar = vi.fn();
+      HTMLElement.prototype.scrollIntoView = rolar;
+      await abrirCarregado();
+      acao('Aprovar Cantina do Carlos').focus();
+      acao('Aprovar Cantina do Carlos').click();
+      await estabilizar();
+      patch('r1').flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(document.querySelector('.aviso-do-painel')).not.toBeNull();
+      expect(rolar).toHaveBeenCalledWith({ block: 'nearest' });
+      expect(rolar.mock.contexts[0]).toBe(acao('Aprovar Cantina do Carlos'));
+    });
+  });
 });
