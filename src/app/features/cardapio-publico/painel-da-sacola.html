@@ -1,0 +1,61 @@
+<aside aria-label="Sacola">
+  <h2 #titulo tabindex="-1">Sua sacola</h2>
+  @if (vista(); as s) {
+    @if (s.restaurante.codigo !== codigo()) {
+      <p>Você tem uma sacola em {{ s.restaurante.nome }}.</p>
+      <a [routerLink]="['/restaurantes', s.restaurante.codigo]">Ver sacola</a>
+    } @else {
+      <p class="apoio">Itens de um restaurante por pedido.</p>
+      <ul>
+        @for (i of s.itens; track i.codigo) {
+          <li>
+            <div class="linha">
+              <span class="nome">{{ i.nome }}</span>
+              <span>{{ i.subtotal }}</span>
+            </div>
+            <div class="quantidade">
+              <button
+                type="button"
+                [attr.aria-label]="'Diminuir quantidade de ' + i.nome"
+                (click)="diminuir(i.dados)"
+              >
+                −
+              </button>
+              <span class="numero">{{ i.quantidade }}</span>
+              <button
+                type="button"
+                [attr.aria-label]="'Aumentar quantidade de ' + i.nome"
+                [disabled]="!aberto()"
+                [attr.aria-disabled]="i.noLimite || null"
+                (click)="somar(s.restaurante, i.dados)"
+              >
+                +
+              </button>
+              <span class="apoio">{{ i.unitario }} cada</span>
+            </div>
+            <label>
+              Observação (até 200 caracteres)
+              <input
+                [attr.aria-label]="'Observação sobre ' + i.nome + ' (até 200 caracteres)'"
+                [maxLength]="maximoDaObservacao"
+                [value]="i.observacao"
+                (input)="observar(i.codigo, $event.target)"
+              />
+            </label>
+          </li>
+        }
+      </ul>
+      <dl>
+        <dt>Subtotal</dt>
+        <dd>{{ s.subtotal }}</dd>
+        <dt>Taxa de entrega</dt>
+        <dd>{{ s.taxa }}</dd>
+        <dt class="total">Total</dt>
+        <dd class="total">{{ s.total }}</dd>
+      </dl>
+    }
+  } @else {
+    <p class="apoio">Itens de um restaurante por pedido.</p>
+    <p>Sua sacola está vazia.</p>
+  }
+</aside>

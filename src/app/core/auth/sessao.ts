@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { TokenResponse } from '../api/auth.models';
+import { Sacola } from '../sacola/sacola';
 import { Usuario, lerToken } from './token';
 
 const CHAVE = 'fominha.sessao';
@@ -16,6 +17,7 @@ export interface SessaoAtual extends Usuario {
 /** Sessão em `sessionStorage` (ver `docs/adr/0001-sessao-no-sessionstorage.md`). */
 @Injectable({ providedIn: 'root' })
 export class Sessao {
+  private readonly sacola = inject(Sacola);
   private expirou = false;
 
   /** Devolve `false` se o token não puder ser lido ou guardado. */
@@ -51,13 +53,20 @@ export class Sessao {
     return this.atual() && (JSON.parse(sessionStorage.getItem(CHAVE)!) as Guardada).token;
   }
 
+  /** A saída pedida pela pessoa ("Sair"): leva a sacola junto. */
   encerrar(): void {
-    sessionStorage.removeItem(CHAVE);
+    this.apagarToken();
+    this.sacola.esvaziar();
   }
 
+  /** A sessão que acabou sozinha mantém a sacola. */
   expirar(): void {
-    this.encerrar();
+    this.apagarToken();
     this.expirou = true;
+  }
+
+  private apagarToken(): void {
+    sessionStorage.removeItem(CHAVE);
   }
 
   /** Diz uma única vez se a última sessão acabou por vencimento. */

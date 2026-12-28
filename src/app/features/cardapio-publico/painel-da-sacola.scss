@@ -1,0 +1,130 @@
+@use './botao-redondo';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e6d7d2;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+h2,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+
+h2 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+.apoio {
+  color: #53433f;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e6d7d2;
+
+  & + li {
+    margin-top: 16px;
+  }
+}
+
+.linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.nome {
+  font-weight: 500;
+}
+
+.quantidade {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  button {
+    @include botao-redondo.botao-redondo(32px);
+  }
+}
+
+.numero {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 500;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #53433f;
+  font-size: 12px;
+}
+
+input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #d8c2bb;
+  border-radius: 4px;
+  background: #fff;
+  color: #231917;
+  font:
+    400 13px Roboto,
+    sans-serif;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+
+  dt {
+    color: #53433f;
+  }
+
+  .total {
+    color: inherit;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  dd.total {
+    font-weight: 700;
+  }
+}

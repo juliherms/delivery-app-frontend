@@ -29,6 +29,9 @@
 <main>
   @if (falha() === 'inexistente') {
     <p>Restaurante não encontrado.</p>
+    @if (sacolaDescartada()) {
+      <p>A sacola que era deste restaurante foi descartada.</p>
+    }
     <p><a routerLink="/">Ver restaurantes</a></p>
   } @else if (falha()) {
     <div class="falha">
@@ -36,43 +39,69 @@
       <button mat-stroked-button type="button" (click)="tentarNovamente()">Tentar novamente</button>
     </div>
   } @else if (categorias(); as lista) {
-    @if (!restaurante()!.aberto) {
-      <div class="aviso">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l3 2" />
-        </svg>
-        <span
-          >O restaurante está fechado agora. Você pode ver o cardápio, mas não consegue pedir.</span
-        >
-      </div>
-    }
+    <div class="colunas">
+      <div class="cardapio">
+        @if (retirados().length) {
+          <div class="aviso" role="status">
+            <div>
+              @for (nome of retirados(); track $index) {
+                <p>{{ nome }} não está mais disponível e saiu da sacola.</p>
+              }
+            </div>
+          </div>
+        }
+        @if (!restaurante()!.aberto) {
+          <div class="aviso">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            <span
+              >O restaurante está fechado agora. Você pode ver o cardápio, mas não consegue
+              pedir.</span
+            >
+          </div>
+        }
 
-    @if (lista.length) {
-      <nav aria-label="Categorias">
-        @for (c of lista; track c.codigo; let i = $index) {
-          <button type="button" (click)="irPara(secoes, i)">{{ c.nome }}</button>
-        }
-      </nav>
-      <div class="categorias" #secoes>
-        @for (c of lista; track c.codigo) {
-          <section>
-            <h2>{{ c.nome }}</h2>
-            @for (p of c.produtos; track p.codigo) {
-              <article>
-                <h3>{{ p.nome }}</h3>
-                @if (p.descricao) {
-                  <p>{{ p.descricao }}</p>
-                }
-                <span class="preco">{{ p.preco }}</span>
-              </article>
+        @if (lista.length) {
+          <nav aria-label="Categorias">
+            @for (c of lista; track c.codigo; let i = $index) {
+              <button type="button" (click)="irPara(secoes, i)">{{ c.nome }}</button>
             }
-          </section>
+          </nav>
+          <div class="categorias" #secoes>
+            @for (c of lista; track c.codigo) {
+              <section>
+                <h2>{{ c.nome }}</h2>
+                @for (p of c.produtos; track p.codigo) {
+                  <article>
+                    <div>
+                      <h3>{{ p.nome }}</h3>
+                      @if (p.descricao) {
+                        <p>{{ p.descricao }}</p>
+                      }
+                      <span class="preco">{{ p.precoEmReais }}</span>
+                    </div>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Adicionar ' + p.nome + ' à sacola'"
+                      [disabled]="!restaurante()!.aberto"
+                      [attr.aria-disabled]="p.noLimite || null"
+                      (click)="adicionar(p.dados)"
+                    >
+                      +
+                    </button>
+                  </article>
+                }
+              </section>
+            }
+          </div>
+        } @else {
+          <p>Este restaurante ainda não tem produtos disponíveis.</p>
         }
       </div>
-    } @else {
-      <p>Este restaurante ainda não tem produtos disponíveis.</p>
-    }
+      <app-painel-da-sacola [codigo]="restaurante()!.codigo" [aberto]="restaurante()!.aberto" />
+    </div>
   } @else {
     <p>Carregando cardápio…</p>
   }
