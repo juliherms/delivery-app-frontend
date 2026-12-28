@@ -1,6 +1,6 @@
 # Plano 11: finalizar pedido
 
-Status: especificado; feats 35 a 40 pendentes. Issues #75 a #80.
+Status: implementado (feats 35 a 40, #75 a #80). Verificação manual pendente (#88).
 
 ## Problema e resultado
 
@@ -144,6 +144,4 @@ A feat 33 tem o aceite "Nenhuma chamada a `/pedidos` é feita": os testes dela m
 
 ## Pontos em aberto
 
-Nenhum bloqueia a feat 35.
-
-- **Conferência por total (feat 37):** se o preço mudou entre abrir a tela e enviar, e a resposta se perdeu, o pedido não é reconhecido e a tela libera o reenvio, com risco de duplicar. Um pedido igual feito em outra aba também pode ser confundido. A solução segura é idempotência no backend.
+- **Conferência por total (feat 37):** se o preço mudou entre abrir a tela e enviar, e a resposta se perdeu, o pedido não é reconhecido e a tela libera o reenvio, com risco de duplicar. Um pedido igual feito em outra aba também pode ser confundido. A solução segura é idempotência no backend (`docs/adr/0003-pedido-duplicado-sem-idempotencia.md`).
