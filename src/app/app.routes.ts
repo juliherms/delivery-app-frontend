@@ -40,6 +40,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/pagamento/pagamento').then((m) => m.Pagamento),
   },
   {
+    path: 'pedidos',
+    title: 'Meus pedidos',
+    canActivate: [verPedido],
+    loadComponent: () => import('./features/meus-pedidos/meus-pedidos').then((m) => m.MeusPedidos),
+  },
+  {
     path: 'pedidos/:codigo',
     title: 'Pedido',
     canActivate: [verPedido],

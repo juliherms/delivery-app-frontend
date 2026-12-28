@@ -14,24 +14,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { timeout } from 'rxjs';
 import { PedidoApi } from '../../core/api/pedido-api';
-import { FormaPagamento, PedidoResponse, StatusPedido } from '../../core/api/pedido.models';
+import { FormaPagamento, PedidoResponse } from '../../core/api/pedido.models';
 import { lembrarDestino } from '../../core/auth/destino';
 import { Sessao } from '../../core/auth/sessao';
 import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
 import { formatarReais } from '../../shared/moeda';
+import { SITUACOES, UltimaConsultaDePedidos, numeroDoPedido } from '../../shared/pedidos/pedidos';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
 import { Topo } from '../../shared/topo/topo';
-
-const SITUACOES: Record<StatusPedido, string> = {
-  AGUARDANDO_PAGAMENTO: 'Aguardando pagamento',
-  CONFIRMADO: 'Confirmado',
-  EM_PREPARO: 'Em preparo',
-  PRONTO_PARA_RETIRADA: 'Pronto para retirada',
-  ENTREGADOR_ATRIBUIDO: 'Entregador a caminho do restaurante',
-  SAIU_PARA_ENTREGA: 'Saiu para entrega',
-  ENTREGUE: 'Entregue',
-  CANCELADO: 'Cancelado',
-};
 
 const FORMAS: Record<FormaPagamento, string> = {
   DINHEIRO: 'Dinheiro na entrega',
@@ -81,6 +71,7 @@ export class Pedido {
   private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly codigo = inject(ActivatedRoute).snapshot.paramMap.get('codigo')!;
   private saiu = false;
+  protected readonly consultaAnterior = inject(UltimaConsultaDePedidos).parametros;
   private relogio?: ReturnType<typeof setTimeout>;
   private falhasSeguidas = 0;
   /** O status na tela pode estar velho. */
@@ -104,7 +95,7 @@ export class Pedido {
           ? { codigo: codigoPix, vence: expiraEm ? HORA.format(new Date(expiraEm)) : '' }
           : null,
       desfecho: desfechoDoPix(p),
-      codigo: p.codigo,
+      numero: numeroDoPedido(p.codigo),
       restaurante: p.restaurante.nome,
       situacao: SITUACOES[p.status],
       itens: p.itens.map((i) => ({ ...i, valor: formatarReais(i.subtotal) })),

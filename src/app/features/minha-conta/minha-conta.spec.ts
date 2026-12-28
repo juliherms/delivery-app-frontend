@@ -162,8 +162,12 @@ describe('Minha conta', () => {
     await responder();
 
     const links = [...tela().querySelectorAll('header a')];
-    expect(links.map((l) => l.textContent!.trim())).toEqual(['Restaurantes', 'Minha conta']);
-    expect(links.map((l) => l.getAttribute('aria-current'))).toEqual([null, 'page']);
+    expect(links.map((l) => l.textContent!.trim())).toEqual([
+      'Restaurantes',
+      'Meus pedidos',
+      'Minha conta',
+    ]);
+    expect(links.map((l) => l.getAttribute('aria-current'))).toEqual([null, null, 'page']);
     expect(tela().querySelector('.inicial')!.textContent!.trim()).toBe('A');
   });
 

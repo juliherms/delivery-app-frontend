@@ -312,7 +312,9 @@ describe('Login', () => {
   it('falha ao abrir a página inicial mostra o aviso e libera o botão', async () => {
     await abrir('/entrar');
     await entrar();
-    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockRejectedValue(new Error());
+    const navegar = vi
+      .spyOn(TestBed.inject(Router), 'navigateByUrl')
+      .mockRejectedValue(new Error());
     await responder(200, { token: ENTREGADOR, expiresIn: 3600 });
 
     await vi.waitFor(() => expect(aviso()).toBe('Não foi possível entrar. Tente novamente.'));
@@ -622,7 +624,7 @@ describe('Login', () => {
     it('se a página inicial não abrir, confirmar de novo não gasta outro código', async () => {
       await abrirEtapa();
       const navegar = vi
-        .spyOn(TestBed.inject(Router), 'navigate')
+        .spyOn(TestBed.inject(Router), 'navigateByUrl')
         .mockRejectedValueOnce(new Error());
       await confirmar('123456');
       await flush(verificacao(), 200, { token: CLIENTE, expiresIn: 3600 });

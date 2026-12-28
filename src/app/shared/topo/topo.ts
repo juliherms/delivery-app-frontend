@@ -29,6 +29,13 @@ import { Usuario } from '../../core/auth/token';
         >
       }
       @if (perfil() === 'Cliente') {
+        <a
+          routerLink="/pedidos"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="soOCaminho"
+          >Meus pedidos</a
+        >
         <a routerLink="/minha-conta" routerLinkActive ariaCurrentWhenActive="page">Minha conta</a>
       }
     </nav>

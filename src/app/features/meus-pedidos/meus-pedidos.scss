@@ -1,0 +1,236 @@
+/* Medidas do mockup "Cliente · Meus pedidos". */
+:host {
+  display: block;
+  --mat-button-outlined-container-height: 36px;
+  --mat-button-outlined-container-shape: 18px;
+  --mat-button-outlined-label-text-size: 13px;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 40px 24px 56px;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 500;
+
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+a {
+  color: #a33a12;
+
+  &:hover {
+    color: #7a2a0c;
+  }
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid #85736e;
+    border-radius: 8px;
+    background: #fff;
+    color: #3f302c;
+    font:
+      500 13px Roboto,
+      sans-serif;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      border-color: #ffdbcf;
+      background: #ffdbcf;
+      color: #380d00;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #a33a12;
+      outline-offset: 2px;
+    }
+  }
+
+  svg {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+}
+
+.falha {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+/* A tabela rola dentro do cartão; a página não. */
+.cartao {
+  align-self: stretch;
+  overflow-x: auto;
+  /* Prende o texto escondido do cabeçalho: solto, ele alargaria a página. */
+  position: relative;
+  background: #fff;
+  border: 1px solid #e6d7d2;
+  border-radius: 16px;
+  scroll-padding-inline: 16px;
+
+  &:focus-visible {
+    outline: 2px solid #a33a12;
+    outline-offset: 2px;
+  }
+}
+
+table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+
+  th,
+  td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #efe2de;
+    text-align: left;
+  }
+
+  thead th {
+    color: #53433f;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  tbody th {
+    font-weight: 500;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  td {
+    white-space: nowrap;
+  }
+
+  /* O nome é o único que quebra: um longo não alarga a tabela. */
+  td.nome {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .col-pedido,
+  .col-total {
+    width: 13%;
+  }
+
+  .col-restaurante {
+    width: 27%;
+  }
+
+  .col-data,
+  .col-status {
+    width: 20%;
+  }
+
+  .col-abrir {
+    width: 7%;
+  }
+}
+
+.so-leitor {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+}
+
+.abrir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+
+  svg {
+    fill: none;
+    stroke: #53433f;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+}
+
+.situacao {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+
+  &[data-status='AGUARDANDO_PAGAMENTO'],
+  &[data-status='EM_PREPARO'] {
+    background: #ffe8b5;
+    color: #5c3b00;
+  }
+
+  &[data-status='CONFIRMADO'],
+  &[data-status='ENTREGADOR_ATRIBUIDO'],
+  &[data-status='SAIU_PARA_ENTREGA'] {
+    background: #dce6ff;
+    color: #0b3a8c;
+  }
+
+  &[data-status='PRONTO_PARA_RETIRADA'],
+  &[data-status='ENTREGUE'] {
+    background: #d3f0d9;
+    color: #0f4d24;
+  }
+
+  &[data-status='CANCELADO'] {
+    background: #ede0dc;
+    color: #3f302c;
+  }
+}
+
+.rodape {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 24px;
+  color: #53433f;
+  font-size: 14px;
+
+  strong {
+    color: #231917;
+    font-weight: 500;
+  }
+}

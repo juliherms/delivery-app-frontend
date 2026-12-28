@@ -553,7 +553,7 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
         'R$ 7,90',
         'R$ 97,90',
       ]);
-      expect(texto()).toContain('ped-1');
+      expect(texto()).toContain('#PED-1');
       expect(texto()).toContain('Confirmado');
       expect(texto()).toContain('2× Lasanha');
       expect(texto()).toContain('Rua Silva Paulet, 1200, Apto 302');
