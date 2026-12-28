@@ -1,6 +1,6 @@
 # Plano 09: lista pública de restaurantes, a página inicial
 
-Status: feats 28 e 29 implementadas; 30 pendente.
+Status: feats 28 a 30 implementadas. Falta a revisão humana (visual e leitor de tela).
 
 ## Problema e resultado
 

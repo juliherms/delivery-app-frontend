@@ -3,6 +3,7 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { routes } from '../../app.routes';
 import { provideApi } from '../../core/api/provide-api';
@@ -469,6 +470,159 @@ describe('Lista pública de restaurantes', () => {
       const { pedido, cidade } = parametros();
       expect(cidade).toBe('recife');
       await devolver(pedido, DOIS);
+    });
+  });
+
+  describe('acessibilidade', () => {
+    const espiar = () => vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+    const ditos = (a: ReturnType<typeof espiar>) => a.mock.calls.map((c) => c[0]);
+    const muitos = (n: number) => Array.from({ length: n }, (_, i) => restaurante(`R ${i}`));
+    const seta = (rotulo: string) =>
+      tela().querySelector<HTMLButtonElement>(`button[aria-label="${rotulo}"]`)!;
+    const titulo = () => tela().querySelector('h1');
+    const pagina = (page: number, content: object[], totalElements: number) => ({
+      content,
+      page,
+      size: 20,
+      totalElements,
+    });
+
+    it('anuncia o carregamento e a quantidade, a cada busca e página', async () => {
+      const anunciar = espiar();
+      await abrir();
+      expect(ditos(anunciar)).toEqual(['Carregando restaurantes…']);
+      await responder(muitos(20), 21);
+      expect(ditos(anunciar).at(-1)).toBe('21 restaurantes encontrados, mostrando 1 a 20.');
+
+      seta('Próxima página').click();
+      await estabilizar();
+      expect(ditos(anunciar).at(-1)).toBe('Carregando restaurantes…');
+      lista().flush(pagina(1, [DOIS[0]], 21));
+      await estabilizar();
+      expect(ditos(anunciar).at(-1)).toBe('21 restaurantes encontrados, mostrando 21 a 21.');
+
+      await clicar('Buscar');
+      await responder([]);
+      expect(ditos(anunciar).at(-1)).toBe('Nenhum restaurante disponível no momento.');
+    });
+
+    it('com tudo numa página, anuncia só a quantidade', async () => {
+      const anunciar = espiar();
+      await abrir();
+      await responder();
+
+      expect(ditos(anunciar).at(-1)).toBe('2 restaurantes encontrados.');
+    });
+
+    it('numa falha ao trocar de página, leva o foco ao título', async () => {
+      await abrir();
+      await responder(muitos(20), 21);
+      seta('Próxima página').focus();
+      seta('Próxima página').click();
+      await estabilizar();
+      lista().flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(document.activeElement).toBe(titulo());
+    });
+
+    it('numa falha da busca, o foco fica no botão', async () => {
+      await abrir();
+      await responder();
+      const buscar = tela().querySelector<HTMLButtonElement>('button[type=submit]')!;
+      buscar.focus();
+      buscar.click();
+      await estabilizar();
+      lista().flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(document.activeElement).toBe(buscar);
+    });
+
+    it('depois de "Sair", leva o foco ao título', async () => {
+      await abrir(ENTREGADOR);
+      await responder();
+      [...tela().querySelectorAll<HTMLButtonElement>('header button')][0].focus();
+      await clicar('Sair');
+
+      expect(document.activeElement).toBe(titulo());
+    });
+
+    it('uma falha rápida não deixa o "Carregando" ser dito depois dela', async () => {
+      await abrir();
+      lista().flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+      // O anunciador só escreve depois de um intervalo.
+      await new Promise((ok) => setTimeout(ok, 200));
+
+      expect(document.querySelector('.cdk-live-announcer-element')!.textContent).toBe('');
+    });
+
+    it('não puxa o foco de quem não estava em nada quando falha', async () => {
+      await abrir();
+      lista().flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('se o rodapé some num resultado vazio, leva o foco ao título', async () => {
+      await abrir(undefined, '/?nome=a');
+      await responder(muitos(20), 21);
+      seta('Próxima página').focus();
+      await clicar('Buscar');
+      await responder([]);
+
+      expect(document.activeElement).toBe(titulo());
+    });
+
+    it('depois de "Sair" pelo menu do cliente, leva o foco ao título', async () => {
+      await abrir(CLIENTE);
+      nomeDoCliente().flush({ nome: 'Ana Souza' });
+      await responder();
+      await clicar('AAna Souza');
+      await clicar('Sair');
+
+      expect(document.activeElement).toBe(titulo());
+    });
+
+    it('não anuncia o carregamento de novo ao corrigir a página', async () => {
+      const anunciar = espiar();
+      await abrir(undefined, '/?pagina=9');
+      lista().flush(pagina(8, [], 21));
+      await estabilizar();
+      lista().flush(pagina(1, [DOIS[0]], 21));
+      await estabilizar();
+
+      expect(ditos(anunciar)).toEqual([
+        'Carregando restaurantes…',
+        '21 restaurantes encontrados, mostrando 21 a 21.',
+      ]);
+    });
+
+    it('nomeia a paginação', async () => {
+      await abrir();
+      await responder();
+
+      expect(tela().querySelector('nav[aria-label="Paginação"]')).not.toBeNull();
+    });
+
+    it('é lida como lista', async () => {
+      await abrir();
+      await responder();
+
+      expect(tela().querySelector('ul')!.getAttribute('role')).toBe('list');
+    });
+
+    it('dá a cada nome sempre a mesma cor, entre as seis do mockup', async () => {
+      const nomes = ['Ana', 'Bia', 'Caio', 'Duda', 'Edu', 'Fabi', 'Gil', 'Hugo'];
+      await abrir();
+      await responder([...nomes, 'Ana'].map((n, i) => ({ ...restaurante(n), codigo: `${i}` })));
+      const cores = cartoes().map((c) => c.querySelector<HTMLElement>('.inicial')!.dataset['cor']!);
+
+      expect(cores[0]).toBe(cores.at(-1));
+      expect(cores.every((c) => /^[0-5]$/.test(c))).toBe(true);
+      expect(new Set(cores).size).toBeGreaterThan(1);
     });
   });
 });
