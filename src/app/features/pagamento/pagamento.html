@@ -74,30 +74,38 @@
 
             <fieldset class="cartao">
               <legend>Pagamento</legend>
-              <label class="opcao marcada">
-                <input type="radio" name="forma" checked />
+              <label class="opcao" [class.marcada]="form.controls.forma.value === 'DINHEIRO'">
+                <input type="radio" name="forma" formControlName="forma" value="DINHEIRO" />
                 <span>
                   <strong>Dinheiro na entrega</strong>
                   <span class="apoio">Pague ao receber o pedido.</span>
                 </span>
               </label>
-              @for (forma of ['PIX', 'Cartão de crédito']; track forma) {
-                <label class="opcao desativada">
-                  <input type="radio" name="forma" disabled />
-                  <span>{{ forma }}</span>
-                  <span class="chip">Em breve</span>
-                </label>
+              <label class="opcao" [class.marcada]="form.controls.forma.value === 'PIX'">
+                <input type="radio" name="forma" formControlName="forma" value="PIX" />
+                <span>
+                  <strong>PIX</strong>
+                  <span class="apoio">O código aparece depois de confirmar.</span>
+                </span>
+              </label>
+              <label class="opcao desativada">
+                <input type="radio" name="forma" disabled />
+                <span>Cartão de crédito</span>
+                <span class="chip">Em breve</span>
+              </label>
+              @if (form.controls.forma.value === 'DINHEIRO') {
+                <div class="troco">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Troco para (R$)</mat-label>
+                    <input matInput formControlName="troco" inputmode="decimal" />
+                    <mat-error>{{ erroNoTroco() }}</mat-error>
+                  </mat-form-field>
+                  <label
+                    ><input type="checkbox" formControlName="semTroco" /> Não preciso de
+                    troco</label
+                  >
+                </div>
               }
-              <div class="troco">
-                <mat-form-field appearance="outline">
-                  <mat-label>Troco para (R$)</mat-label>
-                  <input matInput formControlName="troco" inputmode="decimal" />
-                  <mat-error>{{ erroNoTroco() }}</mat-error>
-                </mat-form-field>
-                <label
-                  ><input type="checkbox" formControlName="semTroco" /> Não preciso de troco</label
-                >
-              </div>
             </fieldset>
           </div>
 

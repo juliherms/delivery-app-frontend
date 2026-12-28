@@ -153,6 +153,10 @@ legend {
   font-weight: 500;
 }
 
+.opcao:not(.desativada) {
+  cursor: pointer;
+}
+
 .opcao {
   display: flex;
   align-items: flex-start;

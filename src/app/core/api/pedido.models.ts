@@ -12,6 +12,9 @@ export type StatusPedido =
   | 'ENTREGUE'
   | 'CANCELADO';
 
+export type StatusPagamento =
+  'PENDENTE' | 'APROVADO' | 'RECUSADO' | 'EXPIRADO' | 'ESTORNADO' | 'PAGO' | 'CANCELADO';
+
 export interface CriarPedidoRequest {
   restauranteCodigo: string;
   formaPagamento: FormaPagamento;
@@ -36,7 +39,12 @@ export interface PedidoResponse {
   subtotal: number;
   taxaEntrega: number;
   total: number;
-  pagamento?: { trocoPara?: number };
+  pagamento?: {
+    status: StatusPagamento;
+    trocoPara?: number;
+    codigoPix?: string;
+    expiraEm?: string;
+  };
 }
 
 /** O pedido na lista do cliente, sem os itens. */

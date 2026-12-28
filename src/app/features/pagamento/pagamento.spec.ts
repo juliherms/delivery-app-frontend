@@ -213,7 +213,7 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
     const formas = [...tela().querySelectorAll<HTMLInputElement>('input[name=forma]')];
     expect(formas.map((f) => [f.checked, f.disabled])).toEqual([
       [true, false],
-      [false, true],
+      [false, false],
       [false, true],
     ]);
     expect(limpo(tela().querySelector('h2')!)).toBe('Cantina');
@@ -496,6 +496,34 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
       expect(texto()).toContain('2× Lasanha');
       expect(texto()).toContain('Rua Silva Paulet, 1200, Apto 302');
       expect(texto()).toContain('Dinheiro na entrega · troco para R$ 100,00');
+    });
+
+    it('com PIX, não pede troco nem manda `trocoPara`', async () => {
+      await abrir();
+      tela().querySelectorAll<HTMLInputElement>('input[type=radio][value=PIX]')[0].click();
+      await estabilizar();
+      expect(tela().querySelector('[formcontrolname=troco]')).toBeNull();
+      await confirmar();
+      const pedido = await criado();
+
+      expect(pedido.body.formaPagamento).toBe('PIX');
+      expect(pedido.body).not.toHaveProperty('trocoPara');
+      expect(localStorage.getItem('fominha.sacola')).toBeNull();
+      await consultarPedido();
+    });
+
+    it('de volta do PIX para dinheiro, o troco volta a ser exigido', async () => {
+      await abrir();
+      const forma = (valor: string) =>
+        tela().querySelector<HTMLInputElement>(`input[value=${valor}]`)!.click();
+      forma('PIX');
+      await estabilizar();
+      forma('DINHEIRO');
+      await estabilizar();
+      await confirmar();
+
+      expect(texto()).toContain('Informe o valor ou marque "Não preciso de troco".');
+      expect(posts()).toHaveLength(0);
     });
 
     it('sem troco, não manda `trocoPara`', async () => {

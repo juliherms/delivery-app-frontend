@@ -4,6 +4,32 @@
   <h1 tabindex="-1">Seu pedido</h1>
 
   @if (pedido(); as p) {
+    @if (p.pix) {
+      <section class="cartao pix" aria-labelledby="titulo-pix">
+        <h2 id="titulo-pix">Pague com PIX</h2>
+        <p>Copie o código e pague no app do seu banco.</p>
+        <code tabindex="0">{{ p.pix.codigo }}</code>
+        @if (p.pix.vence) {
+          <p class="apoio">Vence às {{ p.pix.vence }}</p>
+        }
+        <button
+          mat-flat-button
+          type="button"
+          aria-label="Copiar código PIX"
+          (click)="copiar(p.pix.codigo)"
+        >
+          Copiar
+        </button>
+        @if (semAtualizar()) {
+          <p class="aviso">Não foi possível atualizar o status. Continuamos tentando.</p>
+        }
+        @if (copia()) {
+          <p class="apoio">{{ copia() }}</p>
+        }
+      </section>
+    } @else if (p.desfecho) {
+      <p class="aviso">{{ p.desfecho }}</p>
+    }
     <section class="cartao">
       <div>
         <span class="apoio">Pedido em</span>
