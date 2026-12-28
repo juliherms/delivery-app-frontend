@@ -1,0 +1,117 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { PedidoApi } from '../../core/api/pedido-api';
+import { FormaPagamento, PedidoResponse, StatusPedido } from '../../core/api/pedido.models';
+import { lembrarDestino } from '../../core/auth/destino';
+import { Sessao } from '../../core/auth/sessao';
+import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
+import { formatarReais } from '../../shared/moeda';
+import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
+import { Topo } from '../../shared/topo/topo';
+
+const SITUACOES: Record<StatusPedido, string> = {
+  AGUARDANDO_PAGAMENTO: 'Aguardando pagamento',
+  CONFIRMADO: 'Confirmado',
+  EM_PREPARO: 'Em preparo',
+  PRONTO_PARA_RETIRADA: 'Pronto para retirada',
+  ENTREGADOR_ATRIBUIDO: 'Entregador a caminho do restaurante',
+  SAIU_PARA_ENTREGA: 'Saiu para entrega',
+  ENTREGUE: 'Entregue',
+  CANCELADO: 'Cancelado',
+};
+
+const FORMAS: Record<FormaPagamento, string> = {
+  DINHEIRO: 'Dinheiro na entrega',
+  PIX: 'PIX',
+  CARTAO_CREDITO: 'Cartão de crédito',
+};
+
+/** A confirmação de um pedido do cliente. */
+@Component({
+  selector: 'app-pedido',
+  imports: [MatButtonModule, RouterLink, Topo],
+  templateUrl: './pedido.html',
+  styleUrl: './pedido.scss',
+})
+export class Pedido {
+  private readonly api = inject(PedidoApi);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly anunciador = inject(LiveAnnouncer);
+  private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly codigo = inject(ActivatedRoute).snapshot.paramMap.get('codigo')!;
+  private saiu = false;
+
+  protected readonly topo = sessaoNoTopo();
+  protected readonly falha = signal<'inexistente' | 'outra' | null>(null);
+  private readonly resposta = signal<PedidoResponse | null>(null);
+
+  protected readonly pedido = computed(() => {
+    const p = this.resposta();
+    if (!p) return null;
+    const troco = p.pagamento?.trocoPara;
+    const e = p.enderecoEntrega;
+    return {
+      codigo: p.codigo,
+      restaurante: p.restaurante.nome,
+      situacao: SITUACOES[p.status],
+      itens: p.itens.map((i) => ({ ...i, valor: formatarReais(i.subtotal) })),
+      rua: [e.logradouro, e.numero, e.complemento].filter(Boolean).join(', '),
+      local: `${e.bairro} · ${e.cidade}/${e.uf}`,
+      subtotal: formatarReais(p.subtotal),
+      taxa: formatarReais(p.taxaEntrega),
+      total: formatarReais(p.total),
+      pagamento:
+        p.formaPagamento === 'DINHEIRO'
+          ? `${FORMAS.DINHEIRO} · ${troco ? `troco para ${formatarReais(troco)}` : 'sem troco'}`
+          : FORMAS[p.formaPagamento],
+    };
+  });
+
+  constructor() {
+    const sessao = inject(Sessao);
+    const usuario = sessao.atual();
+    if (usuario) vigiarVencimento(usuario.venceEm);
+    // Se a sessão acabar aqui (e não por um "Sair"), o login devolve a pessoa a este pedido.
+    this.destroyRef.onDestroy(() => {
+      if (!this.saiu && !sessao.atual()) lembrarDestino(`/pedidos/${this.codigo}`);
+    });
+    this.carregar();
+  }
+
+  protected sair(): void {
+    this.saiu = true;
+    this.topo.sair();
+    void this.router.navigate(['/']);
+  }
+
+  protected tentarNovamente(): void {
+    // O botão some ao ser acionado.
+    this.tela.querySelector('h1')!.focus();
+    this.carregar();
+  }
+
+  private carregar(): void {
+    this.falha.set(null);
+    void this.anunciador.announce('Carregando o pedido…');
+    this.api
+      .buscar(this.codigo)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (pedido) => {
+          this.resposta.set(pedido);
+          void this.anunciador.announce(`Pedido ${SITUACOES[pedido.status].toLowerCase()}.`);
+        },
+        // No 401 o interceptor já encerra a sessão e leva ao login.
+        error: (erro: HttpErrorResponse) => {
+          if (erro.status === 401) return;
+          this.falha.set(erro.status === 404 ? 'inexistente' : 'outra');
+          void this.anunciador.announce(erro.status === 404 ? 'Pedido não encontrado.' : '');
+        },
+      });
+  }
+}

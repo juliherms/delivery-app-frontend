@@ -1,14 +1,20 @@
 <header appTopo [perfil]="topo.perfil()" [nome]="topo.nome()" (sair)="sair()"></header>
 
-<div class="faixa">
-  <h1 tabindex="-1">Pagamento</h1>
-</div>
-
 <main>
+  <div>
+    @if (resumo(); as r) {
+      <a [routerLink]="['/restaurantes', r.restaurante.codigo]">← Voltar ao cardápio</a>
+    }
+    <h1 tabindex="-1">Finalizar pedido</h1>
+  </div>
+
   @if (topo.perfil() === 'Entregador') {
     <p>Para pedir, entre com uma conta de cliente.</p>
     <button mat-stroked-button type="button" (click)="sair()">Sair</button>
   } @else {
+    @if (falhaNoEnvio()) {
+      <p class="erro-geral" role="alert" tabindex="-1">Não foi possível enviar o pedido.</p>
+    }
     @if (retirados()) {
       <p class="aviso">{{ retirados() }}</p>
     }
@@ -29,32 +35,100 @@
         @if (!aberto()) {
           <p class="aviso">O restaurante está fechado agora. Não é possível pedir.</p>
         }
-        <section>
-          <h2>{{ r.restaurante.nome }}</h2>
-          <ul>
-            @for (i of r.itens; track i.codigo) {
-              <li>
-                <div class="linha">
-                  <span>{{ i.quantidade }}× {{ i.nome }}</span>
-                  <span>{{ i.valor }}</span>
-                </div>
-                @if (i.observacao) {
-                  <p class="apoio">Observação: {{ i.observacao }}</p>
-                }
-              </li>
-            }
-          </ul>
-          <dl>
-            <dt>Subtotal</dt>
-            <dd>{{ r.subtotal }}</dd>
-            <dt>Taxa de entrega</dt>
-            <dd>{{ r.taxa }}</dd>
-            <dt class="total">Total</dt>
-            <dd class="total">{{ r.total }}</dd>
-          </dl>
-        </section>
-        <p>O pagamento ainda não está disponível.</p>
-        <a [routerLink]="['/restaurantes', r.restaurante.codigo]">← Voltar ao cardápio</a>
+        <form class="colunas" [formGroup]="form" (ngSubmit)="confirmar()">
+          <div class="escolhas">
+            <fieldset class="cartao">
+              <legend>Entregar em</legend>
+              @if (endereco(); as e) {
+                <label class="opcao marcada">
+                  <input type="radio" name="endereco" checked />
+                  <span>
+                    <strong>Endereço do cadastro</strong>
+                    <span class="apoio">
+                      {{ e.logradouro }}, {{ e.numero
+                      }}{{ e.complemento ? ', ' + e.complemento : '' }} · {{ e.bairro }} ·
+                      {{ e.cidade }}/{{ e.uf }}
+                    </span>
+                  </span>
+                </label>
+              } @else if (endereco() === null) {
+                <p role="alert">Não foi possível carregar seu endereço.</p>
+                <button mat-stroked-button type="button" (click)="tentarEndereco()">
+                  Tentar novamente
+                </button>
+              } @else {
+                <p>Carregando seu endereço…</p>
+              }
+            </fieldset>
+
+            <fieldset class="cartao">
+              <legend>Pagamento</legend>
+              <label class="opcao marcada">
+                <input type="radio" name="forma" checked />
+                <span>
+                  <strong>Dinheiro na entrega</strong>
+                  <span class="apoio">Pague ao receber o pedido.</span>
+                </span>
+              </label>
+              @for (forma of ['PIX', 'Cartão de crédito']; track forma) {
+                <label class="opcao desativada">
+                  <input type="radio" name="forma" disabled />
+                  <span>{{ forma }}</span>
+                  <span class="chip">Em breve</span>
+                </label>
+              }
+              <div class="troco">
+                <mat-form-field appearance="outline">
+                  <mat-label>Troco para (R$)</mat-label>
+                  <input matInput formControlName="troco" inputmode="decimal" />
+                  <mat-error>{{ erroNoTroco() }}</mat-error>
+                </mat-form-field>
+                <label
+                  ><input type="checkbox" formControlName="semTroco" /> Não preciso de troco</label
+                >
+              </div>
+            </fieldset>
+          </div>
+
+          <aside class="cartao" aria-label="Resumo do pedido">
+            <div>
+              <span class="apoio">Pedido em</span>
+              <h2>{{ r.restaurante.nome }}</h2>
+            </div>
+            <ul>
+              @for (i of r.itens; track i.codigo) {
+                <li>
+                  <div class="linha">
+                    <span>{{ i.quantidade }}× {{ i.nome }}</span>
+                    <span>{{ i.valor }}</span>
+                  </div>
+                  @if (i.observacao) {
+                    <span class="apoio">Obs.: {{ i.observacao }}</span>
+                  }
+                </li>
+              }
+            </ul>
+            <dl>
+              <dt>Subtotal</dt>
+              <dd>{{ r.subtotal }}</dd>
+              <dt>Taxa de entrega</dt>
+              <dd>{{ r.taxa }}</dd>
+              <dt class="total">Total</dt>
+              <dd class="total">{{ r.total }}</dd>
+            </dl>
+            <button
+              mat-flat-button
+              type="submit"
+              [disabled]="!aberto() || !endereco() || enviando()"
+              disabledInteractive
+            >
+              Confirmar pedido · {{ r.total }}
+            </button>
+            <p class="apoio">
+              O valor final usa os preços do cardápio no momento do envio e aparece no seu pedido.
+            </p>
+          </aside>
+        </form>
       }
     }
   }
