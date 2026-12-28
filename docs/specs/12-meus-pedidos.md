@@ -89,11 +89,11 @@ Cancelar, acompanhar em tempo real, atualizar a lista sozinha, buscar por númer
 | Pedido novo na lista, filtro, detalhe e volta, login com retorno | Navegador com a API e o Mailpit | Vários status e várias páginas: só nos testes |
 | Conferência de envio sem resposta, que usa a mesma chamada | Testes do finalizar pedido | — |
 | Largura: 1280, 810, 360 e 320px, e nome longo em 320px | Navegador com a API simulada; comparação com o mockup em 1280 e 360px | Julgamento visual: revisão humana |
-| Leitor de tela | Revisão humana | Pendente |
+| Leitor de tela | Revisão humana (#92) | Pendente |
 
 ## Pontos em aberto
 
 Nenhum impede o merge.
 
 - Na tela do pedido, "Meus pedidos" do cabeçalho não fica marcado.
-- A revisão com leitor de tela e a comparação visual humana não têm issue.
+- Revisão com leitor de tela e comparação visual humana: pendentes na #92.
