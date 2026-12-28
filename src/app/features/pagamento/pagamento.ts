@@ -76,7 +76,6 @@ export class Pagamento {
   private consultado?: string;
   private saiu = false;
   private esvaziadaPelaConsulta = false;
-  private destruida = false;
 
   /** `undefined` enquanto o cadastro não respondeu; `null` se ele falhou. */
   protected readonly endereco = signal<EnderecoResponse | null | undefined>(undefined);
@@ -110,8 +109,8 @@ export class Pagamento {
     if (usuario) vigiarVencimento(usuario.venceEm);
     // Se a sessão acabar aqui (e não por um "Sair"), o login devolve a pessoa a esta tela.
     this.destroyRef.onDestroy(() => {
-      this.destruida = true;
-      if (!this.saiu && !sessao.atual()) lembrarDestino('/pagamento');
+      // Com o pedido já criado, o destino é ele, e não esta tela.
+      if (!this.saiu && !this.pedidoCriado && !sessao.atual()) lembrarDestino('/pagamento');
     });
 
     effect(() => {

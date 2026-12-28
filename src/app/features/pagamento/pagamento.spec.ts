@@ -576,6 +576,24 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
       await consultarPedido();
     });
 
+    it('se a sessão venceu sem a tela saber, o login também leva ao pedido criado', async () => {
+      await abrir();
+      await semTroco();
+      await confirmar();
+      const [post] = posts();
+      // O temporizador atrasado de uma aba em segundo plano: só o relógio andou.
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(Date.now() + 2 * 3600_000);
+      post.flush(PEDIDO, { status: 201, statusText: 'x' });
+      await vi.waitFor(() => expect(url()).toBe('/entrar'));
+      vi.useRealTimers();
+      await estabilizar();
+      await entrarComoCliente();
+
+      expect(url()).toBe('/pedidos/ped-1');
+      await consultarPedido();
+    });
+
     it('o aviso de falha some quando se tenta de novo, mesmo com o troco inválido', async () => {
       await abrir();
       await semTroco();
