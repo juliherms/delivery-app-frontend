@@ -1,13 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, expand, reduce } from 'rxjs';
-import {
-  Categoria,
-  CategoriaRequest,
-  PaginaProdutos,
-  Produto,
-  ProdutoRequest,
-} from './cardapio.models';
+import { Categoria, CategoriaRequest, Produto, ProdutoRequest } from './cardapio.models';
+import { Pagina } from './pagina.models';
 
 const CATEGORIAS = '/api/v1/restaurantes/me/categorias';
 const PRODUTOS = '/api/v1/restaurantes/me/produtos';
@@ -38,7 +33,7 @@ export class CardapioApi {
   /** Todos os produtos, página por página: só emite quando a última chega. */
   produtos(): Observable<Produto[]> {
     const pagina = (page: number) =>
-      this.http.get<PaginaProdutos>(PRODUTOS, {
+      this.http.get<Pagina<Produto>>(PRODUTOS, {
         params: { page, size: POR_PAGINA },
       });
     return pagina(0).pipe(

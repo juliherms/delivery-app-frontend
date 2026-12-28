@@ -20,7 +20,7 @@ import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
 import { linhasDoEndereco } from '../../shared/endereco/endereco';
 import { formatarCnpj } from '../../shared/mascara';
 import { formatarReais } from '../../shared/moeda';
-import { MenuRestaurante } from '../../shared/restaurante/menu-restaurante';
+import { MenuRestaurante } from '../../shared/painel/menu-restaurante';
 
 const SITUACOES: Record<
   RestauranteResponse['status'],
@@ -53,7 +53,7 @@ const FALHA_AO_ALTERAR = 'Não foi possível alterar. Tente novamente.';
   selector: 'app-meu-restaurante',
   imports: [MenuRestaurante, MatButtonModule, MatSlideToggleModule],
   templateUrl: './meu-restaurante.html',
-  styleUrls: ['../../shared/restaurante/layout.scss', './meu-restaurante.scss'],
+  styleUrls: ['../../shared/painel/layout.scss', './meu-restaurante.scss'],
 })
 export class MeuRestaurante {
   private readonly api = inject(RestauranteApi);

@@ -10,6 +10,7 @@ export const comSessao: CanActivateFn = () =>
 const AREAS: Partial<Record<Usuario['perfil'], string>> = {
   Cliente: '/minha-conta',
   Restaurante: '/meu-restaurante',
+  Admin: '/admin/restaurantes',
 };
 
 export const soPerfil =

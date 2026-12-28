@@ -5,13 +5,13 @@ import { tap } from 'rxjs';
 import { Sessao } from './sessao';
 
 /**
- * Só as chamadas dos próprios dados (`/me`) levam o token. Outras rotas protegidas do backend
- * (como `/pedidos`) precisam entrar aqui quando a aplicação passar a usá-las.
+ * Levam o token as chamadas dos próprios dados (`/me`) e as do Admin. Outras rotas protegidas do
+ * backend (como `/pedidos`) precisam entrar aqui quando a aplicação passar a usá-las.
  */
-const DO_USUARIO = /^\/api\/v1\/.+\/me(\/|$)/;
+const PROTEGIDAS = /^\/api\/v1\/(.+\/me(\/|$)|admin\/)/;
 
 export const autenticacao: HttpInterceptorFn = (pedido, seguir) => {
-  if (!DO_USUARIO.test(pedido.url)) return seguir(pedido);
+  if (!PROTEGIDAS.test(pedido.url)) return seguir(pedido);
   const sessao = inject(Sessao);
   const router = inject(Router);
   const token = sessao.token();

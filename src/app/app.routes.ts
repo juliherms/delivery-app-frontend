@@ -55,5 +55,12 @@ export const routes: Routes = [
     canActivate: [comSessao, soPerfil('Restaurante')],
     loadComponent: () => import('./features/cardapio/cardapio').then((m) => m.Cardapio),
   },
+  {
+    path: 'admin/restaurantes',
+    title: 'Restaurantes',
+    canActivate: [comSessao, soPerfil('Admin')],
+    loadComponent: () =>
+      import('./features/admin-restaurantes/admin-restaurantes').then((m) => m.AdminRestaurantes),
+  },
   { path: '**', redirectTo: 'entrar' },
 ];

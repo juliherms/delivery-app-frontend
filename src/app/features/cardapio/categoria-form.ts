@@ -15,7 +15,7 @@ const NOME_EM_USO = 'Já existe uma categoria com esse nome.';
   selector: 'app-categoria-form',
   imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   templateUrl: './categoria-form.html',
-  styleUrls: ['../../shared/restaurante/icone.scss', './formulario.scss'],
+  styleUrls: ['../../shared/painel/icone.scss', './formulario.scss'],
   providers: [
     {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,

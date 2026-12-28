@@ -21,7 +21,7 @@ import { Categoria, Produto } from '../../core/api/cardapio.models';
 import { Sessao } from '../../core/auth/sessao';
 import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
 import { formatarReais } from '../../shared/moeda';
-import { MenuRestaurante } from '../../shared/restaurante/menu-restaurante';
+import { MenuRestaurante } from '../../shared/painel/menu-restaurante';
 import { CategoriaForm } from './categoria-form';
 import { ConfirmarExclusao } from './confirmar-exclusao';
 import { ProdutoForm } from './produto-form';
@@ -62,8 +62,8 @@ interface Exclusao {
   imports: [CategoriaForm, ProdutoForm, MenuRestaurante, MatButtonModule],
   templateUrl: './cardapio.html',
   styleUrls: [
-    '../../shared/restaurante/layout.scss',
-    '../../shared/restaurante/icone.scss',
+    '../../shared/painel/layout.scss',
+    '../../shared/painel/icone.scss',
     './cardapio.scss',
   ],
 })
