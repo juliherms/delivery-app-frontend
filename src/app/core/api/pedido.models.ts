@@ -1,4 +1,4 @@
-import { EnderecoResponse } from './endereco.models';
+import { Endereco, EnderecoResponse } from './endereco.models';
 
 export type FormaPagamento = 'DINHEIRO' | 'PIX' | 'CARTAO_CREDITO';
 
@@ -20,6 +20,8 @@ export interface CriarPedidoRequest {
   formaPagamento: FormaPagamento;
   itens: { produtoCodigo: string; quantidade: number; observacao?: string }[];
   trocoPara?: number;
+  /** Só quando não é o do cadastro. */
+  enderecoEntrega?: Endereco;
   /** Só existe durante o envio: nunca é guardado no navegador. */
   cartao?: { numero: string; validade: string; cvv: string; titular: string };
 }

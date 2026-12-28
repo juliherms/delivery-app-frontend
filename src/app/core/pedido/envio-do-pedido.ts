@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { AsyncSubject, Observable, catchError, map, of, switchMap, throwError } from 'rxjs';
+import { Endereco } from '../api/endereco.models';
 import { PedidoApi } from '../api/pedido-api';
 import { CriarPedidoRequest, PedidoResumo } from '../api/pedido.models';
 import { lembrarDestino } from '../auth/destino';
@@ -49,6 +50,8 @@ export class EnvioDoPedido {
   /** Recarregar a página com o resultado desconhecido não pode liberar o reenvio. */
   private readonly semConferencia = signal(lerTentativa());
 
+  private entrega?: { endereco?: Endereco; restauranteCodigo: string; email?: string };
+
   /** A resposta que se espera; `null` se não há envio nem conferência em curso. */
   readonly emCurso = this.atual.asReadonly();
 
@@ -61,6 +64,20 @@ export class EnvioDoPedido {
     );
   }
 
+  /**
+   * O outro endereço de um envio ainda sem desfecho, em curso ou por conferir, para a tela que
+   * voltar. Só em memória.
+   */
+  enderecoPendente(restauranteCodigo: string): Endereco | undefined {
+    const entrega = this.entrega;
+    const pendente = this.emCurso() || this.semConferencia();
+    return pendente &&
+      entrega?.restauranteCodigo === restauranteCodigo &&
+      entrega.email === this.sessao.atual()?.email
+      ? entrega.endereco
+      : undefined;
+  }
+
   /** `total` é o que a pessoa viu: serve para reconhecer o pedido se a resposta se perder. */
   enviar(request: CriarPedidoRequest, total: number): Observable<Criado> {
     const { restauranteCodigo, formaPagamento } = request;
@@ -68,6 +85,11 @@ export class EnvioDoPedido {
       request: { restauranteCodigo, formaPagamento },
       total,
       desde: Date.now(),
+      email: this.sessao.atual()?.email,
+    };
+    this.entrega = {
+      endereco: request.enderecoEntrega,
+      restauranteCodigo,
       email: this.sessao.atual()?.email,
     };
     // Guardada antes do envio: a página pode ser recarregada com o `POST` no ar.

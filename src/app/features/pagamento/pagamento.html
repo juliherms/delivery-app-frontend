@@ -51,8 +51,8 @@
             <fieldset class="cartao">
               <legend>Entregar em</legend>
               @if (endereco(); as e) {
-                <label class="opcao marcada">
-                  <input type="radio" name="endereco" checked />
+                <label class="opcao" [class.marcada]="form.controls.destino.value === 'CADASTRO'">
+                  <input type="radio" name="destino" formControlName="destino" value="CADASTRO" />
                   <span>
                     <strong>Endereço do cadastro</strong>
                     <span class="apoio">
@@ -62,6 +62,16 @@
                     </span>
                   </span>
                 </label>
+                <label class="opcao" [class.marcada]="form.controls.destino.value === 'OUTRO'">
+                  <input type="radio" name="destino" formControlName="destino" value="OUTRO" />
+                  <span>
+                    <strong>Outro endereço</strong>
+                    <span class="apoio">Só para este pedido. Seu cadastro não muda.</span>
+                  </span>
+                </label>
+                @if (form.controls.destino.value === 'OUTRO') {
+                  <app-campos-endereco />
+                }
               } @else if (endereco() === null) {
                 <p role="alert">Não foi possível carregar seu endereço.</p>
                 <button mat-stroked-button type="button" (click)="tentarEndereco()">
@@ -101,12 +111,12 @@
                     <mat-label>Número do cartão</mat-label>
                     <input
                       matInput
-                      formControlName="numero"
+                      formControlName="numeroDoCartao"
                       inputmode="numeric"
                       autocomplete="cc-number"
                       maxlength="23"
                     />
-                    <mat-error>{{ erro('numero') }}</mat-error>
+                    <mat-error>{{ erro('numeroDoCartao') }}</mat-error>
                   </mat-form-field>
                   <mat-form-field appearance="outline">
                     <mat-label>Validade (MM/AAAA)</mat-label>
