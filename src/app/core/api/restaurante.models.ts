@@ -29,3 +29,21 @@ export interface RestauranteResumo {
   taxaEntrega: number;
   aberto: boolean;
 }
+
+export interface ProdutoDoCardapio {
+  codigo: string;
+  nome: string;
+  descricao: string | null;
+  preco: number;
+}
+
+/** Só produtos disponíveis, e só as categorias que têm algum. */
+export interface CardapioPublico {
+  restaurante: RestauranteResumo;
+  categorias: {
+    codigo: string;
+    nome: string;
+    ordemExibicao: number | null;
+    produtos: ProdutoDoCardapio[];
+  }[];
+}

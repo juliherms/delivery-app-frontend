@@ -99,7 +99,11 @@ describe('Lista pública de restaurantes', () => {
     expect(limpo(cartoes()[0])).toContain('Aberto');
     expect(limpo(cartoes()[1])).toContain('Fechado agora');
     expect(cartoes()[1].classList).toContain('fechado');
-    expect(tela().querySelector('li a, li button')).toBeNull();
+    // O cartão inteiro leva ao cardápio, mesmo o fechado.
+    expect(cartoes().map((c) => c.querySelector('a')!.getAttribute('href'))).toEqual([
+      '/restaurantes/Bella%20Pizza',
+      '/restaurantes/Cantina%20do%20Carlos',
+    ]);
   });
 
   it('diz o total no singular', async () => {

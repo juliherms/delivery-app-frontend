@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 import { Pagina } from './pagina.models';
 import {
   CadastrarRestauranteRequest,
+  CardapioPublico,
   RestauranteResponse,
   RestauranteResumo,
 } from './restaurante.models';
@@ -21,6 +22,12 @@ export class RestauranteApi {
     return this.http.get<Pagina<RestauranteResumo>>('/api/v1/restaurantes', {
       params: { ...(nome && { nome }), ...(cidade && { cidade }), page, size },
     });
+  }
+
+  cardapioPublico(codigo: string): Observable<CardapioPublico> {
+    return this.http.get<CardapioPublico>(
+      `/api/v1/restaurantes/${encodeURIComponent(codigo)}/cardapio`,
+    );
   }
 
   meuRestaurante(): Observable<RestauranteResponse> {

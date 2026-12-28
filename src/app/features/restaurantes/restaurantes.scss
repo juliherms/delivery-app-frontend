@@ -1,4 +1,4 @@
-@use 'sass:list';
+@use '../../shared/inicial';
 
 :host {
   display: block;
@@ -114,14 +114,22 @@ ul {
   list-style: none;
 }
 
-li {
+li a {
   display: flex;
   align-items: flex-start;
   gap: 16px;
+  height: 100%;
   padding: 20px;
   background: #fff;
   border: 1px solid #e6d7d2;
   border-radius: 16px;
+  color: #231917;
+  text-decoration: none;
+
+  &:hover {
+    box-shadow: 0 2px 8px rgb(35 25 23 / 12%);
+    color: #231917;
+  }
 
   div {
     display: flex;
@@ -167,14 +175,7 @@ li {
   font-weight: 700;
 }
 
-/* As seis cores do mockup. */
-$cores: #ffdbcf, #ffe8b5, #d3f0d9, #dce6ff, #f2daf0, #e3e8d1;
-
-@for $i from 1 through 6 {
-  .inicial[data-cor='#{$i - 1}'] {
-    background: list.nth($cores, $i);
-  }
-}
+@include inicial.cores;
 
 .situacao {
   display: inline-flex;

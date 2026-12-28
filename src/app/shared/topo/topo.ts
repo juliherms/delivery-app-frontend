@@ -17,13 +17,17 @@ import { Usuario } from '../../core/auth/token';
       Fominha
     </span>
     <nav aria-label="Principal">
-      <a
-        routerLink="/"
-        routerLinkActive
-        ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="soOCaminho"
-        >Restaurantes</a
-      >
+      @if (dentroDeRestaurantes()) {
+        <a routerLink="/" aria-current="true">Restaurantes</a>
+      } @else {
+        <a
+          routerLink="/"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="soOCaminho"
+          >Restaurantes</a
+        >
+      }
       @if (perfil() === 'Cliente') {
         <a routerLink="/minha-conta" routerLinkActive ariaCurrentWhenActive="page">Minha conta</a>
       }
@@ -49,6 +53,8 @@ export class Topo {
   /** `null` é o visitante. */
   readonly perfil = input.required<Usuario['perfil'] | null>();
   readonly nome = input('');
+  /** Numa tela filha da lista, como o cardápio, o link continua marcado. */
+  readonly dentroDeRestaurantes = input(false);
   readonly sair = output<void>();
 
   /** Busca e página vão no endereço e não tiram o destaque do link. */

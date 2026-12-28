@@ -23,6 +23,14 @@ export const routes: Routes = [
         (m) => m.RestauranteCadastro,
       ),
   },
+  // Depois do cadastro, que também começa por `restaurantes/`.
+  {
+    path: 'restaurantes/:codigo',
+    title: 'Cardápio',
+    canActivate: [paginaPublica],
+    loadComponent: () =>
+      import('./features/cardapio-publico/cardapio-publico').then((m) => m.CardapioPublicoTela),
+  },
   {
     path: 'entregadores/cadastro',
     title: 'Cadastro de entregador',
