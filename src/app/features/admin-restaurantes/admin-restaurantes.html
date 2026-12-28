@@ -32,16 +32,65 @@
                 <th scope="col">CNPJ</th>
                 <th scope="col">Cidade</th>
                 <th scope="col">Status</th>
+                <th scope="col" class="acoes">Ações</th>
               </tr>
             </thead>
             <tbody>
               @for (r of lista; track r.codigo) {
-                <tr>
+                <tr [attr.data-codigo]="r.codigo">
                   <th scope="row">{{ r.nome }}</th>
                   <td>{{ r.cnpj }}</td>
                   <td>{{ r.cidade }}</td>
                   <td>
                     <span class="situacao" [attr.data-status]="r.status">{{ r.situacao }}</span>
+                  </td>
+                  <td class="acoes">
+                    @if (r.status === 'PENDENTE_APROVACAO') {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        class="perigo"
+                        [attr.aria-label]="'Reprovar ' + r.nome"
+                        [disabled]="agindo().has(r.codigo)"
+                        disabledInteractive
+                        (click)="reprovar(r.codigo, r.nome, $event.currentTarget)"
+                      >
+                        Reprovar
+                      </button>
+                      <button
+                        mat-flat-button
+                        type="button"
+                        [attr.aria-label]="'Aprovar ' + r.nome"
+                        [disabled]="agindo().has(r.codigo)"
+                        disabledInteractive
+                        (click)="aprovar(r.codigo, $event.currentTarget)"
+                      >
+                        Aprovar
+                      </button>
+                    } @else if (r.status === 'ATIVO') {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        class="perigo"
+                        [attr.aria-label]="'Bloquear ' + r.nome"
+                        [disabled]="agindo().has(r.codigo)"
+                        disabledInteractive
+                        (click)="bloquear(r.codigo, r.nome, $event.currentTarget)"
+                      >
+                        Bloquear
+                      </button>
+                    } @else {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        [attr.aria-label]="'Reativar ' + r.nome"
+                        [disabled]="agindo().has(r.codigo)"
+                        disabledInteractive
+                        (click)="aprovar(r.codigo, $event.currentTarget)"
+                      >
+                        Reativar
+                      </button>
+                    }
                   </td>
                 </tr>
               }
@@ -54,6 +103,11 @@
     } @else {
       <p>Carregando restaurantes…</p>
     }
+
+    <p class="nota">
+      Reprovar deixa o restaurante bloqueado. Nenhum restaurante volta para pendente. Reativar não
+      reabre: o dono abre de novo.
+    </p>
 
     @if (rodape(); as r) {
       <div class="rodape">

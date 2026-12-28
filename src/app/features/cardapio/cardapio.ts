@@ -21,9 +21,9 @@ import { Categoria, Produto } from '../../core/api/cardapio.models';
 import { Sessao } from '../../core/auth/sessao';
 import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
 import { formatarReais } from '../../shared/moeda';
+import { Confirmar, Pergunta } from '../../shared/painel/confirmar';
 import { MenuRestaurante } from '../../shared/painel/menu-restaurante';
 import { CategoriaForm } from './categoria-form';
-import { ConfirmarExclusao } from './confirmar-exclusao';
 import { ProdutoForm } from './produto-form';
 
 /** O formulário aberto: só há um por vez. */
@@ -78,7 +78,7 @@ export class Cardapio {
   private readonly formularioDeCategoria = viewChild(CategoriaForm);
   private readonly formularioDeProduto = viewChild(ProdutoForm);
   private busca?: Subscription;
-  private confirmacao?: MatDialogRef<ConfirmarExclusao, boolean>;
+  private confirmacao?: MatDialogRef<Confirmar, boolean>;
   private aviso?: MatSnackBarRef<unknown>;
   private readonly apagando = new Set<string>();
   /** Quem abriu o formulário, para receber o foco de volta. */
@@ -212,8 +212,13 @@ export class Cardapio {
     exclusao: Exclusao,
   ): void {
     if (this.apagando.has(codigo)) return;
-    this.confirmacao = this.dialogos.open(ConfirmarExclusao, {
-      data: { nome },
+    const pergunta: Pergunta = {
+      titulo: `Apagar “${nome}”?`,
+      texto: 'Essa ação não pode ser desfeita.',
+      acao: 'Apagar',
+    };
+    this.confirmacao = this.dialogos.open(Confirmar, {
+      data: pergunta,
       maxWidth: 'min(480px, 100vw - 32px)',
     });
     this.confirmacao

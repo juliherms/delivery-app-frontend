@@ -29,4 +29,8 @@ export class AdminApi {
       .get<Pagina<RestauranteResponse>>(RESTAURANTES, { params: { status, page: 0, size: 1 } })
       .pipe(map((pagina) => pagina.totalElements));
   }
+
+  alterarStatus(codigo: string, status: 'ATIVO' | 'BLOQUEADO'): Observable<RestauranteResponse> {
+    return this.http.patch<RestauranteResponse>(`${RESTAURANTES}/${codigo}/status`, { status });
+  }
 }

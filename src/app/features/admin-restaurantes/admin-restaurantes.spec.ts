@@ -1,10 +1,12 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { OverlayContainer } from '@angular/cdk/overlay';
 import {
   HttpTestingController,
   TestRequest,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
@@ -56,7 +58,13 @@ describe('Admin · Restaurantes', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideApi(), provideHttpClientTesting()],
+      providers: [
+        provideRouter(routes),
+        provideApi(),
+        provideHttpClientTesting(),
+        // Sem animação, o diálogo termina de fechar sem esperar o navegador.
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create();
@@ -170,7 +178,7 @@ describe('Admin · Restaurantes', () => {
       restaurante('r5', 'Fora', 'BLOQUEADO'),
     ]);
 
-    expect(linhas()[0]).toEqual([
+    expect(linhas()[0].slice(0, 4)).toEqual([
       'Cantina do Carlos',
       '12.345.678/0001-90',
       'Fortaleza/CE',
@@ -385,4 +393,268 @@ describe('Admin · Restaurantes', () => {
       http.match(() => true);
     });
   }
+
+  describe('ações', () => {
+    const ATIVO = restaurante('r3', 'Bella Pizza', 'ATIVO', true);
+    const BLOQUEADO = restaurante('r5', 'Burguer do Bairro', 'BLOQUEADO');
+
+    const botoesDa = (linha: number) =>
+      [...tela().querySelectorAll('tbody tr')[linha].querySelectorAll('button')].map(limpo);
+    const acao = (rotulo: string) =>
+      tela().querySelector<HTMLButtonElement>(`button[aria-label="${rotulo}"]`)!;
+    const dialogo = () => document.querySelector<HTMLElement>('mat-dialog-container');
+    const doDialogo = (nome: string) =>
+      [...dialogo()!.querySelectorAll('button')].find((b) => limpo(b) === nome)!;
+    const noDocumento = () => limpo(document.body);
+    const patch = (codigo: string) =>
+      http.expectOne({ method: 'PATCH', url: `${URL_API}/${codigo}/status` });
+
+    async function acionar(elemento: HTMLElement) {
+      elemento.focus();
+      elemento.click();
+      await estabilizar();
+    }
+
+    afterEach(() => TestBed.inject(OverlayContainer).ngOnDestroy());
+
+    it('mostra os botões de cada situação e a nota', async () => {
+      await abrirCarregado([PENDENTES[0], ATIVO, BLOQUEADO]);
+
+      expect([0, 1, 2].map(botoesDa)).toEqual([
+        ['Reprovar', 'Aprovar'],
+        ['Bloquear'],
+        ['Reativar'],
+      ]);
+      expect(acao('Aprovar Cantina do Carlos')).not.toBeNull();
+      expect(texto()).toContain(
+        'Reprovar deixa o restaurante bloqueado. Nenhum restaurante volta para pendente. Reativar não reabre: o dono abre de novo.',
+      );
+    });
+
+    it('aprova sem perguntar, busca de novo e leva o foco ao título', async () => {
+      await abrirCarregado();
+      await acionar(acao('Aprovar Cantina do Carlos'));
+
+      expect(dialogo()).toBeNull();
+      const envio = patch('r1');
+      expect(envio.request.body).toEqual({ status: 'ATIVO' });
+      expect(envio.request.headers.get('Authorization')).toBe(`Bearer ${ADMIN}`);
+      envio.flush({ ...PENDENTES[0], status: 'ATIVO' });
+      await estabilizar();
+
+      // A tabela continua na tela enquanto a lista nova não chega.
+      expect(linhas().length).toBe(2);
+      await responder(pedidos(), [PENDENTES[1]], 1, {
+        PENDENTE_APROVACAO: 1,
+        ATIVO: 15,
+        BLOQUEADO: 1,
+      });
+      expect(linhas().map((l) => l[0])).toEqual(['Tapioca da Praia']);
+      expect(filtros().map(limpo).slice(0, 2)).toEqual(['Pendentes · 1', 'Ativos · 15']);
+      expect(document.activeElement).toBe(tela().querySelector('h1'));
+    });
+
+    it('reativa sem perguntar e leva o foco ao novo botão da linha', async () => {
+      await abrirCarregado([BLOQUEADO]);
+      await acionar(acao('Reativar Burguer do Bairro'));
+      const envio = patch('r5');
+      expect(envio.request.body).toEqual({ status: 'ATIVO' });
+      envio.flush({ ...BLOQUEADO, status: 'ATIVO' });
+      await estabilizar();
+      await responder(pedidos(), [{ ...BLOQUEADO, status: 'ATIVO' }]);
+
+      expect(linhas()[0][3]).toBe('Ativo · fechado');
+      expect(document.activeElement).toBe(acao('Bloquear Burguer do Bairro'));
+    });
+
+    for (const [rotulo, restauranteDaLinha, titulo, explicacao, confirmar] of [
+      [
+        'Bloquear Bella Pizza',
+        ATIVO,
+        'Bloquear Bella Pizza?',
+        'O restaurante sai da lista pública e é fechado na hora. Pedidos já recebidos continuam e podem ser preparados; só pedidos novos ficam impedidos.',
+        'Bloquear',
+      ],
+      [
+        'Reprovar Cantina do Carlos',
+        PENDENTES[0],
+        'Reprovar Cantina do Carlos?',
+        'O restaurante fica bloqueado e não aparece para os clientes. Ele não volta para pendente.',
+        'Reprovar',
+      ],
+    ] as const) {
+      it(`${confirmar}: só envia depois da confirmação`, async () => {
+        await abrirCarregado([restauranteDaLinha]);
+        await acionar(acao(rotulo));
+
+        expect(limpo(dialogo()!.querySelector('h2')!)).toBe(titulo);
+        expect(dialogo()!.textContent).toContain(explicacao);
+        await acionar(doDialogo('Cancelar'));
+        http.expectNone({ method: 'PATCH' });
+        expect(document.activeElement).toBe(acao(rotulo));
+
+        await acionar(acao(rotulo));
+        await acionar(doDialogo(confirmar));
+        const envio = patch(restauranteDaLinha.codigo);
+        expect(envio.request.body).toEqual({ status: 'BLOQUEADO' });
+        envio.flush({ ...restauranteDaLinha, status: 'BLOQUEADO' });
+        await estabilizar();
+        await responder(pedidos(), []);
+      });
+    }
+
+    it('não envia de novo o mesmo restaurante, mas os outros continuam livres', async () => {
+      await abrirCarregado();
+      await acionar(acao('Aprovar Cantina do Carlos'));
+      await acionar(acao('Aprovar Cantina do Carlos'));
+      await acionar(acao('Reprovar Cantina do Carlos'));
+
+      expect(dialogo()).toBeNull();
+      expect(acao('Aprovar Cantina do Carlos').getAttribute('aria-disabled')).toBe('true');
+      expect(acao('Aprovar Tapioca da Praia').getAttribute('aria-disabled')).toBeNull();
+      const primeiro = patch('r1');
+      await acionar(acao('Aprovar Tapioca da Praia'));
+      const segundo = patch('r2');
+
+      primeiro.flush({});
+      await estabilizar();
+      const antiga = pedidos();
+      // Até a lista nova chegar, a linha antiga não aceita outra ação.
+      await acionar(acao('Aprovar Cantina do Carlos'));
+      http.expectNone({ method: 'PATCH' });
+      segundo.flush({});
+      await estabilizar();
+      expect(antiga.lista.cancelled).toBe(true);
+      await responder(pedidos(), []);
+    });
+
+    it('volta uma página quando a ação esvazia a atual', async () => {
+      const vinte = Array.from({ length: 20 }, (_, i) =>
+        restaurante(`m${i}`, `M ${i}`, 'PENDENTE_APROVACAO'),
+      );
+      await abrirCarregado(vinte, 21);
+      await clicar('Próxima');
+      await responder(pedidos(), [PENDENTES[0]], 21);
+      await acionar(acao('Aprovar Cantina do Carlos'));
+      patch('r1').flush({});
+      await estabilizar();
+      await responder(pedidos(), [], 20);
+
+      const primeira = pedidos();
+      expect(primeira.lista.request.params.get('page')).toBe('0');
+      await responder(primeira, vinte, 20);
+      expect(texto()).toContain('1–20 de 20');
+      expect(document.activeElement).toBe(tela().querySelector('h1'));
+    });
+
+    for (const [status, mensagem] of [
+      [409, 'Esse restaurante já mudou de situação.'],
+      [404, 'Esse restaurante não existe mais.'],
+    ] as const) {
+      it(`com ${status} avisa e atualiza a lista`, async () => {
+        await abrirCarregado();
+        await acionar(acao('Aprovar Cantina do Carlos'));
+        patch('r1').flush({}, { status, statusText: 'x' });
+        await estabilizar();
+        await responder(pedidos(), [PENDENTES[1]]);
+
+        expect(noDocumento()).toContain(mensagem);
+        expect(linhas().length).toBe(1);
+      });
+    }
+
+    it('em outra falha avisa, libera o botão e o "OK" devolve o foco', async () => {
+      await abrirCarregado();
+      await acionar(acao('Aprovar Cantina do Carlos'));
+      patch('r1').flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(noDocumento()).toContain('Não foi possível alterar. Tente novamente.');
+      expect(acao('Aprovar Cantina do Carlos').getAttribute('aria-disabled')).toBeNull();
+      const ok = [...document.querySelectorAll('button')].find((b) => limpo(b) === 'OK')!;
+      await acionar(ok);
+      expect(document.activeElement).toBe(acao('Aprovar Cantina do Carlos'));
+    });
+
+    it('não mostra a tabela antiga depois de uma atualização que falhou', async () => {
+      await abrirCarregado();
+      await acionar(acao('Aprovar Cantina do Carlos'));
+      await acionar(acao('Aprovar Tapioca da Praia'));
+      const segundo = patch('r2');
+      patch('r1').flush({});
+      await estabilizar();
+      pedidos().lista.flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      segundo.flush({});
+      await estabilizar();
+
+      expect(tela().querySelector('table')).toBeNull();
+      await responder(pedidos(), []);
+    });
+
+    it('mantém o aviso até o "OK", mesmo com outra ação', async () => {
+      await abrirCarregado();
+      await acionar(acao('Aprovar Cantina do Carlos'));
+      patch('r1').flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+      await acionar(acao('Aprovar Tapioca da Praia'));
+
+      expect(noDocumento()).toContain('Não foi possível alterar. Tente novamente.');
+      patch('r2').flush({});
+      await estabilizar();
+      await responder(pedidos(), [PENDENTES[0]]);
+    });
+
+    it('o "OK" leva ao botão novo quando a linha continua na tela', async () => {
+      await abrirCarregado();
+      await acionar(acao('Aprovar Cantina do Carlos'));
+      patch('r1').flush({}, { status: 409, statusText: 'x' });
+      await estabilizar();
+      await responder(pedidos(), [{ ...PENDENTES[0], status: 'ATIVO' }]);
+      await acionar([...document.querySelectorAll('button')].find((b) => limpo(b) === 'OK')!);
+
+      expect(document.activeElement).toBe(acao('Bloquear Cantina do Carlos'));
+    });
+
+    it('não puxa o foco de quem saiu da linha', async () => {
+      await abrirCarregado();
+      await acionar(acao('Aprovar Cantina do Carlos'));
+      (document.activeElement as HTMLElement).blur();
+      patch('r1').flush({});
+      await estabilizar();
+      await responder(pedidos(), [PENDENTES[1]]);
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('abre uma só confirmação', async () => {
+      await abrirCarregado([ATIVO]);
+      acao('Bloquear Bella Pizza').click();
+      acao('Bloquear Bella Pizza').click();
+      await estabilizar();
+
+      expect(document.querySelectorAll('mat-dialog-container').length).toBe(1);
+    });
+
+    it('com 401 encerra a sessão', async () => {
+      await abrirCarregado();
+      await acionar(acao('Aprovar Cantina do Carlos'));
+      patch('r1').flush({}, { status: 401, statusText: 'x' });
+      await estabilizar();
+
+      expect(url()).toBe('/entrar');
+    });
+
+    it('fecha a confirmação quando a sessão vence', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await abrirCarregado([ATIVO]);
+      await acionar(acao('Bloquear Bella Pizza'));
+      await vi.advanceTimersByTimeAsync(3_601_000);
+      await estabilizar();
+
+      expect(url()).toBe('/entrar');
+      expect(dialogo()).toBeNull();
+    });
+  });
 });
