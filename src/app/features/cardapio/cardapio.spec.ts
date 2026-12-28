@@ -1,8 +1,10 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { OverlayContainer } from '@angular/cdk/overlay';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
@@ -127,7 +129,7 @@ describe('Cardápio', () => {
     expect(categorias()[0].getAttribute('aria-current')).toBe('true');
     expect(categorias()[1].getAttribute('aria-current')).toBeNull();
     expect(tela().querySelector('.produtos h2')!.textContent!.trim()).toBe('Massas');
-    expect(linhas()).toEqual([
+    expect(linhas().map((l) => l.slice(0, 3))).toEqual([
       ['Lasanha', 'R$ 42,00', 'Sim'],
       ['Nhoque', 'R$ 42,00', 'Não · oculto'],
       ['Talharim', 'R$ 42,00', 'Sim'],
@@ -143,7 +145,7 @@ describe('Cardápio', () => {
 
     expect(categorias()[1].getAttribute('aria-current')).toBe('true');
     expect(tela().querySelector('.produtos h2')!.textContent!.trim()).toBe('Bebidas');
-    expect(linhas()).toEqual([['Suco', 'R$ 42,00', 'Sim']]);
+    expect(linhas().map((l) => l.slice(0, 3))).toEqual([['Suco', 'R$ 42,00', 'Sim']]);
   });
 
   it('avisa quando a categoria não tem produtos', async () => {
@@ -262,38 +264,38 @@ describe('Cardápio', () => {
     http.match(() => true);
   });
 
+  async function abrirCarregado() {
+    await abrir();
+    await carregar();
+  }
+  // O diálogo e o aviso nascem fora da tela.
+  const noDocumento = () => document.body.textContent!.replace(/\s+/g, ' ');
+  const dialogo = () => document.querySelector<HTMLElement>('mat-dialog-container');
+  const doDialogo = (nome: string) =>
+    [...dialogo()!.querySelectorAll('button')].find((b) => limpo(b) === nome)!;
+  const icone = (rotulo: string) =>
+    tela().querySelector<HTMLButtonElement>(`button[aria-label="${rotulo}"]`)!;
+  const formulario = () => tela().querySelector<HTMLFormElement>('form')!;
+  const formularios = () => tela().querySelectorAll('form').length;
+  const campo = (nome: string) =>
+    formulario().querySelector<HTMLInputElement>(`[formcontrolname=${nome}]`)!;
+  const errosDoFormulario = () => [...formulario().querySelectorAll('mat-error')].map(limpo);
+
+  async function clicar(elemento: HTMLElement) {
+    elemento.click();
+    await estabilizar();
+  }
+  async function digitar(nome: string, valor: string) {
+    campo(nome).value = valor;
+    campo(nome).dispatchEvent(new Event('input'));
+    await estabilizar();
+  }
+  const salvar = () => clicar(botao('Salvar categoria'));
+
+  afterEach(() => TestBed.inject(OverlayContainer).ngOnDestroy());
+
   describe('categorias', () => {
     const CONFLITO = 'Já existe uma categoria com esse nome.';
-
-    async function abrirCarregado() {
-      await abrir();
-      await carregar();
-    }
-    // O diálogo e o aviso nascem fora da tela.
-    const noDocumento = () => document.body.textContent!.replace(/\s+/g, ' ');
-    const dialogo = () => document.querySelector<HTMLElement>('mat-dialog-container');
-    const doDialogo = (nome: string) =>
-      [...dialogo()!.querySelectorAll('button')].find((b) => limpo(b) === nome)!;
-    const icone = (rotulo: string) =>
-      tela().querySelector<HTMLButtonElement>(`button[aria-label="${rotulo}"]`)!;
-    const formulario = () => tela().querySelector<HTMLFormElement>('form')!;
-    const formularios = () => tela().querySelectorAll('form').length;
-    const campo = (nome: string) =>
-      formulario().querySelector<HTMLInputElement>(`[formcontrolname=${nome}]`)!;
-    const errosDoFormulario = () => [...formulario().querySelectorAll('mat-error')].map(limpo);
-
-    async function clicar(elemento: HTMLElement) {
-      elemento.click();
-      await estabilizar();
-    }
-    async function digitar(nome: string, valor: string) {
-      campo(nome).value = valor;
-      campo(nome).dispatchEvent(new Event('input'));
-      await estabilizar();
-    }
-    const salvar = () => clicar(botao('Salvar categoria'));
-
-    afterEach(() => TestBed.inject(OverlayContainer).ngOnDestroy());
 
     it('"Nova categoria" abre o formulário com o foco no nome', async () => {
       await abrirCarregado();
@@ -450,6 +452,22 @@ describe('Cardápio', () => {
       expect(noDocumento()).toContain('Esse item não existe mais.');
       expect(formularios()).toBe(0);
       expect(categorias().length).toBe(1);
+    });
+
+    it('com 404 ao criar trata como outra falha', async () => {
+      await abrirCarregado();
+      await clicar(botao('Nova categoria'));
+      await digitar('nome', 'Vinhos');
+      await salvar();
+      http
+        .expectOne({ method: 'POST', url: CATEGORIAS_URL })
+        .flush({}, { status: 404, statusText: 'x' });
+      await estabilizar();
+
+      expect(formulario().querySelector('[role=alert]')!.textContent).toContain(
+        'Não foi possível salvar. Tente novamente.',
+      );
+      expect(campo('nome').value).toBe('Vinhos');
     });
 
     it('cancelar e fechar descartam o formulário e devolvem o foco a quem abriu', async () => {
@@ -682,6 +700,354 @@ describe('Cardápio', () => {
 
       expect(url()).toBe('/entrar');
       expect(dialogo()).toBeNull();
+    });
+  });
+
+  describe('produtos', () => {
+    const PRODUTO_REPETIDO = 'Já existe um produto com esse nome na categoria.';
+    const novo = { codigo: 'p9', categoriaCodigo: 'c1', nome: 'Canelone', preco: 44 };
+    const resposta = { ...novo, descricao: null, disponivel: true };
+
+    const marcado = () => formulario().querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    const lista = () =>
+      TestbedHarnessEnvironment.loader(harness.fixture).getHarness(MatSelectHarness);
+    const categoriaEscolhida = async () => (await lista()).getValueText();
+    async function escolherCategoria(nome: string) {
+      await (await lista()).clickOptions({ text: nome });
+      await estabilizar();
+    }
+    const salvarProduto = () => clicar(botao('Salvar produto'));
+    const envioDeCriacao = () => http.expectOne({ method: 'POST', url: PRODUTOS_URL });
+    const envioDeAlteracao = (codigo: string) =>
+      http.expectOne({ method: 'PUT', url: `${PRODUTOS_URL}/${codigo}` });
+
+    async function abrirNovo(nome = 'Canelone', preco = '44,00') {
+      await abrirCarregado();
+      await clicar(botao('Novo produto'));
+      await digitar('nome', nome);
+      await digitar('preco', preco);
+    }
+
+    afterEach(() => TestBed.inject(OverlayContainer).ngOnDestroy());
+
+    it('abre com a categoria selecionada, disponível marcado e o foco no nome', async () => {
+      await abrirCarregado();
+      await clicar(categorias()[1]);
+      await clicar(botao('Novo produto'));
+
+      expect(formulario().querySelector('h2')!.textContent!.trim()).toBe('Novo produto');
+      expect(await categoriaEscolhida()).toBe('Bebidas');
+      expect(marcado().checked).toBe(true);
+      expect(document.activeElement).toBe(campo('nome'));
+      expect(texto()).toContain('Maior que zero.');
+      expect(texto()).toContain('0 / 500');
+      expect(campo('nome').maxLength).toBe(120);
+      expect(campo('descricao').maxLength).toBe(500);
+    });
+
+    it('cria com o preço brasileiro como número e sem descrição vazia', async () => {
+      await abrirNovo('  Canelone ', '44,00');
+      await digitar('descricao', '   ');
+      await salvarProduto();
+
+      const envio = envioDeCriacao();
+      expect(envio.request.body).toEqual({
+        nome: 'Canelone',
+        preco: 44,
+        categoriaCodigo: 'c1',
+        disponivel: true,
+      });
+      expect(envio.request.headers.get('Authorization')).toBe(`Bearer ${DONO}`);
+      envio.flush(resposta, { status: 201, statusText: 'Created' });
+      await estabilizar();
+      expect(formularios()).toBe(0);
+      await carregar(CATEGORIAS, [...PRODUTOS, { ...resposta }]);
+
+      expect(linhas().at(-1)!.slice(0, 2)).toEqual(['Canelone', 'R$ 44,00']);
+      expect(document.activeElement).toBe(botao('Novo produto'));
+    });
+
+    it('envia a descrição e o indisponível, e conta os caracteres', async () => {
+      await abrirNovo('Canelone', '1.234,56');
+      await digitar('descricao', 'Serve dois.');
+      await clicar(marcado());
+      expect(texto()).toContain('11 / 500');
+      await salvarProduto();
+
+      const envio = envioDeCriacao();
+      expect(envio.request.body).toEqual({
+        nome: 'Canelone',
+        descricao: 'Serve dois.',
+        preco: 1234.56,
+        categoriaCodigo: 'c1',
+        disponivel: false,
+      });
+      envio.flush(resposta);
+      await estabilizar();
+      await carregar();
+    });
+
+    it('não envia preço inválido ou fora dos limites', async () => {
+      await abrirNovo();
+      for (const invalido of ['0', '0,00', '1.000', 'abc', '-1', '100000000', '1,234']) {
+        await digitar('preco', invalido);
+        await salvarProduto();
+        expect(errosDoFormulario(), invalido).toEqual([
+          'Informe um valor maior que zero, como 44,00.',
+        ]);
+      }
+      expect(document.activeElement).toBe(campo('preco'));
+      http.expectNone({ method: 'POST' });
+    });
+
+    for (const [digitado, enviado] of [
+      ['0,01', 0.01],
+      ['99999999,99', 99999999.99],
+    ] as const) {
+      it(`aceita o preço no limite ${digitado}`, async () => {
+        await abrirNovo('Canelone', digitado);
+        await salvarProduto();
+
+        const envio = envioDeCriacao();
+        expect(envio.request.body.preco).toBe(enviado);
+        envio.flush(resposta);
+        await estabilizar();
+        await carregar();
+      });
+    }
+
+    it('editar só o preço de um indisponível o mantém indisponível', async () => {
+      await abrirCarregado();
+      await clicar(icone('Editar Nhoque'));
+
+      expect(formulario().querySelector('h2')!.textContent!.trim()).toBe('Editar produto');
+      expect(campo('nome').value).toBe('Nhoque');
+      expect(campo('preco').value).toBe('42,00');
+      expect(marcado().checked).toBe(false);
+
+      await digitar('preco', '45');
+      await salvarProduto();
+
+      const envio = envioDeAlteracao('p2');
+      expect(envio.request.body).toEqual({
+        nome: 'Nhoque',
+        preco: 45,
+        categoriaCodigo: 'c1',
+        disponivel: false,
+      });
+      envio.flush({ ...PRODUTOS[1], preco: 45 });
+      await estabilizar();
+      await carregar();
+    });
+
+    it('mover de categoria atualiza as contagens e mostra a de destino', async () => {
+      await abrirCarregado();
+      await clicar(icone('Editar Lasanha'));
+      await escolherCategoria('Sobremesas');
+      await salvarProduto();
+
+      const movido = { ...PRODUTOS[0], categoriaCodigo: 'c3' };
+      envioDeAlteracao('p1').flush(movido);
+      await estabilizar();
+      expect(categorias().map(limpo)).toEqual([
+        '0 Massas (2)',
+        '1 Bebidas (1)',
+        '— Sobremesas (1)',
+      ]);
+      expect(tela().querySelector('.produtos h2')!.textContent!.trim()).toBe('Sobremesas');
+      expect(document.activeElement).toBe(icone('Editar Lasanha'));
+      await carregar(CATEGORIAS, [movido, ...PRODUTOS.slice(1)]);
+    });
+
+    it('mostra o 409 no nome, com a categoria escolhida', async () => {
+      await abrirNovo('Suco');
+      await escolherCategoria('Bebidas');
+      await salvarProduto();
+      envioDeCriacao().flush({ detail: PRODUTO_REPETIDO }, { status: 409, statusText: 'x' });
+      await estabilizar();
+
+      expect(errosDoFormulario()).toEqual(['Já existe um produto com esse nome em Bebidas.']);
+      expect(document.activeElement).toBe(campo('nome'));
+    });
+
+    it('depois do 409, trocar de categoria libera o mesmo nome', async () => {
+      await abrirNovo('Suco');
+      await escolherCategoria('Bebidas');
+      await salvarProduto();
+      envioDeCriacao().flush({ detail: PRODUTO_REPETIDO }, { status: 409, statusText: 'x' });
+      await estabilizar();
+
+      await escolherCategoria('Sobremesas');
+      expect(errosDoFormulario()).toEqual([]);
+      await salvarProduto();
+
+      const envio = envioDeCriacao();
+      expect(envio.request.body.categoriaCodigo).toBe('c3');
+      envio.flush({ ...resposta, categoriaCodigo: 'c3' });
+      await estabilizar();
+      await carregar();
+    });
+
+    it('põe os erros do 400 nos campos', async () => {
+      await abrirNovo();
+      await salvarProduto();
+      envioDeCriacao().flush(
+        { errors: [{ campo: 'preco', mensagem: 'muito alto' }] },
+        { status: 400, statusText: 'x' },
+      );
+      await estabilizar();
+
+      expect(errosDoFormulario()).toEqual(['muito alto']);
+    });
+
+    it('não envia duas vezes, e em outra falha preserva o digitado', async () => {
+      await abrirNovo();
+      await salvarProduto();
+      await salvarProduto();
+      await clicar(botao('Nova categoria'));
+      envioDeCriacao().flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(formulario().querySelector('[role=alert]')!.textContent).toContain(
+        'Não foi possível salvar. Tente novamente.',
+      );
+      expect(campo('preco').value).toBe('44,00');
+    });
+
+    it('com 404 ao editar avisa, fecha o formulário e busca de novo', async () => {
+      await abrirCarregado();
+      await clicar(icone('Editar Lasanha'));
+      await salvarProduto();
+      envioDeAlteracao('p1').flush({}, { status: 404, statusText: 'x' });
+      await estabilizar();
+      await carregar(CATEGORIAS, PRODUTOS.slice(1));
+
+      expect(noDocumento()).toContain('Esse item não existe mais.');
+      expect(formularios()).toBe(0);
+    });
+
+    it('com 404 ao criar avisa, preserva o digitado e pede outra categoria', async () => {
+      await abrirNovo();
+      await escolherCategoria('Sobremesas');
+      await salvarProduto();
+      envioDeCriacao().flush({}, { status: 404, statusText: 'x' });
+      await estabilizar();
+      await carregar(CATEGORIAS.slice(0, 2));
+
+      expect(noDocumento()).toContain('Esse item não existe mais.');
+      expect(campo('nome').value).toBe('Canelone');
+      await salvarProduto();
+      expect(errosDoFormulario()).toEqual(['Campo obrigatório.']);
+    });
+
+    it('mover para uma categoria já apagada mantém a edição e pede outra', async () => {
+      await abrirCarregado();
+      await clicar(icone('Editar Lasanha'));
+      await escolherCategoria('Sobremesas');
+      await digitar('descricao', 'Nova descrição');
+      await salvarProduto();
+      envioDeAlteracao('p1').flush({}, { status: 404, statusText: 'x' });
+      await estabilizar();
+      expect(linhas().length).toBe(3);
+      await carregar(CATEGORIAS.slice(0, 2));
+
+      expect(noDocumento()).toContain('Esse item não existe mais.');
+      expect(campo('descricao').value).toBe('Nova descrição');
+      await salvarProduto();
+      expect(errosDoFormulario()).toEqual(['Campo obrigatório.']);
+    });
+
+    it('409 que chega depois de trocar a categoria não trava o novo envio', async () => {
+      await abrirNovo('Suco');
+      await escolherCategoria('Bebidas');
+      await salvarProduto();
+      await escolherCategoria('Sobremesas');
+      envioDeCriacao().flush({ detail: PRODUTO_REPETIDO }, { status: 409, statusText: 'x' });
+      await estabilizar();
+
+      expect(errosDoFormulario()).toEqual([]);
+      await salvarProduto();
+      envioDeCriacao().flush(resposta);
+      await estabilizar();
+      await carregar();
+    });
+
+    it('se a nova busca falhar, o formulário continua mostrando as categorias', async () => {
+      await abrirCarregado();
+      await clicar(icone('Apagar Nhoque'));
+      await clicar(doDialogo('Apagar'));
+      http.expectOne({ method: 'DELETE', url: `${PRODUTOS_URL}/p2` }).flush(null);
+      await estabilizar();
+      await clicar(botao('Novo produto'));
+      pedidoDeProdutos();
+      pedidoDeCategorias().flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(await categoriaEscolhida()).toBe('Massas');
+      await digitar('nome', 'Lasanha');
+      await digitar('preco', '10');
+      await salvarProduto();
+      envioDeCriacao().flush({ detail: PRODUTO_REPETIDO }, { status: 409, statusText: 'x' });
+      await estabilizar();
+      expect(errosDoFormulario()).toEqual(['Já existe um produto com esse nome em Massas.']);
+    });
+
+    it('um formulário por vez, entre produto e categoria', async () => {
+      await abrirCarregado();
+      await clicar(botao('Novo produto'));
+      await clicar(icone('Editar categoria Massas'));
+      expect(formularios()).toBe(1);
+      expect(formulario().querySelector('h2')!.textContent!.trim()).toBe('Editar categoria');
+
+      await clicar(icone('Editar Lasanha'));
+      expect(formularios()).toBe(1);
+      await digitar('nome', 'Rascunho');
+      await clicar(icone('Editar Lasanha'));
+      expect(campo('nome').value).toBe('Rascunho');
+      await clicar(icone('Editar Talharim'));
+      expect(campo('nome').value).toBe('Talharim');
+
+      await clicar(botao('Cancelar'));
+      expect(document.activeElement).toBe(icone('Editar Talharim'));
+    });
+
+    it('pede confirmação, e cancelar não envia DELETE', async () => {
+      await abrirCarregado();
+      await clicar(icone('Apagar Nhoque'));
+      expect(limpo(dialogo()!.querySelector('h2')!)).toBe('Apagar “Nhoque”?');
+
+      await clicar(doDialogo('Cancelar'));
+      http.expectNone({ method: 'DELETE' });
+    });
+
+    for (const status of [204, 404]) {
+      it(`apaga o produto e fecha o formulário dele (${status})`, async () => {
+        await abrirCarregado();
+        await clicar(icone('Editar Nhoque'));
+        await clicar(icone('Apagar Nhoque'));
+        await clicar(doDialogo('Apagar'));
+        const envio = http.expectOne({ method: 'DELETE', url: `${PRODUTOS_URL}/p2` });
+        if (status === 204) envio.flush(null, { status, statusText: 'No Content' });
+        else envio.flush({}, { status, statusText: 'x' });
+        await estabilizar();
+
+        expect(linhas().length).toBe(2);
+        expect(formularios()).toBe(0);
+        await carregar(CATEGORIAS, [PRODUTOS[0], ...PRODUTOS.slice(2)]);
+        expect(noDocumento().includes('Esse item não existe mais.')).toBe(status === 404);
+      });
+    }
+
+    it('sem categorias, "Novo produto" fica desativado e diz por quê', async () => {
+      await abrir();
+      await carregar([], []);
+      const novoProduto = botao('Novo produto');
+
+      expect(novoProduto.getAttribute('aria-disabled')).toBe('true');
+      const motivo = document.getElementById(novoProduto.getAttribute('aria-describedby')!)!;
+      expect(limpo(motivo)).toBe('Crie uma categoria antes de cadastrar produtos.');
+      await clicar(novoProduto);
+      expect(formularios()).toBe(0);
     });
   });
 });
