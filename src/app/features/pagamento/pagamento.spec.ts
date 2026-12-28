@@ -1269,6 +1269,37 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
       );
     });
 
+    it('com o resultado por conferir, voltar mantém o outro endereço para o reenvio', async () => {
+      const lista = () => http.expectOne((r) => r.method === 'GET' && r.url === '/api/v1/pedidos');
+      await abrir();
+      await preencher();
+      await confirmar();
+      const [primeiro] = posts();
+      primeiro.error(new ProgressEvent('error'));
+      await estabilizar();
+      lista().error(new ProgressEvent('error'));
+      await estabilizar();
+
+      await ir('/restaurantes/r1');
+      nome();
+      await consultar();
+      await ir('/pagamento');
+      nome();
+      await consultar();
+      expect(campo('logradouro')).not.toBeNull();
+
+      await clicar('Conferir de novo');
+      lista().flush({ content: [], page: 0, size: 20, totalElements: 0 });
+      await estabilizar();
+      tela().querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+      await estabilizar();
+      await confirmar();
+
+      expect(posts()[0].request.body.enderecoEntrega).toEqual(
+        primeiro.request.body.enderecoEntrega,
+      );
+    });
+
     it('preenchido e abandonado, o outro endereço não vai no pedido', async () => {
       await abrir();
       await preencher();

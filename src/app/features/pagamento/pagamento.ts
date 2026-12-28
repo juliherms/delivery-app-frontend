@@ -229,7 +229,8 @@ export class Pagamento {
     });
 
     // Sem isto, um reenvio depois de voltar iria para o endereço do cadastro.
-    const entrega = this.envio.enderecoEmCurso;
+    const codigo = this.sacola.atual()?.restaurante.codigo;
+    const entrega = codigo && this.envio.enderecoPendente(codigo);
     if (entrega) this.form.patchValue({ destino: 'OUTRO', ...entrega });
 
     if (this.topo.perfil() === 'Cliente') this.carregarEndereco();
