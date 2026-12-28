@@ -24,6 +24,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { AuthApi } from '../../core/api/auth-api';
+import { abrirDestino } from '../../core/auth/destino';
 import { Sessao } from '../../core/auth/sessao';
 import { mensagemDeErro } from '../../shared/cadastro/formulario';
 import { Mascara } from '../../shared/mascara';
@@ -144,7 +145,7 @@ export class EtapaCodigo implements OnInit {
 
   private abrirInicio(): void {
     this.iniciarPedido();
-    this.router.navigate(['/inicio']).catch(() => this.falhar(FALHA));
+    abrirDestino(this.router).catch(() => this.falhar(FALHA));
   }
 
   private iniciarPedido(): void {

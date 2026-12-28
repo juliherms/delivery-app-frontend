@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { TokenResponse } from '../api/auth.models';
 import { Sacola } from '../sacola/sacola';
+import { esquecerDestino } from './destino';
 import { Usuario, lerToken } from './token';
 
 const CHAVE = 'fominha.sessao';
@@ -57,6 +58,7 @@ export class Sessao {
   encerrar(): void {
     this.apagarToken();
     this.sacola.esvaziar();
+    esquecerDestino();
   }
 
   /** A sessão que acabou sozinha mantém a sacola. */

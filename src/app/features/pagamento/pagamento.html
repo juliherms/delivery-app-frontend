@@ -1,0 +1,63 @@
+<header appTopo [perfil]="topo.perfil()" [nome]="topo.nome()" (sair)="sair()"></header>
+
+<main>
+  <h1 tabindex="-1">Pagamento</h1>
+
+  @if (topo.perfil() === 'Entregador') {
+    <p>Para pedir, entre com uma conta de cliente.</p>
+    <button mat-stroked-button type="button" (click)="sair()">Sair</button>
+  } @else {
+    @if (retirados().length) {
+      <div class="aviso" role="status">
+        @for (nome of retirados(); track $index) {
+          <p>{{ nome }} não está mais disponível e saiu da sacola.</p>
+        }
+      </div>
+    }
+
+    @if (descartada()) {
+      <p>A sacola que era deste restaurante foi descartada.</p>
+      <a routerLink="/">Ver restaurantes</a>
+    } @else if (falhou()) {
+      <p role="alert">Não foi possível carregar o cardápio.</p>
+      <button mat-stroked-button type="button" (click)="tentarNovamente()">Tentar novamente</button>
+    } @else if (!resumo()) {
+      <p>Sua sacola está vazia.</p>
+      <a routerLink="/">Ver restaurantes</a>
+    } @else if (aberto() === null) {
+      <p>Carregando…</p>
+    } @else {
+      @if (resumo(); as r) {
+        @if (!aberto()) {
+          <p class="aviso">O restaurante está fechado agora. Não é possível pedir.</p>
+        }
+        <section>
+          <h2>{{ r.restaurante.nome }}</h2>
+          <ul>
+            @for (i of r.itens; track i.codigo) {
+              <li>
+                <div class="linha">
+                  <span>{{ i.quantidade }}× {{ i.nome }}</span>
+                  <span>{{ i.valor }}</span>
+                </div>
+                @if (i.observacao) {
+                  <p class="apoio">Observação: {{ i.observacao }}</p>
+                }
+              </li>
+            }
+          </ul>
+          <dl>
+            <dt>Subtotal</dt>
+            <dd>{{ r.subtotal }}</dd>
+            <dt>Taxa de entrega</dt>
+            <dd>{{ r.taxa }}</dd>
+            <dt class="total">Total</dt>
+            <dd class="total">{{ r.total }}</dd>
+          </dl>
+        </section>
+        <p>O pagamento ainda não está disponível.</p>
+        <a [routerLink]="['/restaurantes', r.restaurante.codigo]">← Voltar ao cardápio</a>
+      }
+    }
+  }
+</main>

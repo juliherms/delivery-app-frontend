@@ -3,6 +3,7 @@ import {
   cadaUmNaSuaArea,
   comSessao,
   paginaPublica,
+  paraPagar,
   semSessao,
   soPerfil,
 } from './core/auth/guardas';
@@ -30,6 +31,12 @@ export const routes: Routes = [
     canActivate: [paginaPublica],
     loadComponent: () =>
       import('./features/cardapio-publico/cardapio-publico').then((m) => m.CardapioPublicoTela),
+  },
+  {
+    path: 'pagamento',
+    title: 'Pagamento',
+    canActivate: [paraPagar],
+    loadComponent: () => import('./features/pagamento/pagamento').then((m) => m.Pagamento),
   },
   {
     path: 'entregadores/cadastro',
