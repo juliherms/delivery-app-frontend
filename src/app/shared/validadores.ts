@@ -58,6 +58,14 @@ export const cnpj = validador(cnpjValido, 'CNPJ inválido.');
 export const cep = validador((texto) => /^\d{5}-?\d{3}$/.test(texto), 'CEP inválido.');
 export const taxa = validador((texto) => lerValor(texto) !== null, 'Informe um valor como 7,90.');
 
+/** Opcional; quando informada, um inteiro que a API aceite. */
+export const ordem: ValidatorFn = (controle: AbstractControl<string>) => {
+  const texto = controle.value.trim();
+  return !texto || (/^\d+$/.test(texto) && Number(texto) <= 2_147_483_647)
+    ? null
+    : { mensagem: 'Informe um número inteiro a partir de 0.' };
+};
+
 export const uf: ValidatorFn = (controle) =>
   controle.value ? null : { mensagem: 'Selecione a UF.' };
 

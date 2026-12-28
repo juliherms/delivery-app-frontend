@@ -1,7 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, expand, reduce } from 'rxjs';
-import { Categoria, PaginaProdutos, Produto } from './cardapio.models';
+import { Categoria, CategoriaRequest, PaginaProdutos, Produto } from './cardapio.models';
+
+const CATEGORIAS = '/api/v1/restaurantes/me/categorias';
 
 /** O maior tamanho de página que a API aceita. */
 const POR_PAGINA = 100;
@@ -11,7 +13,19 @@ export class CardapioApi {
   private readonly http = inject(HttpClient);
 
   categorias(): Observable<Categoria[]> {
-    return this.http.get<Categoria[]>('/api/v1/restaurantes/me/categorias');
+    return this.http.get<Categoria[]>(CATEGORIAS);
+  }
+
+  criarCategoria(dados: CategoriaRequest): Observable<Categoria> {
+    return this.http.post<Categoria>(CATEGORIAS, dados);
+  }
+
+  alterarCategoria(codigo: string, dados: CategoriaRequest): Observable<Categoria> {
+    return this.http.put<Categoria>(`${CATEGORIAS}/${codigo}`, dados);
+  }
+
+  apagarCategoria(codigo: string): Observable<void> {
+    return this.http.delete<void>(`${CATEGORIAS}/${codigo}`);
   }
 
   /** Todos os produtos, página por página: só emite quando a última chega. */

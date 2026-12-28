@@ -4,6 +4,12 @@ export interface Categoria {
   ordemExibicao: number | null;
 }
 
+/** Sem `ordemExibicao`, a API deixa (ou passa a deixar) a categoria sem ordem. */
+export interface CategoriaRequest {
+  nome: string;
+  ordemExibicao?: number;
+}
+
 export interface Produto {
   codigo: string;
   categoriaCodigo: string;

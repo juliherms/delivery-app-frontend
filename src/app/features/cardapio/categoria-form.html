@@ -1,0 +1,49 @@
+<form aria-labelledby="titulo-formulario" [formGroup]="form" (ngSubmit)="salvar()">
+  <div class="titulo">
+    <h2 id="titulo-formulario">{{ categoria() ? 'Editar categoria' : 'Nova categoria' }}</h2>
+    <button
+      type="button"
+      class="icone"
+      aria-label="Fechar"
+      [attr.aria-disabled]="salvando()"
+      (click)="fechar()"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="campos">
+    <mat-form-field appearance="outline">
+      <mat-label>Nome</mat-label>
+      <input matInput formControlName="nome" required maxlength="100" autocomplete="off" />
+      <mat-error>{{ erro('nome') }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="ordem">
+      <mat-label>Ordem de exibição</mat-label>
+      <input matInput formControlName="ordem" inputmode="numeric" autocomplete="off" />
+      <mat-hint>Opcional.</mat-hint>
+      <mat-error>{{ erro('ordem') }}</mat-error>
+    </mat-form-field>
+  </div>
+
+  @if (aviso(); as texto) {
+    <p class="erro-geral" role="alert">{{ texto }}</p>
+  }
+
+  <div class="acoes">
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="salvando()"
+      disabledInteractive
+      (click)="fechar()"
+    >
+      Cancelar
+    </button>
+    <button mat-flat-button type="submit" [disabled]="salvando()" disabledInteractive>
+      Salvar categoria
+    </button>
+  </div>
+</form>

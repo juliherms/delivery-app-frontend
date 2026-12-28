@@ -1,3 +1,14 @@
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+
+  h1 {
+    margin-right: auto;
+  }
+}
+
 .colunas {
   display: flex;
   flex-wrap: wrap;
@@ -23,6 +34,17 @@
     list-style: none;
   }
 
+  li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 8px;
+  }
+
+  .selecionada {
+    background: #fbe9e3;
+  }
+
   .vazio {
     padding: 4px 20px 12px;
   }
@@ -30,11 +52,12 @@
 
 .escolher {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 4px;
-  width: 100%;
+  min-width: 0;
   min-height: 48px;
-  padding: 4px 8px 4px 20px;
+  padding: 4px 0 4px 20px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -45,7 +68,6 @@
   cursor: pointer;
 
   &[aria-current] {
-    background: #fbe9e3;
     font-weight: 500;
   }
 

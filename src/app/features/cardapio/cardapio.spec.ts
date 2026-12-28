@@ -1,6 +1,8 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
@@ -43,7 +45,13 @@ describe('Cardápio', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideApi(), provideHttpClientTesting()],
+      providers: [
+        provideRouter(routes),
+        provideApi(),
+        provideHttpClientTesting(),
+        // Sem animação, o diálogo termina de fechar sem esperar o navegador.
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create();
@@ -252,5 +260,428 @@ describe('Cardápio', () => {
     http.expectNone((r) => r.url === PRODUTOS_URL);
     // Os pedidos da tela do cliente não interessam aqui.
     http.match(() => true);
+  });
+
+  describe('categorias', () => {
+    const CONFLITO = 'Já existe uma categoria com esse nome.';
+
+    async function abrirCarregado() {
+      await abrir();
+      await carregar();
+    }
+    // O diálogo e o aviso nascem fora da tela.
+    const noDocumento = () => document.body.textContent!.replace(/\s+/g, ' ');
+    const dialogo = () => document.querySelector<HTMLElement>('mat-dialog-container');
+    const doDialogo = (nome: string) =>
+      [...dialogo()!.querySelectorAll('button')].find((b) => limpo(b) === nome)!;
+    const icone = (rotulo: string) =>
+      tela().querySelector<HTMLButtonElement>(`button[aria-label="${rotulo}"]`)!;
+    const formulario = () => tela().querySelector<HTMLFormElement>('form')!;
+    const formularios = () => tela().querySelectorAll('form').length;
+    const campo = (nome: string) =>
+      formulario().querySelector<HTMLInputElement>(`[formcontrolname=${nome}]`)!;
+    const errosDoFormulario = () => [...formulario().querySelectorAll('mat-error')].map(limpo);
+
+    async function clicar(elemento: HTMLElement) {
+      elemento.click();
+      await estabilizar();
+    }
+    async function digitar(nome: string, valor: string) {
+      campo(nome).value = valor;
+      campo(nome).dispatchEvent(new Event('input'));
+      await estabilizar();
+    }
+    const salvar = () => clicar(botao('Salvar categoria'));
+
+    afterEach(() => TestBed.inject(OverlayContainer).ngOnDestroy());
+
+    it('"Nova categoria" abre o formulário com o foco no nome', async () => {
+      await abrirCarregado();
+      await clicar(botao('Nova categoria'));
+
+      expect(formulario().querySelector('h2')!.textContent!.trim()).toBe('Nova categoria');
+      expect(campo('nome').value).toBe('');
+      expect(campo('ordem').value).toBe('');
+      expect(document.activeElement).toBe(campo('nome'));
+    });
+
+    it('cria sem ordem, busca de novo e seleciona a categoria criada', async () => {
+      await abrirCarregado();
+      await clicar(botao('Nova categoria'));
+      await digitar('nome', '  Vinhos ');
+      await salvar();
+
+      const envio = http.expectOne({ method: 'POST', url: CATEGORIAS_URL });
+      expect(envio.request.body).toEqual({ nome: 'Vinhos' });
+      expect(envio.request.headers.get('Authorization')).toBe(`Bearer ${DONO}`);
+      const nova = { codigo: 'c4', nome: 'Vinhos', ordemExibicao: null };
+      envio.flush(nova, { status: 201, statusText: 'Created' });
+      await estabilizar();
+      expect(formularios()).toBe(0);
+      await carregar([...CATEGORIAS, nova]);
+
+      expect(categorias()[3].getAttribute('aria-current')).toBe('true');
+      expect(tela().querySelector('.produtos h2')!.textContent!.trim()).toBe('Vinhos');
+    });
+
+    it('edita com os dados atuais, e ordem apagada não é enviada', async () => {
+      await abrirCarregado();
+      await clicar(icone('Editar categoria Bebidas'));
+
+      expect(formulario().querySelector('h2')!.textContent!.trim()).toBe('Editar categoria');
+      expect(campo('nome').value).toBe('Bebidas');
+      expect(campo('ordem').value).toBe('1');
+
+      await digitar('ordem', '');
+      await salvar();
+
+      const envio = http.expectOne({ method: 'PUT', url: `${CATEGORIAS_URL}/c2` });
+      expect(envio.request.body).toEqual({ nome: 'Bebidas' });
+      envio.flush({ codigo: 'c2', nome: 'Bebidas', ordemExibicao: null });
+      await estabilizar();
+      await carregar();
+    });
+
+    it('envia a ordem como número, inclusive zero', async () => {
+      await abrirCarregado();
+      await clicar(icone('Editar categoria Massas'));
+      await salvar();
+
+      const envio = http.expectOne({ method: 'PUT', url: `${CATEGORIAS_URL}/c1` });
+      expect(envio.request.body).toEqual({ nome: 'Massas', ordemExibicao: 0 });
+      envio.flush(CATEGORIAS[0]);
+      await estabilizar();
+      await carregar();
+    });
+
+    it('não envia sem nome ou com ordem que não é inteiro a partir de 0', async () => {
+      await abrirCarregado();
+      await clicar(botao('Nova categoria'));
+
+      await digitar('nome', '   ');
+      await digitar('ordem', '-1');
+      await salvar();
+      expect(errosDoFormulario()).toEqual([
+        'Campo obrigatório.',
+        'Informe um número inteiro a partir de 0.',
+      ]);
+      expect(document.activeElement).toBe(campo('nome'));
+
+      for (const invalida of ['1,5', 'abc', '2147483648']) {
+        await digitar('ordem', invalida);
+        expect(errosDoFormulario()).toContain('Informe um número inteiro a partir de 0.');
+      }
+      expect(campo('nome').maxLength).toBe(100);
+    });
+
+    it('não envia duas vezes, e não troca de formulário durante o envio', async () => {
+      await abrirCarregado();
+      await clicar(botao('Nova categoria'));
+      await digitar('nome', 'Vinhos');
+      await salvar();
+      await salvar();
+      await clicar(icone('Editar categoria Massas'));
+      await clicar(botao('Cancelar'));
+
+      expect(campo('nome').value).toBe('Vinhos');
+      const envio = http.expectOne({ method: 'POST', url: CATEGORIAS_URL });
+      envio.flush({ codigo: 'c4', nome: 'Vinhos', ordemExibicao: null });
+      await estabilizar();
+      await carregar();
+    });
+
+    it('mostra o 409 no nome e mantém o formulário', async () => {
+      await abrirCarregado();
+      await clicar(botao('Nova categoria'));
+      await digitar('nome', 'bebidas');
+      await salvar();
+      http
+        .expectOne({ method: 'POST', url: CATEGORIAS_URL })
+        .flush({ detail: CONFLITO }, { status: 409, statusText: 'x' });
+      await estabilizar();
+
+      expect(errosDoFormulario()).toEqual([CONFLITO]);
+      expect(campo('nome').value).toBe('bebidas');
+      expect(document.activeElement).toBe(campo('nome'));
+    });
+
+    it('põe os erros do 400 nos campos', async () => {
+      await abrirCarregado();
+      await clicar(botao('Nova categoria'));
+      await digitar('nome', 'Vinhos');
+      await salvar();
+      http
+        .expectOne({ method: 'POST', url: CATEGORIAS_URL })
+        .flush(
+          { errors: [{ campo: 'ordemExibicao', mensagem: 'deve ser positivo' }] },
+          { status: 400, statusText: 'x' },
+        );
+      await estabilizar();
+
+      expect(errosDoFormulario()).toEqual(['deve ser positivo']);
+    });
+
+    it('em outra falha avisa e preserva o que foi digitado', async () => {
+      await abrirCarregado();
+      await clicar(botao('Nova categoria'));
+      await digitar('nome', 'Vinhos');
+      await salvar();
+      http
+        .expectOne({ method: 'POST', url: CATEGORIAS_URL })
+        .flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(formulario().querySelector('[role=alert]')!.textContent).toContain(
+        'Não foi possível salvar. Tente novamente.',
+      );
+      expect(campo('nome').value).toBe('Vinhos');
+    });
+
+    it('com 404 ao salvar avisa, fecha o formulário e busca de novo', async () => {
+      await abrirCarregado();
+      await clicar(icone('Editar categoria Bebidas'));
+      await salvar();
+      http
+        .expectOne({ method: 'PUT', url: `${CATEGORIAS_URL}/c2` })
+        .flush({}, { status: 404, statusText: 'x' });
+      await estabilizar();
+      await carregar([CATEGORIAS[0]]);
+
+      expect(noDocumento()).toContain('Esse item não existe mais.');
+      expect(formularios()).toBe(0);
+      expect(categorias().length).toBe(1);
+    });
+
+    it('cancelar e fechar descartam o formulário e devolvem o foco a quem abriu', async () => {
+      await abrirCarregado();
+      for (const fechar of [() => botao('Cancelar'), () => icone('Fechar')]) {
+        await clicar(icone('Editar categoria Bebidas'));
+        await clicar(fechar());
+
+        expect(formularios()).toBe(0);
+        expect(document.activeElement).toBe(icone('Editar categoria Bebidas'));
+      }
+    });
+
+    it('abrir um formulário com outro aberto deixa só o novo', async () => {
+      await abrirCarregado();
+      await clicar(botao('Nova categoria'));
+      await digitar('nome', 'Rascunho');
+      await clicar(icone('Editar categoria Massas'));
+
+      expect(formularios()).toBe(1);
+      expect(campo('nome').value).toBe('Massas');
+      expect(document.activeElement).toBe(campo('nome'));
+    });
+
+    it('reabrir o mesmo formulário preserva o que foi digitado', async () => {
+      await abrirCarregado();
+      await clicar(icone('Editar categoria Massas'));
+      await digitar('nome', 'Massas frescas');
+      await clicar(icone('Editar categoria Massas'));
+
+      expect(campo('nome').value).toBe('Massas frescas');
+      expect(document.activeElement).toBe(campo('nome'));
+    });
+
+    it('pede confirmação antes de apagar, e cancelar não envia nada', async () => {
+      await abrirCarregado();
+      await clicar(icone('Apagar categoria Sobremesas'));
+
+      expect(limpo(dialogo()!.querySelector('h2')!)).toBe('Apagar “Sobremesas”?');
+      expect(dialogo()!.textContent).toContain('Essa ação não pode ser desfeita.');
+
+      await clicar(doDialogo('Cancelar'));
+      http.expectNone({ method: 'DELETE' });
+    });
+
+    it('apaga a categoria selecionada e seleciona a primeira', async () => {
+      await abrirCarregado();
+      await clicar(categorias()[2]);
+      await clicar(icone('Apagar categoria Sobremesas'));
+      await clicar(doDialogo('Apagar'));
+
+      http.expectOne({ method: 'DELETE', url: `${CATEGORIAS_URL}/c3` }).flush(null);
+      await estabilizar();
+      await carregar(CATEGORIAS.slice(0, 2));
+
+      expect(categorias().length).toBe(2);
+      expect(categorias()[0].getAttribute('aria-current')).toBe('true');
+    });
+
+    it('apagar a categoria em edição fecha o formulário', async () => {
+      await abrirCarregado();
+      await clicar(icone('Editar categoria Sobremesas'));
+      await clicar(icone('Apagar categoria Sobremesas'));
+      await clicar(doDialogo('Apagar'));
+      http.expectOne({ method: 'DELETE', url: `${CATEGORIAS_URL}/c3` }).flush(null);
+      await estabilizar();
+      await carregar(CATEGORIAS.slice(0, 2));
+
+      expect(formularios()).toBe(0);
+    });
+
+    for (const [status, mensagem] of [
+      [422, 'Não dá para apagar “Massas”: a categoria ainda tem produtos.'],
+      [404, 'Esse item não existe mais.'],
+    ] as const) {
+      it(`com ${status} ao apagar avisa e busca de novo`, async () => {
+        await abrirCarregado();
+        await clicar(icone('Apagar categoria Massas'));
+        await clicar(doDialogo('Apagar'));
+        http
+          .expectOne({ method: 'DELETE', url: `${CATEGORIAS_URL}/c1` })
+          .flush({}, { status, statusText: 'x' });
+        await estabilizar();
+        await carregar();
+
+        expect(noDocumento()).toContain(mensagem);
+        expect(categorias().length).toBe(3);
+      });
+    }
+
+    it('em outra falha ao apagar avisa sem buscar de novo', async () => {
+      await abrirCarregado();
+      await clicar(icone('Apagar categoria Massas'));
+      await clicar(doDialogo('Apagar'));
+      http
+        .expectOne({ method: 'DELETE', url: `${CATEGORIAS_URL}/c1` })
+        .flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(noDocumento()).toContain('Não foi possível apagar. Tente novamente.');
+    });
+
+    it('se a nova busca falhar, não deixa a tela desatualizada', async () => {
+      await abrirCarregado();
+      await clicar(botao('Nova categoria'));
+      await digitar('nome', 'Vinhos');
+      await salvar();
+      http
+        .expectOne({ method: 'POST', url: CATEGORIAS_URL })
+        .flush({ codigo: 'c4', nome: 'Vinhos', ordemExibicao: null });
+      await estabilizar();
+      const produtos = pedidoDeProdutos();
+      pedidoDeCategorias().flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(produtos.cancelled).toBe(true);
+      expect(texto()).toContain('Não foi possível carregar seu cardápio.');
+      expect(categorias()).toEqual([]);
+      expect(document.activeElement).toBe(tela().querySelector('h1'));
+    });
+
+    async function salvarEdicao(codigo: string, resposta: object) {
+      await salvar();
+      http.expectOne({ method: 'PUT', url: `${CATEGORIAS_URL}/${codigo}` }).flush(resposta);
+      await estabilizar();
+    }
+
+    it('reabrir antes da nova busca já traz o que foi salvo', async () => {
+      await abrirCarregado();
+      await clicar(icone('Editar categoria Bebidas'));
+      await digitar('ordem', '7');
+      await salvarEdicao('c2', { codigo: 'c2', nome: 'Bebidas', ordemExibicao: 7 });
+      await clicar(icone('Editar categoria Bebidas'));
+
+      expect(campo('ordem').value).toBe('7');
+      await carregar();
+    });
+
+    it('mantém o foco no lápis quando a nova busca reordena a lista', async () => {
+      await abrirCarregado();
+      await clicar(icone('Editar categoria Bebidas'));
+      await digitar('ordem', '0');
+      const bebidas = { codigo: 'c2', nome: 'Bebidas', ordemExibicao: 0 };
+      await salvarEdicao('c2', bebidas);
+      await carregar([bebidas, CATEGORIAS[0], CATEGORIAS[2]]);
+
+      expect(document.activeElement).toBe(icone('Editar categoria Bebidas'));
+    });
+
+    it('o fim de uma exclusão não tira o foco de quem está digitando', async () => {
+      await abrirCarregado();
+      await clicar(icone('Apagar categoria Sobremesas'));
+      await clicar(doDialogo('Apagar'));
+      await clicar(botao('Nova categoria'));
+      http.expectOne({ method: 'DELETE', url: `${CATEGORIAS_URL}/c3` }).flush(null);
+      await estabilizar();
+
+      // A categoria já saiu da lista, sem esperar a nova busca.
+      expect(categorias().length).toBe(2);
+      await carregar(CATEGORIAS.slice(0, 2));
+      expect(document.activeElement).toBe(campo('nome'));
+    });
+
+    it('a falha da nova busca não descarta um formulário aberto', async () => {
+      await abrirCarregado();
+      await clicar(icone('Apagar categoria Sobremesas'));
+      await clicar(doDialogo('Apagar'));
+      http.expectOne({ method: 'DELETE', url: `${CATEGORIAS_URL}/c3` }).flush(null);
+      await estabilizar();
+      await clicar(botao('Nova categoria'));
+      await digitar('nome', 'Vinhos');
+      await salvar();
+      pedidoDeProdutos();
+      pedidoDeCategorias().flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(campo('nome').value).toBe('Vinhos');
+      http
+        .expectOne({ method: 'POST', url: CATEGORIAS_URL })
+        .flush({ detail: CONFLITO }, { status: 409, statusText: 'x' });
+      await estabilizar();
+      expect(errosDoFormulario()).toEqual([CONFLITO]);
+    });
+
+    it('não envia um segundo DELETE enquanto o primeiro não responde', async () => {
+      await abrirCarregado();
+      await clicar(icone('Apagar categoria Massas'));
+      await clicar(doDialogo('Apagar'));
+      await clicar(icone('Apagar categoria Massas'));
+
+      expect(dialogo()).toBeNull();
+      http.expectOne({ method: 'DELETE', url: `${CATEGORIAS_URL}/c1` }).flush(null);
+      await estabilizar();
+      await carregar(CATEGORIAS.slice(1));
+    });
+
+    it('o aviso fica até o "OK", que devolve o foco à lixeira', async () => {
+      await abrirCarregado();
+      await clicar(icone('Apagar categoria Massas'));
+      await clicar(doDialogo('Apagar'));
+      http
+        .expectOne({ method: 'DELETE', url: `${CATEGORIAS_URL}/c1` })
+        .flush({}, { status: 422, statusText: 'x' });
+      await estabilizar();
+      await carregar();
+
+      const ok = [...document.querySelectorAll('button')].find((b) => limpo(b) === 'OK')!;
+      await clicar(ok);
+      expect(document.activeElement).toBe(icone('Apagar categoria Massas'));
+    });
+
+    it('com 401 ao salvar encerra a sessão', async () => {
+      await abrirCarregado();
+      await clicar(icone('Editar categoria Massas'));
+      await salvar();
+      http
+        .expectOne({ method: 'PUT', url: `${CATEGORIAS_URL}/c1` })
+        .flush({}, { status: 401, statusText: 'x' });
+      await estabilizar();
+
+      expect(url()).toBe('/entrar');
+    });
+
+    it('fecha a confirmação quando a sessão vence', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await abrirCarregado();
+      await clicar(icone('Apagar categoria Massas'));
+      await vi.advanceTimersByTimeAsync(3_601_000);
+      await estabilizar();
+
+      expect(url()).toBe('/entrar');
+      expect(dialogo()).toBeNull();
+    });
   });
 });

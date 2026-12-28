@@ -165,7 +165,7 @@ export class MinhaConta {
     this.cliente.set(cliente);
     this.salvando.set(false);
     this.confirmacao = this.snackBar.open('Dados atualizados.', 'OK', {
-      panelClass: 'aviso-salvo',
+      panelClass: 'aviso-escuro',
     });
     // O "OK" some junto com o aviso: sem isto o foco se perderia.
     this.confirmacao

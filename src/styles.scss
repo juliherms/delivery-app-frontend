@@ -75,8 +75,8 @@ a:hover {
   color: #53433f;
 }
 
-/* Aviso de salvamento, escuro como no mockup. Fica no estilo global porque nasce fora da tela. */
-.aviso-salvo {
+/* Aviso no rodapé, escuro como no mockup. Fica no estilo global porque nasce fora da tela. */
+.aviso-escuro {
   @include mat.snack-bar-overrides(
     (
       container-color: #362f2d,
