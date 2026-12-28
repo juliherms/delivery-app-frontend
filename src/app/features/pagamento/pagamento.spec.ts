@@ -231,6 +231,68 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
     http.expectNone((r) => r.url.includes('pedidos'));
   });
 
+  it('ao chegar pelo app, o foco vai para o título; na página recém-aberta, não', async () => {
+    semear();
+    logar('CLIENTE');
+    const titulo = () => tela().querySelector('h1');
+    await ir('/pagamento');
+    nome();
+    await consultar();
+    expect(document.activeElement).not.toBe(titulo());
+
+    await ir('/pedidos/ped-1');
+    nome();
+    http.expectOne('/api/v1/pedidos/ped-1').flush(PEDIDO);
+    await estabilizar();
+    expect(document.activeElement).toBe(titulo());
+
+    await ir('/pagamento');
+    nome();
+    await consultar();
+    expect(document.activeElement).toBe(titulo());
+  });
+
+  it('anuncia o envio, a conferência e o pedido não encontrado, e o foco volta ao título', async () => {
+    const anunciar = vi
+      .spyOn(TestBed.inject(LiveAnnouncer), 'announce')
+      .mockResolvedValue(undefined);
+    const lista = () => http.expectOne((r) => r.method === 'GET' && r.url === '/api/v1/pedidos');
+    semear();
+    logar('CLIENTE');
+    await ir('/pagamento');
+    nome();
+    http.expectOne(URL_CARDAPIO).flush({}, { status: 500, statusText: 'x' });
+    await estabilizar();
+    await clicar('Tentar novamente');
+    expect(document.activeElement).toBe(tela().querySelector('h1'));
+    await consultar();
+
+    tela().querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    await estabilizar();
+    tela().querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await estabilizar();
+    expect(anunciar).toHaveBeenLastCalledWith('Enviando o pedido…');
+    http.expectOne('/api/v1/pedidos').error(new ProgressEvent('error'));
+    await estabilizar();
+    lista().error(new ProgressEvent('error'));
+    await estabilizar();
+    await clicar('Conferir de novo');
+    expect(anunciar).toHaveBeenLastCalledWith('Conferindo se o pedido foi registrado…');
+    lista().error(new ProgressEvent('error'));
+    await estabilizar();
+
+    await ir('/pedidos/outro');
+    nome();
+    http.expectOne('/api/v1/pedidos/outro').flush({}, { status: 500, statusText: 'x' });
+    await estabilizar();
+    (document.activeElement as HTMLElement).blur();
+    await clicar('Tentar novamente');
+    expect(document.activeElement).toBe(tela().querySelector('h1'));
+    http.expectOne('/api/v1/pedidos/outro').flush({}, { status: 404, statusText: 'x' });
+    await estabilizar();
+    expect(anunciar).toHaveBeenLastCalledWith('Pedido não encontrado.');
+  });
+
   it('retira o que não está mais disponível e avisa do restaurante fechado', async () => {
     semear([item('p1', 'Lasanha'), item('fora', 'Nhoque')]);
     logar('CLIENTE');
