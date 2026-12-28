@@ -7,11 +7,11 @@
   </div>
 
   <form role="search" [formGroup]="form" (ngSubmit)="enviar()">
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
       <mat-label>Nome do restaurante</mat-label>
       <input matInput type="search" formControlName="nome" />
     </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
       <mat-label>Cidade</mat-label>
       <input matInput type="search" formControlName="cidade" />
     </mat-form-field>
@@ -39,10 +39,13 @@
         @if (!carregando()) {
           <p class="total">{{ total() }}</p>
         }
-        <ul>
+        <!-- Sem o papel explícito, o Safari deixa de anunciar uma lista sem marcadores. -->
+        <ul role="list">
           @for (r of lista; track r.codigo) {
             <li [class.fechado]="!r.aberto">
-              <span class="inicial" aria-hidden="true">{{ r.inicial }}</span>
+              <span class="inicial" aria-hidden="true" [attr.data-cor]="r.cor">{{
+                r.inicial
+              }}</span>
               <div>
                 <h2>{{ r.nome }}</h2>
                 <p>{{ r.local }}</p>
@@ -57,7 +60,7 @@
     }
 
     @if (rodape(); as r) {
-      <div class="rodape">
+      <nav class="rodape" aria-label="Paginação">
         <span
           >Itens por página: <strong>{{ porPagina }}</strong></span
         >
@@ -88,7 +91,7 @@
             </svg>
           </button>
         </span>
-      </div>
+      </nav>
     }
   }
 </main>

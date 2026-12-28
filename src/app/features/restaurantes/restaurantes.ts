@@ -1,4 +1,14 @@
-import { Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,6 +27,14 @@ import { Topo } from '../../shared/topo/topo';
 const POR_PAGINA = 20;
 /** Teto para um `pagina` absurdo no endereço não estourar o inteiro do backend. */
 const MAIOR_PAGINA = 1_000_000;
+
+/** As cores de fundo da inicial, no estilo por `data-cor`. */
+const CORES = 6;
+
+/** A mesma para o mesmo nome, em qualquer busca ou página. */
+function corDe(nome: string): number {
+  return [...nome].reduce((soma, letra) => soma + letra.codePointAt(0)!, 0) % CORES;
+}
 
 interface Busca {
   nome: string;
@@ -51,6 +69,8 @@ export class Restaurantes {
   private readonly api = inject(RestauranteApi);
   private readonly sessao = inject(Sessao);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly anunciador = inject(LiveAnnouncer);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
   private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -69,6 +89,8 @@ export class Restaurantes {
   private consulta?: Subscription;
   /** A próxima mudança de endereço é só de página. */
   private soPagina = false;
+  /** A próxima consulta só corrige a página: o carregamento já foi anunciado. */
+  private corrigindo = false;
   private consultaDoNome?: Subscription;
 
   protected readonly cartoes = computed(() =>
@@ -76,6 +98,7 @@ export class Restaurantes {
       codigo: r.codigo,
       nome: r.nome,
       inicial: r.nome.trim().charAt(0).toUpperCase(),
+      cor: corDe(r.nome),
       local: `${r.cidade}/${r.uf} · Entrega ${formatarReais(r.taxaEntrega)}`,
       aberto: r.aberto,
     })),
@@ -161,6 +184,8 @@ export class Restaurantes {
     this.consultaDoNome?.unsubscribe();
     this.sessao.encerrar();
     this.perfil.set(null);
+    // O botão (ou o menu) some com a sessão, levando o foco.
+    this.reporFoco({ mesmoForaDaTela: true });
   }
 
   /** O botão some ao ser acionado: sem levar o foco a outro lugar, ele se perderia. */
@@ -175,6 +200,8 @@ export class Restaurantes {
     this.carregando.set(true);
     // A resposta de uma busca anterior não pode substituir a da atual.
     this.consulta?.unsubscribe();
+    if (!this.corrigindo) this.anunciar('Carregando restaurantes…');
+    this.corrigindo = false;
     this.consulta = this.api
       .publicos(busca, busca.pagina - 1, POR_PAGINA)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -185,6 +212,7 @@ export class Restaurantes {
             // Quem já está indo para outra tela não pode ser trazido de volta.
             if (this.router.currentNavigation()) return;
             this.soPagina = true;
+            this.corrigindo = true;
             const ultima = Math.max(1, Math.ceil(pagina.totalElements / POR_PAGINA));
             void this.irPara(
               { ...busca, pagina: Math.min(ultima, busca.pagina - 1) },
@@ -192,15 +220,49 @@ export class Restaurantes {
             );
             return;
           }
+          this.reporFoco();
           this.mostrada.set(busca);
           this.pagina.set(pagina);
           this.carregando.set(false);
+          this.anunciar(this.resumo());
         },
         error: () => {
+          // A falha em si é dita pelo `role="alert"`. O texto vazio cancela um "Carregando"
+          // ainda na fila, que sairia depois dela.
+          this.anunciar('');
+          this.reporFoco();
           this.pagina.set(null);
           this.carregando.set(false);
           this.falhou.set(true);
         },
       });
+  }
+
+  private anunciar(texto: string): void {
+    void this.anunciador.announce(texto, 1000);
+  }
+
+  private resumo(): string {
+    const rodape = this.rodape();
+    if (!rodape) return this.vazio();
+    const { page, size, content, totalElements } = this.pagina()!;
+    const inicio = page * size + 1;
+    const trecho =
+      totalElements > size ? `, mostrando ${inicio} a ${inicio + content.length - 1}` : '';
+    return `${this.total()}${trecho}.`;
+  }
+
+  /**
+   * Chamar antes de redesenhar: se o elemento focado sumir, o foco vai para o título. Quem não
+   * estava em nada da tela não é puxado.
+   */
+  private reporFoco({ mesmoForaDaTela = false } = {}): void {
+    if (!mesmoForaDaTela && !this.tela.contains(document.activeElement)) return;
+    afterNextRender(
+      () => {
+        if (document.activeElement === document.body) this.tela.querySelector('h1')!.focus();
+      },
+      { injector: this.injector },
+    );
   }
 }

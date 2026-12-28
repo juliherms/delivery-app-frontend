@@ -1,3 +1,5 @@
+@use 'sass:list';
+
 :host {
   display: block;
 }
@@ -44,6 +46,11 @@ form {
   mat-form-field {
     flex: 1 1 240px;
     min-width: 0;
+  }
+
+  /* O Material deixa o campo transparente; no mockup ele é branco. */
+  ::ng-deep .mat-mdc-text-field-wrapper {
+    background: #fff;
   }
 }
 
@@ -155,10 +162,18 @@ li {
   width: 56px;
   height: 56px;
   border-radius: 12px;
-  background: #ffdbcf;
   color: #380d00;
   font-size: 22px;
   font-weight: 700;
+}
+
+/* As seis cores do mockup. */
+$cores: #ffdbcf, #ffe8b5, #d3f0d9, #dce6ff, #f2daf0, #e3e8d1;
+
+@for $i from 1 through 6 {
+  .inicial[data-cor='#{$i - 1}'] {
+    background: list.nth($cores, $i);
+  }
 }
 
 .situacao {
