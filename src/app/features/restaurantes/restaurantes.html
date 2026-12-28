@@ -1,0 +1,32 @@
+<header appTopo [perfil]="perfil()" [nome]="nome()" (sair)="sair()"></header>
+
+<main>
+  <h1 tabindex="-1">Onde vamos pedir hoje?</h1>
+
+  @if (falhou()) {
+    <div class="falha">
+      <p role="alert">Não foi possível carregar os restaurantes.</p>
+      <button mat-stroked-button type="button" (click)="tentarNovamente()">Tentar novamente</button>
+    </div>
+  } @else if (cartoes(); as lista) {
+    @if (lista.length) {
+      <p class="total">{{ total() }}</p>
+      <ul>
+        @for (r of lista; track r.codigo) {
+          <li [class.fechado]="!r.aberto">
+            <span class="inicial" aria-hidden="true">{{ r.inicial }}</span>
+            <div>
+              <h2>{{ r.nome }}</h2>
+              <p>{{ r.local }}</p>
+              <span class="situacao">{{ r.aberto ? 'Aberto' : 'Fechado agora' }}</span>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>Nenhum restaurante disponível no momento.</p>
+    }
+  } @else {
+    <p>Carregando restaurantes…</p>
+  }
+</main>

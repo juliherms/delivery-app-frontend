@@ -20,3 +20,12 @@ export interface RestauranteResponse {
   aberto: boolean;
   emailResponsavel: string;
 }
+
+export interface RestauranteResumo {
+  codigo: string;
+  nome: string;
+  cidade: string;
+  uf: string;
+  taxaEntrega: number;
+  aberto: boolean;
+}

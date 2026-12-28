@@ -1,11 +1,23 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { CadastrarRestauranteRequest, RestauranteResponse } from './restaurante.models';
+import { Pagina } from './pagina.models';
+import {
+  CadastrarRestauranteRequest,
+  RestauranteResponse,
+  RestauranteResumo,
+} from './restaurante.models';
 
 @Injectable({ providedIn: 'root' })
 export class RestauranteApi {
   private readonly http = inject(HttpClient);
+
+  /** A lista pública: só os ativos, abertos ou fechados, em ordem de nome. */
+  publicos(page: number, size: number): Observable<Pagina<RestauranteResumo>> {
+    return this.http.get<Pagina<RestauranteResumo>>('/api/v1/restaurantes', {
+      params: { page, size },
+    });
+  }
 
   meuRestaurante(): Observable<RestauranteResponse> {
     return this.http.get<RestauranteResponse>('/api/v1/restaurantes/me');

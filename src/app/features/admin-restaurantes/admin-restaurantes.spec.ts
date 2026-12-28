@@ -380,7 +380,7 @@ describe('Admin · Restaurantes', () => {
   });
 
   for (const [grupo, destino] of [
-    ['CLIENTE', '/minha-conta'],
+    ['CLIENTE', '/'],
     ['RESTAURANTE', '/meu-restaurante'],
     ['ENTREGADOR', '/inicio'],
   ]) {
