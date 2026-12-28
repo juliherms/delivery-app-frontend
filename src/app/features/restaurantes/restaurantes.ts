@@ -14,27 +14,20 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { ClienteApi } from '../../core/api/cliente-api';
 import { Pagina } from '../../core/api/pagina.models';
 import { RestauranteApi } from '../../core/api/restaurante-api';
 import { RestauranteResumo } from '../../core/api/restaurante.models';
-import { Sessao } from '../../core/auth/sessao';
+import { corDe, inicialDe } from '../../shared/inicial';
 import { formatarReais } from '../../shared/moeda';
+import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
 import { Topo } from '../../shared/topo/topo';
+import { UltimaBusca } from './ultima-busca';
 
 const POR_PAGINA = 20;
 /** Teto para um `pagina` absurdo no endereço não estourar o inteiro do backend. */
 const MAIOR_PAGINA = 1_000_000;
-
-/** As cores de fundo da inicial, no estilo por `data-cor`. */
-const CORES = 6;
-
-/** A mesma para o mesmo nome, em qualquer busca ou página. */
-function corDe(nome: string): number {
-  return [...nome].reduce((soma, letra) => soma + letra.codePointAt(0)!, 0) % CORES;
-}
 
 interface Busca {
   nome: string;
@@ -61,13 +54,19 @@ function noEndereco({ nome, cidade, pagina }: Busca) {
 /** A página inicial: os restaurantes, sem exigir conta. */
 @Component({
   selector: 'app-restaurantes',
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, ReactiveFormsModule, Topo],
+  imports: [
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    ReactiveFormsModule,
+    RouterLink,
+    Topo,
+  ],
   templateUrl: './restaurantes.html',
   styleUrl: './restaurantes.scss',
 })
 export class Restaurantes {
   private readonly api = inject(RestauranteApi);
-  private readonly sessao = inject(Sessao);
   private readonly destroyRef = inject(DestroyRef);
   private readonly anunciador = inject(LiveAnnouncer);
   private readonly injector = inject(Injector);
@@ -75,9 +74,8 @@ export class Restaurantes {
   private readonly rota = inject(ActivatedRoute);
   private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  // Sessão vencida vale como visitante: a lista é pública e não manda ninguém para o login.
-  protected readonly perfil = signal(this.sessao.atual()?.perfil ?? null);
-  protected readonly nome = signal('Cliente');
+  protected readonly topo = sessaoNoTopo();
+  private readonly ultimaBusca = inject(UltimaBusca);
 
   protected readonly form = inject(NonNullableFormBuilder).group({ nome: '', cidade: '' });
   protected readonly porPagina = POR_PAGINA;
@@ -91,13 +89,12 @@ export class Restaurantes {
   private soPagina = false;
   /** A próxima consulta só corrige a página: o carregamento já foi anunciado. */
   private corrigindo = false;
-  private consultaDoNome?: Subscription;
 
   protected readonly cartoes = computed(() =>
     this.pagina()?.content.map((r) => ({
       codigo: r.codigo,
       nome: r.nome,
-      inicial: r.nome.trim().charAt(0).toUpperCase(),
+      inicial: inicialDe(r.nome),
       cor: corDe(r.nome),
       local: `${r.cidade}/${r.uf} · Entrega ${formatarReais(r.taxaEntrega)}`,
       aberto: r.aberto,
@@ -134,19 +131,13 @@ export class Restaurantes {
     // O endereço manda: abrir um link, voltar e avançar passam todos por aqui.
     this.rota.queryParamMap.pipe(takeUntilDestroyed()).subscribe((parametros) => {
       this.busca = lerBusca(parametros);
+      this.ultimaBusca.parametros = noEndereco(this.busca);
       const { nome, cidade } = this.busca;
       // Trocar de página não apaga o que está sendo digitado.
       if (!this.soPagina) this.form.setValue({ nome, cidade });
       this.soPagina = false;
       this.buscar();
     });
-    if (this.perfil() === 'Cliente') {
-      // Só o nome do menu: se falhar, fica o genérico (o 401 o interceptor trata).
-      this.consultaDoNome = inject(ClienteApi)
-        .meusDados()
-        .pipe(takeUntilDestroyed())
-        .subscribe({ next: (cliente) => this.nome.set(cliente.nome), error: () => undefined });
-    }
   }
 
   protected enviar(): void {
@@ -180,10 +171,7 @@ export class Restaurantes {
   }
 
   protected sair(): void {
-    // Um 401 atrasado dessa consulta levaria ao login quem acabou de sair.
-    this.consultaDoNome?.unsubscribe();
-    this.sessao.encerrar();
-    this.perfil.set(null);
+    this.topo.sair();
     // O botão (ou o menu) some com a sessão, levando o foco.
     this.reporFoco({ mesmoForaDaTela: true });
   }

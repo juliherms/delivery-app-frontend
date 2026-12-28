@@ -1,4 +1,4 @@
-<header appTopo [perfil]="perfil()" [nome]="nome()" (sair)="sair()"></header>
+<header appTopo [perfil]="topo.perfil()" [nome]="topo.nome()" (sair)="sair()"></header>
 
 <main>
   <div>
@@ -43,14 +43,16 @@
         <ul role="list">
           @for (r of lista; track r.codigo) {
             <li [class.fechado]="!r.aberto">
-              <span class="inicial" aria-hidden="true" [attr.data-cor]="r.cor">{{
-                r.inicial
-              }}</span>
-              <div>
-                <h2>{{ r.nome }}</h2>
-                <p>{{ r.local }}</p>
-                <span class="situacao">{{ r.aberto ? 'Aberto' : 'Fechado agora' }}</span>
-              </div>
+              <a [routerLink]="['/restaurantes', r.codigo]">
+                <span class="inicial" aria-hidden="true" [attr.data-cor]="r.cor">{{
+                  r.inicial
+                }}</span>
+                <div>
+                  <h2>{{ r.nome }}</h2>
+                  <p>{{ r.local }}</p>
+                  <span class="situacao">{{ r.aberto ? 'Aberto' : 'Fechado agora' }}</span>
+                </div>
+              </a>
             </li>
           }
         </ul>

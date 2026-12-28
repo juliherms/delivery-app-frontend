@@ -1,0 +1,12 @@
+@use 'sass:list';
+
+/* As seis cores do mockup, escolhidas por `data-cor`. */
+@mixin cores {
+  $cores: #ffdbcf, #ffe8b5, #d3f0d9, #dce6ff, #f2daf0, #e3e8d1;
+
+  @for $i from 1 through 6 {
+    .inicial[data-cor='#{$i - 1}'] {
+      background: list.nth($cores, $i);
+    }
+  }
+}
