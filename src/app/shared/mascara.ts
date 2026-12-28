@@ -6,6 +6,7 @@ const MASCARAS = {
   cpf: '000.000.000-00',
   cep: '00000-000',
   codigo: '000000',
+  validade: '00/0000',
   // Fixo tem 10 dígitos; celular, 11.
   telefone: (digitos: string) => (digitos.length > 10 ? '(00) 00000-0000' : '(00) 0000-0000'),
 };

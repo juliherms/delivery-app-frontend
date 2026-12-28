@@ -76,3 +76,25 @@ export const uf: ValidatorFn = (controle) =>
 
 export const veiculo: ValidatorFn = (controle) =>
   controle.value ? null : { mensagem: 'Selecione o veículo.' };
+
+export const numeroDoCartao = validador(
+  (texto) => /^\d{13,19}$/.test(texto.replace(/ /g, '')),
+  'O número do cartão tem de 13 a 19 dígitos.',
+);
+
+export const cvv = validador((texto) => /^\d{3,4}$/.test(texto), 'O CVV tem 3 ou 4 dígitos.');
+
+const HOJE_EM_SAO_PAULO = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' });
+
+/** MM/AAAA; o cartão vale até o fim do mês. */
+export const validadeDoCartao: ValidatorFn = (controle: AbstractControl<string>) => {
+  const texto = controle.value.trim();
+  if (!texto) return { mensagem: 'Campo obrigatório.' };
+  const [, mes, ano] = /^(0[1-9]|1[0-2])\/(\d{4})$/.exec(texto) ?? [];
+  if (!mes) return { mensagem: 'Informe a validade como MM/AAAA.' };
+  // O mesmo fuso da API.
+  const [anoAtual, mesAtual] = HOJE_EM_SAO_PAULO.format(new Date()).split('-').map(Number);
+  return Number(ano) * 12 + Number(mes) < anoAtual * 12 + mesAtual
+    ? { mensagem: 'Cartão vencido.' }
+    : null;
+};

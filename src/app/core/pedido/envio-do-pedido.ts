@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { AsyncSubject, Observable, catchError, map, throwError } from 'rxjs';
+import { AsyncSubject, Observable, catchError, map, of, switchMap, throwError } from 'rxjs';
 import { PedidoApi } from '../api/pedido-api';
 import { CriarPedidoRequest, PedidoResumo } from '../api/pedido.models';
 import { lembrarDestino } from '../auth/destino';
@@ -9,21 +9,27 @@ import { Sacola } from '../sacola/sacola';
 
 /**
  * `recusado`: a API disse não, e nada foi registrado. `nao-criado`: ficou sem resposta, e o pedido
- * não está entre os do cliente. `incerto`: nem isso deu para conferir.
+ * não está entre os do cliente. `incerto`: nem isso deu para conferir. `cartao-recusado`: o pedido
+ * foi registrado já cancelado, e a sacola continua.
  */
 export type FalhaNoEnvio =
-  { tipo: 'recusado'; erro: HttpErrorResponse } | { tipo: 'nao-criado' } | { tipo: 'incerto' };
+  | { tipo: 'recusado'; erro: HttpErrorResponse }
+  | { tipo: 'nao-criado' }
+  | { tipo: 'incerto' }
+  | { tipo: 'cartao-recusado' };
 
 type Criado = Pick<PedidoResumo, 'codigo'>;
 
+/** O que se guarda de um envio. Do corpo, só o que serve à conferência: o cartão fica de fora. */
 interface Tentativa {
-  request: CriarPedidoRequest;
+  request: Pick<CriarPedidoRequest, 'restauranteCodigo' | 'formaPagamento'>;
   total: number;
   desde: number;
   email?: string;
 }
 
 const CHAVE = 'fominha.pedido-sem-resposta';
+const CHAVE_RECUSADOS = 'fominha.pedidos-recusados';
 
 /** Folga para o relógio do navegador adiantado em relação ao do servidor. */
 const FOLGA_DO_RELOGIO = 60_000;
@@ -37,6 +43,8 @@ export class EnvioDoPedido {
   private readonly api = inject(PedidoApi);
   private readonly sacola = inject(Sacola);
   private readonly sessao = inject(Sessao);
+  /** Pedidos de cartão recusado: não podem ser tomados como o de um novo envio. */
+  private readonly recusados = new Set<string>(lerRecusados());
   private readonly atual = signal<Observable<Criado> | null>(null);
   /** Recarregar a página com o resultado desconhecido não pode liberar o reenvio. */
   private readonly semConferencia = signal(lerTentativa());
@@ -55,7 +63,13 @@ export class EnvioDoPedido {
 
   /** `total` é o que a pessoa viu: serve para reconhecer o pedido se a resposta se perder. */
   enviar(request: CriarPedidoRequest, total: number): Observable<Criado> {
-    const tentativa = { request, total, desde: Date.now(), email: this.sessao.atual()?.email };
+    const { restauranteCodigo, formaPagamento } = request;
+    const tentativa = {
+      request: { restauranteCodigo, formaPagamento },
+      total,
+      desde: Date.now(),
+      email: this.sessao.atual()?.email,
+    };
     // Guardada antes do envio: a página pode ser recarregada com o `POST` no ar.
     guardarTentativa(tentativa);
     return this.acompanhar(
@@ -68,6 +82,13 @@ export class EnvioDoPedido {
           this.concluir();
           return throwError((): FalhaNoEnvio => ({ tipo: 'recusado', erro }));
         }),
+        map((pedido) => {
+          // O cartão recusado também é um `201`. O que veio da conferência não traz `pagamento`.
+          if ('pagamento' in pedido && pedido.pagamento?.status === 'RECUSADO') {
+            throw this.cartaoRecusado(pedido.codigo);
+          }
+          return pedido;
+        }),
       ),
     );
   }
@@ -76,6 +97,13 @@ export class EnvioDoPedido {
   conferir(): Observable<Criado> {
     const tentativa = this.semConferencia()!;
     return this.acompanhar(tentativa, this.procurar(tentativa));
+  }
+
+  private cartaoRecusado(codigo: string): FalhaNoEnvio {
+    this.concluir();
+    this.recusados.add(codigo);
+    guardar(CHAVE_RECUSADOS, [...this.recusados]);
+    return { tipo: 'cartao-recusado' };
   }
 
   private procurar(tentativa: Tentativa): Observable<Criado> {
@@ -89,17 +117,30 @@ export class EnvioDoPedido {
     if (this.sessao.atual()?.email !== tentativa.email) return incerto();
     return this.api.listar().pipe(
       catchError(incerto),
-      map(({ content }) => {
-        this.concluir();
+      switchMap(({ content }) => {
         const pedido = content.find(
           (p) =>
+            !this.recusados.has(p.codigo) &&
             p.restaurante.codigo === request.restauranteCodigo &&
             p.formaPagamento === request.formaPagamento &&
             centavos(p.total) === centavos(total) &&
             Date.parse(p.criadoEm) >= desde - FOLGA_DO_RELOGIO,
         );
-        if (!pedido) throw { tipo: 'nao-criado' } satisfies FalhaNoEnvio;
-        return pedido;
+        if (!pedido) {
+          this.concluir();
+          return throwError((): FalhaNoEnvio => ({ tipo: 'nao-criado' }));
+        }
+        if (pedido.formaPagamento !== 'CARTAO_CREDITO' || pedido.status !== 'CANCELADO') {
+          return of(pedido);
+        }
+        // Cancelado não diz se foi recusado: só o pagamento, que vem no detalhe.
+        return this.api.buscar(pedido.codigo).pipe(
+          catchError(incerto),
+          map((detalhe) => {
+            if (detalhe.pagamento?.status === 'RECUSADO') throw this.cartaoRecusado(detalhe.codigo);
+            return detalhe;
+          }),
+        );
       }),
     );
   }
@@ -133,11 +174,24 @@ export class EnvioDoPedido {
 }
 
 function guardarTentativa(tentativa: Tentativa | null): void {
+  guardar(CHAVE, tentativa);
+}
+
+function guardar(chave: string, valor: object | null): void {
   try {
-    if (tentativa) sessionStorage.setItem(CHAVE, JSON.stringify(tentativa));
-    else sessionStorage.removeItem(CHAVE);
+    if (valor) sessionStorage.setItem(chave, JSON.stringify(valor));
+    else sessionStorage.removeItem(chave);
   } catch {
-    // Sem armazenamento, o bloqueio vale enquanto a página estiver aberta.
+    // Sem armazenamento, o que se guarda vale enquanto a página estiver aberta.
+  }
+}
+
+function lerRecusados(): string[] {
+  try {
+    const codigos: unknown = JSON.parse(sessionStorage.getItem(CHAVE_RECUSADOS)!);
+    return Array.isArray(codigos) ? codigos : [];
+  } catch {
+    return [];
   }
 }
 

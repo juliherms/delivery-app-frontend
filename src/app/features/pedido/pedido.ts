@@ -46,6 +46,18 @@ function desfechoDoPix({ formaPagamento, pagamento }: PedidoResponse): string {
   return pagamento?.status === 'EXPIRADO' ? 'O PIX venceu e o pedido foi cancelado.' : '';
 }
 
+/** A forma de pagamento, com o troco ou o cartão usado. */
+function descreverPagamento({ formaPagamento, pagamento }: PedidoResponse): string {
+  const forma = FORMAS[formaPagamento];
+  if (formaPagamento === 'DINHEIRO') {
+    const troco = pagamento?.trocoPara;
+    return `${forma} · ${troco ? `troco para ${formatarReais(troco)}` : 'sem troco'}`;
+  }
+  const { bandeira, ultimos4Digitos } = pagamento ?? {};
+  const nome = bandeira && bandeira !== 'OUTRA' ? bandeira : 'cartão';
+  return ultimos4Digitos ? `${forma} · ${nome} final ${ultimos4Digitos}` : forma;
+}
+
 /** A confirmação de um pedido do cliente. */
 @Component({
   selector: 'app-pedido',
@@ -75,7 +87,6 @@ export class Pedido {
   protected readonly pedido = computed(() => {
     const p = this.resposta();
     if (!p) return null;
-    const troco = p.pagamento?.trocoPara;
     const e = p.enderecoEntrega;
     const { codigoPix, expiraEm } = p.pagamento ?? {};
     return {
@@ -94,10 +105,7 @@ export class Pedido {
       subtotal: formatarReais(p.subtotal),
       taxa: formatarReais(p.taxaEntrega),
       total: formatarReais(p.total),
-      pagamento:
-        p.formaPagamento === 'DINHEIRO'
-          ? `${FORMAS.DINHEIRO} · ${troco ? `troco para ${formatarReais(troco)}` : 'sem troco'}`
-          : FORMAS[p.formaPagamento],
+      pagamento: descreverPagamento(p),
     };
   });
 
