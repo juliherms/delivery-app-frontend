@@ -15,6 +15,8 @@ export interface Pergunta {
 @Component({
   selector: 'app-confirmar',
   imports: [MatButtonModule, MatDialogModule],
+  // O destaque do mockup do Admin: "Cancelar" sem borda e botões menores.
+  host: { '[class.destaque]': 'pergunta.perigo' },
   template: `
     <h2 mat-dialog-title>{{ pergunta.titulo }}</h2>
     <mat-dialog-content>{{ pergunta.texto }}</mat-dialog-content>
@@ -36,9 +38,24 @@ export interface Pergunta {
       overflow-wrap: anywhere;
     }
 
+    :host(.destaque) {
+      --mat-button-filled-container-height: 36px;
+      --mat-button-filled-container-shape: 18px;
+      --mat-button-filled-label-text-size: 13px;
+      --mat-button-outlined-container-height: 36px;
+      --mat-button-outlined-container-shape: 18px;
+      --mat-button-outlined-label-text-size: 13px;
+      --mat-button-outlined-outline-color: transparent;
+    }
+
     .perigo {
       --mat-button-filled-container-color: #b3261e;
       --mat-button-filled-label-text-color: #fff;
+    }
+
+    /* Sem isto, o hover global devolveria a cor da marca. */
+    .perigo:hover:not(:disabled) {
+      --mat-button-filled-container-color: #8c1d18;
     }
   `,
 })

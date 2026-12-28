@@ -5,6 +5,8 @@
   --mat-button-outlined-container-shape: 18px;
   --mat-button-filled-horizontal-padding: 16px;
   --mat-button-outlined-horizontal-padding: 16px;
+  --mat-button-filled-label-text-size: 13px;
+  --mat-button-outlined-label-text-size: 13px;
 }
 
 main {
@@ -12,8 +14,6 @@ main {
 }
 
 .acoes {
-  text-align: right;
-
   button + button {
     margin-left: 8px;
   }
@@ -73,6 +73,13 @@ main {
 
 .rolagem {
   overflow-x: auto;
+  /* Sobra para o contorno de foco quando a rolagem para no botão. */
+  scroll-padding-inline: 16px;
+
+  &:focus-visible {
+    outline: 2px solid #a33a12;
+    outline-offset: 2px;
+  }
 }
 
 table {
@@ -98,6 +105,24 @@ table {
 
   tbody th {
     font-weight: 500;
+  }
+
+  .col-restaurante {
+    width: 26%;
+  }
+
+  .col-cnpj {
+    width: 20%;
+  }
+
+  .col-cidade,
+  .col-status {
+    width: 16%;
+  }
+
+  .acoes {
+    width: 22%;
+    text-align: right;
   }
 
   tbody tr:last-child > * {

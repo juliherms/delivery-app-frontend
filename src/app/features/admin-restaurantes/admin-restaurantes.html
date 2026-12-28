@@ -24,14 +24,15 @@
 
     @if (linhas(); as lista) {
       @if (lista.length) {
-        <div class="cartao rolagem">
+        <!-- Focável: em tela estreita, é pelo teclado que se rola a tabela de volta. -->
+        <div class="cartao rolagem" tabindex="0" role="region" aria-label="Tabela de restaurantes">
           <table aria-label="Restaurantes">
             <thead>
               <tr>
-                <th scope="col">Restaurante</th>
-                <th scope="col">CNPJ</th>
-                <th scope="col">Cidade</th>
-                <th scope="col">Status</th>
+                <th scope="col" class="col-restaurante">Restaurante</th>
+                <th scope="col" class="col-cnpj">CNPJ</th>
+                <th scope="col" class="col-cidade">Cidade</th>
+                <th scope="col" class="col-status">Status</th>
                 <th scope="col" class="acoes">Ações</th>
               </tr>
             </thead>
@@ -63,7 +64,7 @@
                         [attr.aria-label]="'Aprovar ' + r.nome"
                         [disabled]="agindo().has(r.codigo)"
                         disabledInteractive
-                        (click)="aprovar(r.codigo, $event.currentTarget)"
+                        (click)="aprovar(r.codigo, r.nome, $event.currentTarget)"
                       >
                         Aprovar
                       </button>
@@ -86,7 +87,7 @@
                         [attr.aria-label]="'Reativar ' + r.nome"
                         [disabled]="agindo().has(r.codigo)"
                         disabledInteractive
-                        (click)="aprovar(r.codigo, $event.currentTarget)"
+                        (click)="reativar(r.codigo, r.nome, $event.currentTarget)"
                       >
                         Reativar
                       </button>

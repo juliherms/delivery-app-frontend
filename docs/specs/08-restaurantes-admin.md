@@ -1,6 +1,6 @@
 # Plano 08: Restaurantes, a tela inicial do Admin
 
-Status: feats 25 e 26 implementadas; 27 pendente.
+Status: feats 25 a 27 implementadas. Falta a revisão humana (visual e leitor de tela).
 
 ## Problema e resultado
 
