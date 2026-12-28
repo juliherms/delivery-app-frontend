@@ -1,10 +1,32 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { AsyncSubject, Observable } from 'rxjs';
+import { AsyncSubject, Observable, catchError, map, throwError } from 'rxjs';
 import { PedidoApi } from '../api/pedido-api';
-import { CriarPedidoRequest, PedidoResponse } from '../api/pedido.models';
+import { CriarPedidoRequest, PedidoResumo } from '../api/pedido.models';
 import { lembrarDestino } from '../auth/destino';
 import { Sessao } from '../auth/sessao';
 import { Sacola } from '../sacola/sacola';
+
+/**
+ * `recusado`: a API disse não, e nada foi registrado. `nao-criado`: ficou sem resposta, e o pedido
+ * não está entre os do cliente. `incerto`: nem isso deu para conferir.
+ */
+export type FalhaNoEnvio =
+  { tipo: 'recusado'; erro: HttpErrorResponse } | { tipo: 'nao-criado' } | { tipo: 'incerto' };
+
+type Criado = Pick<PedidoResumo, 'codigo'>;
+
+interface Tentativa {
+  request: CriarPedidoRequest;
+  total: number;
+  desde: number;
+  email?: string;
+}
+
+const CHAVE = 'fominha.pedido-sem-resposta';
+
+/** Folga para o relógio do navegador adiantado em relação ao do servidor. */
+const FOLGA_DO_RELOGIO = 60_000;
 
 /**
  * O pedido sendo enviado. Vive fora da tela: a API não reconhece pedido repetido, então sair e
@@ -15,16 +37,85 @@ export class EnvioDoPedido {
   private readonly api = inject(PedidoApi);
   private readonly sacola = inject(Sacola);
   private readonly sessao = inject(Sessao);
-  private readonly atual = signal<Observable<PedidoResponse> | null>(null);
+  private readonly atual = signal<Observable<Criado> | null>(null);
+  /** Recarregar a página com o resultado desconhecido não pode liberar o reenvio. */
+  private readonly semConferencia = signal(lerTentativa());
 
-  /** A resposta que se espera; `null` se não há envio em curso. */
+  /** A resposta que se espera; `null` se não há envio nem conferência em curso. */
   readonly emCurso = this.atual.asReadonly();
 
-  enviar(request: CriarPedidoRequest): Observable<PedidoResponse> {
-    const resposta = new AsyncSubject<PedidoResponse>();
+  /** Há um pedido deste restaurante que talvez exista: enviar outro pode duplicá-lo. */
+  incerto(restauranteCodigo: string): boolean {
+    const tentativa = this.semConferencia();
+    return (
+      tentativa?.request.restauranteCodigo === restauranteCodigo &&
+      tentativa.email === this.sessao.atual()?.email
+    );
+  }
+
+  /** `total` é o que a pessoa viu: serve para reconhecer o pedido se a resposta se perder. */
+  enviar(request: CriarPedidoRequest, total: number): Observable<Criado> {
+    const tentativa = { request, total, desde: Date.now(), email: this.sessao.atual()?.email };
+    // Guardada antes do envio: a página pode ser recarregada com o `POST` no ar.
+    guardarTentativa(tentativa);
+    return this.acompanhar(
+      tentativa,
+      this.api.criar(request).pipe(
+        catchError((erro: HttpErrorResponse) => {
+          // Só um 4xx diz que nada foi registrado. Sem resposta, com 5xx ou com um sucesso
+          // ilegível, o pedido pode ter sido criado.
+          if (erro.status < 400 || erro.status >= 500) return this.procurar(tentativa);
+          this.concluir();
+          return throwError((): FalhaNoEnvio => ({ tipo: 'recusado', erro }));
+        }),
+      ),
+    );
+  }
+
+  /** Tenta de novo a conferência que falhou. */
+  conferir(): Observable<Criado> {
+    const tentativa = this.semConferencia()!;
+    return this.acompanhar(tentativa, this.procurar(tentativa));
+  }
+
+  private procurar(tentativa: Tentativa): Observable<Criado> {
+    const { request, total, desde } = tentativa;
+    const centavos = (valor: number) => Math.round(valor * 100);
+    const incerto = () => {
+      this.semConferencia.set(tentativa);
+      return throwError((): FalhaNoEnvio => ({ tipo: 'incerto' }));
+    };
+    // Os pedidos de outra conta não dizem nada sobre este.
+    if (this.sessao.atual()?.email !== tentativa.email) return incerto();
+    return this.api.listar().pipe(
+      catchError(incerto),
+      map(({ content }) => {
+        this.concluir();
+        const pedido = content.find(
+          (p) =>
+            p.restaurante.codigo === request.restauranteCodigo &&
+            p.formaPagamento === request.formaPagamento &&
+            centavos(p.total) === centavos(total) &&
+            Date.parse(p.criadoEm) >= desde - FOLGA_DO_RELOGIO,
+        );
+        if (!pedido) throw { tipo: 'nao-criado' } satisfies FalhaNoEnvio;
+        return pedido;
+      }),
+    );
+  }
+
+  /** O destino do envio é conhecido: nada mais a conferir. */
+  private concluir(): void {
+    this.semConferencia.set(null);
+    guardarTentativa(null);
+  }
+
+  private acompanhar({ request }: Tentativa, envio: Observable<Criado>): Observable<Criado> {
+    const resposta = new AsyncSubject<Criado>();
     this.atual.set(resposta);
-    this.api.criar(request).subscribe({
+    envio.subscribe({
       next: (pedido) => {
+        this.concluir();
         this.sacola.descartar(request.restauranteCodigo);
         // A sessão acabou durante o envio: o login leva ao pedido que foi criado.
         if (!this.sessao.atual()) lembrarDestino(`/pedidos/${pedido.codigo}`);
@@ -32,11 +123,29 @@ export class EnvioDoPedido {
         resposta.next(pedido);
         resposta.complete();
       },
-      error: (erro: unknown) => {
+      error: (falha: FalhaNoEnvio) => {
         this.atual.set(null);
-        resposta.error(erro);
+        resposta.error(falha);
       },
     });
     return resposta;
+  }
+}
+
+function guardarTentativa(tentativa: Tentativa | null): void {
+  try {
+    if (tentativa) sessionStorage.setItem(CHAVE, JSON.stringify(tentativa));
+    else sessionStorage.removeItem(CHAVE);
+  } catch {
+    // Sem armazenamento, o bloqueio vale enquanto a página estiver aberta.
+  }
+}
+
+function lerTentativa(): Tentativa | null {
+  try {
+    const tentativa: Tentativa | null = JSON.parse(sessionStorage.getItem(CHAVE)!);
+    return tentativa?.request?.restauranteCodigo ? tentativa : null;
+  } catch {
+    return null;
   }
 }

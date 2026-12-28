@@ -511,23 +511,6 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
       await consultarPedido();
     });
 
-    it('avisa da falha e mantém a sacola', async () => {
-      await abrir();
-      await semTroco();
-      await confirmar();
-      posts()[0].flush({}, { status: 500, statusText: 'x' });
-      await estabilizar();
-
-      expect(limpo(tela().querySelector('[role=alert]')!)).toBe(
-        'Não foi possível enviar o pedido.',
-      );
-      expect(document.activeElement).toBe(tela().querySelector('[role=alert]'));
-      expect(url()).toBe('/pagamento');
-      expect(localStorage.getItem('fominha.sacola')).not.toBeNull();
-      await confirmar();
-      expect(posts()).toHaveLength(1);
-    });
-
     it('esvazia a sacola mesmo que a pessoa saia da tela antes da resposta', async () => {
       await abrir();
       await semTroco();
@@ -598,7 +581,7 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
       await abrir();
       await semTroco();
       await confirmar();
-      posts()[0].flush({}, { status: 500, statusText: 'x' });
+      posts()[0].flush({}, { status: 403, statusText: 'x' });
       await estabilizar();
       await semTroco();
       await confirmar();
@@ -636,6 +619,289 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
       nome();
       await estabilizar();
       expect(texto()).toContain('Rua Silva Paulet');
+    });
+  });
+
+  describe('quando o envio falha', () => {
+    const NADA = 'Nada foi cobrado nem registrado.';
+    const posts = () => http.match((r) => r.method === 'POST' && r.url === '/api/v1/pedidos');
+    const alerta = () => {
+      const e = tela().querySelector('[role=alert]');
+      return e ? limpo(e) : '';
+    };
+    const botao = () => tela().querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const guardada = () => JSON.parse(localStorage.getItem('fominha.sacola')!);
+
+    async function enviar(itens = [item('p1', 'Lasanha')], troco?: string) {
+      semear(itens);
+      logar('CLIENTE');
+      await ir('/pagamento');
+      nome();
+      await consultar(cardapioCom(itens.map((i) => i.codigo)));
+      if (troco === undefined) {
+        tela().querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+      } else digitar('troco', troco);
+      await estabilizar();
+      botao().click();
+      await estabilizar();
+      return posts()[0];
+    }
+
+    /** O cardápio com estes produtos, cada um a R$ 42,00. */
+    function cardapioCom(codigos: string[], restaurante = RESTAURANTE, preco = 42) {
+      const corpo = cardapio(restaurante);
+      corpo.categorias[0].produtos = codigos.map((codigo) => ({
+        codigo,
+        nome: codigo === 'p1' ? 'Lasanha' : 'Nhoque',
+        descricao: null,
+        preco,
+      }));
+      return corpo;
+    }
+
+    async function recusar(post: ReturnType<typeof posts>[number], status: number, corpo: object) {
+      post.flush(corpo, { status, statusText: 'x' });
+      await estabilizar();
+    }
+
+    async function semResposta(post: ReturnType<typeof posts>[number]) {
+      post.error(new ProgressEvent('error'));
+      await estabilizar();
+    }
+
+    async function conferencia(content: object[] | null) {
+      const pedido = http.expectOne((r) => r.method === 'GET' && r.url === '/api/v1/pedidos');
+      if (content) pedido.flush({ content, page: 0, size: 20, totalElements: content.length });
+      else pedido.error(new ProgressEvent('error'));
+      await estabilizar();
+      return pedido.request;
+    }
+
+    const resumo = (mudancas: object = {}) => ({
+      codigo: 'ped-1',
+      restaurante: { codigo: 'r1', nome: 'Cantina' },
+      formaPagamento: 'DINHEIRO',
+      status: 'CONFIRMADO',
+      total: 91.9,
+      criadoEm: new Date().toISOString(),
+      ...mudancas,
+    });
+
+    async function chegouNaConfirmacao() {
+      await vi.waitFor(() => expect(url()).toBe('/pedidos/ped-1'));
+      await estabilizar();
+      nome();
+      http.expectOne('/api/v1/pedidos/ped-1').flush(PEDIDO);
+      expect(localStorage.getItem('fominha.sacola')).toBeNull();
+    }
+
+    it('retira o produto indisponível, diz o nome e espera nova confirmação', async () => {
+      const post = await enviar([item('p1', 'Lasanha'), item('fora', 'Nhoque')]);
+      await recusar(post, 422, { detail: 'O produto 1234 está indisponível.' });
+      await consultar(cardapioCom(['p1']));
+
+      expect(alerta()).toBe(
+        `Não foi possível enviar o pedido. Nhoque não está mais disponível e saiu da sacola. ${NADA}`,
+      );
+      expect(texto()).not.toContain('1234');
+      expect(guardada().itens).toHaveLength(1);
+      expect(limpo(botao())).toBe('Confirmar pedido · R$ 91,90');
+      expect(posts()).toHaveLength(0);
+    });
+
+    it('sem sobrar produto, mostra a sacola vazia', async () => {
+      const post = await enviar([item('fora', 'Nhoque')]);
+      await recusar(post, 404, { detail: 'Produto não encontrado: 1234.' });
+      await consultar(cardapioCom(['p1']));
+
+      expect(url()).toBe('/pagamento');
+      expect(texto()).toContain('Sua sacola está vazia.');
+      expect(alerta()).toContain('Nhoque não está mais disponível');
+    });
+
+    it('avisa que o restaurante fechou e mantém a sacola', async () => {
+      const post = await enviar();
+      await recusar(post, 422, { detail: 'O restaurante está fechado.' });
+      await consultar(cardapioCom(['p1'], { ...RESTAURANTE, aberto: false }));
+
+      expect(alerta()).toBe(
+        `Não foi possível enviar o pedido. O restaurante está fechado. ${NADA}`,
+      );
+      expect(guardada().itens).toHaveLength(1);
+    });
+
+    it('descarta a sacola do restaurante que deixou de existir', async () => {
+      const post = await enviar();
+      await recusar(post, 404, { detail: 'Restaurante não encontrado.' });
+      http.expectOne(URL_CARDAPIO).flush({}, { status: 404, statusText: 'x' });
+      await estabilizar();
+
+      expect(texto()).toContain('A sacola que era deste restaurante foi descartada.');
+      expect(alerta()).toContain('Restaurante não encontrado.');
+      expect(url()).toBe('/pagamento');
+    });
+
+    it('com o troco menor que o total novo, mostra o erro no campo', async () => {
+      const post = await enviar([item('p1', 'Lasanha')], '95,00');
+      await recusar(post, 422, {
+        detail: 'O valor para troco deve ser maior ou igual ao total do pedido.',
+      });
+      await consultar(cardapioCom(['p1'], RESTAURANTE, 50));
+
+      expect(limpo(tela().querySelector('mat-error')!)).toBe(
+        'Precisa ser igual ou maior que o total (R$ 107,90).',
+      );
+      expect(alerta()).toContain(NADA);
+    });
+
+    it('no 400 do troco, o erro vai para o campo', async () => {
+      const post = await enviar([item('p1', 'Lasanha')], '95,00');
+      await recusar(post, 400, {
+        errors: [{ campo: 'trocoPara', mensagem: 'Valor para troco inválido.' }],
+      });
+
+      expect(limpo(tela().querySelector('mat-error')!)).toBe('Valor para troco inválido.');
+      expect(document.activeElement).toBe(tela().querySelector('[formcontrolname=troco]'));
+      expect(alerta()).toBe('');
+    });
+
+    it('no 400 de outro campo, avisa no topo', async () => {
+      const post = await enviar();
+      await recusar(post, 400, {
+        errors: [{ campo: 'itens', mensagem: 'O pedido deve ter de 1 a 30 itens' }],
+      });
+
+      expect(alerta()).toBe(
+        `Não foi possível enviar o pedido. O pedido deve ter de 1 a 30 itens. ${NADA}`,
+      );
+    });
+
+    it('no 401, vai para o login e mantém a sacola', async () => {
+      const post = await enviar();
+      await recusar(post, 401, {});
+      await vi.waitFor(() => expect(url()).toBe('/entrar'));
+
+      expect(guardada().itens).toHaveLength(1);
+    });
+
+    it.each(['rede', '500'])(
+      'sem resposta (%s), acha o pedido e vai à confirmação',
+      async (como) => {
+        const post = await enviar();
+        if (como === 'rede') await semResposta(post);
+        else await recusar(post, 500, {});
+        const consulta = await conferencia([resumo()]);
+
+        expect(consulta.headers.get('Authorization')).toContain('Bearer ');
+        await chegouNaConfirmacao();
+        expect(posts()).toHaveLength(0);
+      },
+    );
+
+    it.each([
+      ['de outro restaurante', { restaurante: { codigo: 'r2', nome: 'Outra' } }],
+      ['de outra forma', { formaPagamento: 'PIX' }],
+      ['de outro total', { total: 50 }],
+      ['anterior ao envio', { criadoEm: new Date(Date.now() - 3600_000).toISOString() }],
+    ])('um pedido %s não conta: pode tentar de novo', async (_caso, mudancas) => {
+      await semResposta(await enviar());
+      await conferencia([resumo(mudancas)]);
+
+      expect(alerta()).toBe('Não foi possível enviar o pedido. Tente de novo.');
+      expect(guardada().itens).toHaveLength(1);
+      botao().click();
+      await estabilizar();
+      expect(posts()).toHaveLength(1);
+    });
+
+    it('recarregar a página não libera o envio sem resposta', async () => {
+      await enviar();
+      // A página é recarregada com o `POST` no ar: tudo o que estava em memória se perde.
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter(routes),
+          provideHttpClient(withInterceptors([autenticacao])),
+          provideHttpClientTesting(),
+        ],
+      });
+      http = TestBed.inject(HttpTestingController);
+      harness = await RouterTestingHarness.create();
+      await ir('/pagamento');
+      nome();
+      await consultar();
+
+      expect(alerta()).toBe('Não sabemos se o pedido foi registrado.');
+      expect(botao().getAttribute('aria-disabled')).toBe('true');
+      await clicar('Conferir de novo');
+      await conferencia([]);
+      expect(botao().getAttribute('aria-disabled')).not.toBe('true');
+    });
+
+    it('resposta de sucesso ilegível não é recusa: confere', async () => {
+      const post = await enviar();
+      // Como o Angular entrega um corpo que não se lê: erro, com o status do sucesso.
+      post.error(new ProgressEvent('error'), { status: 201 });
+      await estabilizar();
+      await conferencia([resumo()]);
+      await chegouNaConfirmacao();
+    });
+
+    it('o aviso de um produto retirado antes não esconde o motivo da recusa', async () => {
+      semear([item('p1', 'Lasanha'), item('fora', 'Nhoque')]);
+      logar('CLIENTE');
+      await ir('/pagamento');
+      nome();
+      await consultar();
+      tela().querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+      await estabilizar();
+      botao().click();
+      await estabilizar();
+      await recusar(posts()[0], 403, {});
+
+      expect(alerta()).toBe(`Não foi possível enviar o pedido. ${NADA}`);
+      expect(document.activeElement).toBe(tela().querySelector('[role=alert]'));
+    });
+
+    it('não confere os pedidos com a conta de outra pessoa', async () => {
+      const post = await enviar();
+      sessionStorage.removeItem('fominha.sessao');
+      await semResposta(post);
+
+      http.expectNone((r) => r.method === 'GET' && r.url === '/api/v1/pedidos');
+    });
+
+    it('com a conferência também falhando, não deixa enviar até conferir', async () => {
+      await semResposta(await enviar());
+      await conferencia(null);
+
+      expect(alerta()).toBe('Não sabemos se o pedido foi registrado.');
+      botao().click();
+      await estabilizar();
+      expect(posts()).toHaveLength(0);
+
+      // Sair e voltar não libera o envio.
+      await ir('/restaurantes/r1');
+      http.expectOne(URL_CARDAPIO).flush(cardapio());
+      await ir('/pagamento');
+      nome();
+      await consultar();
+      expect(alerta()).toBe('Não sabemos se o pedido foi registrado.');
+      expect(botao().getAttribute('aria-disabled')).toBe('true');
+
+      await clicar('Conferir de novo');
+      await conferencia([resumo()]);
+      await chegouNaConfirmacao();
+    });
+
+    it('conferir de novo sem achar libera o envio', async () => {
+      await semResposta(await enviar());
+      await conferencia(null);
+      await clicar('Conferir de novo');
+      await conferencia([]);
+
+      expect(alerta()).toBe('Não foi possível enviar o pedido. Tente de novo.');
+      expect(botao().getAttribute('aria-disabled')).not.toBe('true');
     });
   });
 

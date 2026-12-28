@@ -21,7 +21,12 @@ Plano: `docs/specs/11-finalizar-pedido.md`. Tela: `Checkout.dc.html`.
 - `400`: erro no campo; sem campo, aviso no topo. `401`: login, com a sacola mantida, e volta.
 - "Nada foi cobrado nem registrado." só quando a API recusou (`4xx`).
 - Sem resposta ou `5xx`: procura em `GET /pedidos` um pedido do mesmo restaurante, forma e total, criado a partir do envio. Achou: segue como sucesso. Não achou: "Não foi possível enviar o pedido. Tente de novo." Conferência falhou: diz que não se sabe se foi registrado e oferece "Conferir de novo", sem liberar o envio.
-- Limite conhecido: se o preço mudou e a resposta se perdeu, o pedido não é reconhecido e pode ser duplicado; um pedido igual de outra aba pode ser confundido. A solução é idempotência no backend.
+- Só um `4xx` é recusa; um sucesso ilegível também é conferido. A conferência pendente sobrevive à recarga da página, na mesma aba.
+- Limites conhecidos, que só a idempotência no backend resolve:
+  - se o preço mudou e a resposta se perdeu, ou se o relógio do navegador está mais de 1 minuto adiantado, o pedido não é reconhecido e pode ser duplicado;
+  - um pedido igual feito pouco antes pode ser tomado como o novo;
+  - a conferência pode rodar antes de o servidor terminar de gravar;
+  - outra aba não fica bloqueada, e só a última tentativa sem resposta é lembrada.
 
 ## Aceite
 
