@@ -52,6 +52,7 @@ describe('Cardápio público', () => {
 
   beforeEach(async () => {
     sessionStorage.clear();
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [provideRouter(routes), provideApi(), provideHttpClientTesting()],
     });
@@ -60,6 +61,7 @@ describe('Cardápio público', () => {
   });
 
   afterEach(() => {
+    localStorage.clear();
     TestBed.inject(OverlayContainer).ngOnDestroy();
     http.verify({ ignoreCancelled: true });
   });
@@ -108,7 +110,9 @@ describe('Cardápio público', () => {
     expect(texto()).toContain('Aberto');
     expect(texto()).not.toContain('está fechado agora');
     expect([...tela().querySelectorAll('section h2')].map(limpo)).toEqual(['Massas', 'Bebidas']);
-    const produtos = [...tela().querySelectorAll('article')].map((a) => [...a.children].map(limpo));
+    const produtos = [...tela().querySelectorAll('article')].map((a) =>
+      [...a.querySelector('div')!.children].map(limpo),
+    );
     expect(produtos[0]).toEqual(['Lasanha', 'Molho de carne.', 'R$ 42,00']);
     expect(produtos[1]).toEqual(['Talharim', 'R$ 38,50']);
     expect(tela().querySelector('header a[aria-current]')!.textContent!.trim()).toBe(
@@ -234,5 +238,221 @@ describe('Cardápio público', () => {
 
     expect(titulo()).not.toBe('Cardápio');
     http.expectNone((r) => r.url.endsWith('/cardapio'));
+  });
+
+  describe('sacola', () => {
+    const painel = () => limpo(tela().querySelector('aside')!);
+    const botao = (nome: string) =>
+      document.querySelector<HTMLButtonElement>(`button[aria-label="${nome}"]`)!;
+    const adicionar = async (produto: string, vezes = 1) => {
+      for (let i = 0; i < vezes; i++) botao(`Adicionar ${produto} à sacola`).click();
+      await estabilizar();
+    };
+    const guardada = () => JSON.parse(localStorage.getItem('fominha.sacola')!);
+    const semear = (codigo: string, nome: string, itens: object[]) =>
+      localStorage.setItem(
+        'fominha.sacola',
+        JSON.stringify({ restaurante: { codigo, nome, taxaEntrega: 5 }, itens }),
+      );
+    const item = (codigo: string, nome: string, preco = 10) => ({
+      codigo,
+      nome,
+      preco,
+      quantidade: 1,
+      observacao: '',
+    });
+
+    it('começa vazia, soma unidades e mostra os totais, sem pedir login', async () => {
+      await abrir();
+      await responder();
+      expect(painel()).toContain('Sua sacola está vazia.');
+      expect(painel()).not.toContain('Total');
+
+      await adicionar('Lasanha');
+      await adicionar('Suco', 2);
+
+      expect(painel()).toContain('Itens de um restaurante por pedido.');
+      expect(painel()).toContain('SucoR$ 18,00');
+      expect(painel()).toContain('R$ 9,00 cada');
+      expect([...tela().querySelectorAll('dd')].map(limpo)).toEqual([
+        'R$ 60,00',
+        'R$ 7,90',
+        'R$ 67,90',
+      ]);
+      expect(url()).toBe('/restaurantes/r1');
+    });
+
+    it('guarda a observação', async () => {
+      await abrir();
+      await responder();
+      await adicionar('Lasanha');
+      const campo = tela().querySelector<HTMLInputElement>('aside input')!;
+      expect(campo.maxLength).toBe(200);
+      campo.value = 'Sem cebola';
+      campo.dispatchEvent(new Event('input'));
+      await estabilizar();
+
+      expect(guardada().itens[0].observacao).toBe('Sem cebola');
+    });
+
+    it('para em 20 unidades e remove o item na última', async () => {
+      await abrir();
+      await responder();
+      await adicionar('Lasanha', 21);
+      expect(guardada().itens[0].quantidade).toBe(20);
+      expect(botao('Adicionar Lasanha à sacola').getAttribute('aria-disabled')).toBe('true');
+      expect(botao('Aumentar quantidade de Lasanha').getAttribute('aria-disabled')).toBe('true');
+
+      await adicionar('Suco');
+      botao('Diminuir quantidade de Suco').click();
+      await estabilizar();
+      expect(painel()).not.toContain('Suco');
+      expect(document.activeElement).toBe(tela().querySelector('aside h2'));
+    });
+
+    it('avisa do limite de 30 produtos', async () => {
+      semear(
+        'r1',
+        'Cantina do Carlos',
+        Array.from({ length: 30 }, (_, i) => item(i ? `x${i}` : 'p3', `P${i}`)),
+      );
+      await abrir();
+      consulta().flush({
+        restaurante: RESTAURANTE,
+        categorias: [
+          {
+            ...CARDAPIO.categorias[1],
+            produtos: [
+              { codigo: 'p3', nome: 'Suco', descricao: null, preco: 9 },
+              ...Array.from({ length: 29 }, (_, i) => ({
+                codigo: `x${i + 1}`,
+                nome: `P${i + 1}`,
+                descricao: null,
+                preco: 10,
+              })),
+              { codigo: 'novo', nome: 'Pudim', descricao: null, preco: 12 },
+            ],
+          },
+        ],
+      });
+      await estabilizar();
+      await adicionar('Pudim');
+
+      expect(document.body.textContent).toContain('A sacola aceita até 30 produtos diferentes.');
+      expect(guardada().itens).toHaveLength(30);
+    });
+
+    it('pergunta antes de trocar de restaurante', async () => {
+      semear('r2', 'Pizza da Praça', [item('z', 'Calabresa')]);
+      await abrir();
+      await responder();
+      expect(painel()).toContain('Você tem uma sacola em Pizza da Praça.');
+      expect(painel()).not.toContain('Calabresa');
+      expect(link('Ver sacola').getAttribute('href')).toBe('/restaurantes/r2');
+
+      await adicionar('Lasanha');
+      expect(document.querySelector('mat-dialog-container')!.textContent).toContain(
+        'Esvaziar a sacola de Pizza da Praça e começar outra?',
+      );
+      await clicar('Cancelar');
+      expect(guardada().restaurante.codigo).toBe('r2');
+
+      await adicionar('Lasanha');
+      await clicar('Esvaziar');
+      await vi.waitFor(() => expect(guardada().restaurante.codigo).toBe('r1'));
+      await estabilizar();
+      expect(painel()).toContain('Lasanha');
+    });
+
+    it('pergunta de novo se a sacola mudou em outra aba com o diálogo aberto', async () => {
+      semear('r2', 'Pizza da Praça', [item('z', 'Calabresa')]);
+      await abrir();
+      await responder();
+      await adicionar('Lasanha');
+
+      semear('r3', 'Sushi', [item('s', 'Temaki')]);
+      window.dispatchEvent(new StorageEvent('storage', { key: 'fominha.sacola' }));
+      await clicar('Esvaziar');
+
+      await vi.waitFor(() =>
+        expect(document.body.textContent).toContain('Esvaziar a sacola de Sushi e começar outra?'),
+      );
+      expect(guardada().restaurante.codigo).toBe('r3');
+    });
+
+    it('leva ao cardápio da sacola, com o foco no título', async () => {
+      semear('r2', 'Pizza da Praça', [item('z', 'Calabresa')]);
+      await abrir();
+      await responder();
+      await clicar('Ver sacola');
+
+      expect(url()).toBe('/restaurantes/r2');
+      expect(document.activeElement).toBe(tela().querySelector('h1'));
+      http.expectOne('/api/v1/restaurantes/r2/cardapio').flush({
+        restaurante: { ...RESTAURANTE, codigo: 'r2', nome: 'Pizza da Praça' },
+        categorias: [
+          {
+            ...CARDAPIO.categorias[0],
+            produtos: [{ codigo: 'z', nome: 'Calabresa', descricao: null, preco: 10 }],
+          },
+        ],
+      });
+      await estabilizar();
+      expect(titulo()).toBe('Pizza da Praça');
+      expect(painel()).toContain('Calabresa');
+    });
+
+    it('atualiza preço e taxa e retira o que não está mais disponível', async () => {
+      semear('r1', 'Cantina', [item('p1', 'Lasanha', 30), item('fora', 'Nhoque')]);
+      await abrir();
+      await responder();
+
+      expect(texto()).toContain('Nhoque não está mais disponível e saiu da sacola.');
+      expect(painel()).not.toContain('NhoqueR$');
+      expect([...tela().querySelectorAll('dd')].map(limpo)).toEqual([
+        'R$ 42,00',
+        'R$ 7,90',
+        'R$ 49,90',
+      ]);
+    });
+
+    it('não mexe na sacola quando a consulta falha', async () => {
+      semear('r1', 'Cantina', [item('p1', 'Lasanha')]);
+      await abrir();
+      consulta().flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      expect(guardada().itens).toHaveLength(1);
+    });
+
+    it('descarta a sacola do restaurante que deixou de existir', async () => {
+      semear('r1', 'Cantina', [item('p1', 'Lasanha')]);
+      await abrir();
+      consulta().flush({}, { status: 404, statusText: 'x' });
+      await estabilizar();
+
+      expect(texto()).toContain('A sacola que era deste restaurante foi descartada.');
+      expect(localStorage.getItem('fominha.sacola')).toBeNull();
+    });
+
+    it('fechado, não deixa somar, mas deixa diminuir', async () => {
+      semear('r1', 'Cantina', [item('p1', 'Lasanha')]);
+      await abrir();
+      await responder({ ...CARDAPIO, restaurante: { ...RESTAURANTE, aberto: false } });
+
+      expect(botao('Adicionar Lasanha à sacola').disabled).toBe(true);
+      expect(botao('Aumentar quantidade de Lasanha').disabled).toBe(true);
+      expect(botao('Diminuir quantidade de Lasanha').disabled).toBe(false);
+    });
+
+    it('é apagada pelo "Sair"', async () => {
+      semear('r1', 'Cantina', [item('p1', 'Lasanha')]);
+      await abrir(token('ENTREGADOR'));
+      await responder();
+      await clicar('Sair');
+
+      expect(painel()).toContain('Sua sacola está vazia.');
+      expect(localStorage.getItem('fominha.sacola')).toBeNull();
+    });
   });
 });
