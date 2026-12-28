@@ -3,7 +3,9 @@
 <main>
   <div>
     @if (resumo(); as r) {
-      <a [routerLink]="['/restaurantes', r.restaurante.codigo]">← Voltar ao cardápio</a>
+      <a class="voltar" [routerLink]="['/restaurantes', r.restaurante.codigo]"
+        >← Voltar ao cardápio</a
+      >
     }
     <h1 tabindex="-1">Finalizar pedido</h1>
   </div>
@@ -13,7 +15,13 @@
     <button mat-stroked-button type="button" (click)="sair()">Sair</button>
   } @else {
     @if (avisoDoEnvio(); as aviso) {
-      <p class="erro-geral" role="alert" tabindex="-1">{{ aviso }}</p>
+      <p class="erro-geral" role="alert" tabindex="-1">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v5M12 16.5v.01" />
+        </svg>
+        <span>{{ aviso }}</span>
+      </p>
       @if (incerto()) {
         <button
           mat-stroked-button
@@ -176,13 +184,14 @@
             <ul>
               @for (i of r.itens; track i.codigo) {
                 <li>
-                  <div class="linha">
-                    <span>{{ i.quantidade }}× {{ i.nome }}</span>
-                    <span>{{ i.valor }}</span>
-                  </div>
-                  @if (i.observacao) {
-                    <span class="apoio">Obs.: {{ i.observacao }}</span>
-                  }
+                  <span class="quantidade">{{ i.quantidade }}×</span>&ngsp;
+                  <span class="item">
+                    {{ i.nome }}
+                    @if (i.observacao) {
+                      <span class="apoio">Obs.: {{ i.observacao }}</span>
+                    }
+                  </span>
+                  <span class="valor">{{ i.valor }}</span>
                 </li>
               }
             </ul>

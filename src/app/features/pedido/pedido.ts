@@ -1,6 +1,14 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  afterNextRender,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -110,6 +118,11 @@ export class Pedido {
   });
 
   constructor() {
+    // O que foi acionado para chegar aqui já não existe: o foco começa no título. Na página
+    // recém-aberta nada se perdeu, e o contorno no título sobraria.
+    if (inject(Router).navigated) {
+      afterNextRender(() => this.tela.querySelector('h1')!.focus());
+    }
     const sessao = inject(Sessao);
     const usuario = sessao.atual();
     if (usuario) vigiarVencimento(usuario.venceEm);

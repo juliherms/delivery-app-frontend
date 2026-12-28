@@ -170,6 +170,11 @@ export class Pagamento {
   });
 
   constructor() {
+    // O que foi acionado para chegar aqui já não existe: o foco começa no título. Na página
+    // recém-aberta nada se perdeu, e o contorno no título sobraria.
+    if (inject(Router).navigated) {
+      afterNextRender(() => this.tela.querySelector('h1')!.focus());
+    }
     const sessao = inject(Sessao);
     const usuario = sessao.atual();
     if (usuario) vigiarVencimento(usuario.venceEm);

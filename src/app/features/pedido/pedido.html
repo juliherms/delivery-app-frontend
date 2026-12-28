@@ -42,13 +42,14 @@
       <ul>
         @for (i of p.itens; track $index) {
           <li>
-            <div class="linha">
-              <span>{{ i.quantidade }}× {{ i.nomeProduto }}</span>
-              <span>{{ i.valor }}</span>
-            </div>
-            @if (i.observacao) {
-              <span class="apoio">Obs.: {{ i.observacao }}</span>
-            }
+            <span class="quantidade">{{ i.quantidade }}×</span>&ngsp;
+            <span class="item">
+              {{ i.nomeProduto }}
+              @if (i.observacao) {
+                <span class="apoio">Obs.: {{ i.observacao }}</span>
+              }
+            </span>
+            <span class="valor">{{ i.valor }}</span>
           </li>
         }
       </ul>

@@ -1,0 +1,135 @@
+/* Estilo comum de "Finalizar pedido" e da confirmação, medidas do mockup. */
+:host {
+  display: block;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  margin: 0 auto;
+  padding: 32px 24px 56px;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+
+h1 {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 500;
+
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+h2 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.cartao {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e6d7d2;
+  border-radius: 16px;
+}
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 22px;
+
+  .quantidade {
+    color: #53433f;
+  }
+
+  .item {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .apoio {
+    display: block;
+  }
+
+  /* O preço não se parte: quem quebra é o nome. */
+  .valor {
+    white-space: nowrap;
+  }
+}
+
+.apoio {
+  color: #53433f;
+  font-size: 13px;
+}
+
+.aviso {
+  align-self: stretch;
+  padding: 16px;
+  border-radius: 12px;
+  background: #ede0dc;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+a:not([mat-flat-button]) {
+  color: #a33a12;
+
+  &:hover {
+    color: #7a2a0c;
+  }
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #e6d7d2;
+  font-size: 14px;
+  line-height: 20px;
+
+  dt {
+    color: #53433f;
+  }
+
+  .total {
+    color: inherit;
+    font-size: 18px;
+    font-weight: 500;
+  }
+
+  dd.total {
+    font-weight: 700;
+  }
+}
+
+/* O indicador de foco do Material é quase invisível sobre a cor da marca. */
+button[mat-flat-button]:focus-visible {
+  outline: 2px solid #a33a12;
+  outline-offset: 2px;
+}
