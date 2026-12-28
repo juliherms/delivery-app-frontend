@@ -21,7 +21,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
 import { ClienteApi } from '../../core/api/cliente-api';
 import { EnderecoResponse } from '../../core/api/endereco.models';
-import { CriarPedidoRequest } from '../../core/api/pedido.models';
+import { CriarPedidoRequest, FormaPagamento } from '../../core/api/pedido.models';
 import { ProblemDetails } from '../../core/api/problem-details';
 import { RestauranteApi } from '../../core/api/restaurante-api';
 import { lembrarDestino } from '../../core/auth/destino';
@@ -31,9 +31,11 @@ import { EnvioDoPedido, FalhaNoEnvio } from '../../core/pedido/envio-do-pedido';
 import { frasesDosRetirados } from '../../core/sacola/retirados';
 import { Sacola, subtotalDoItem, totais } from '../../core/sacola/sacola';
 import { focarPrimeiroErro, mensagemDeErro } from '../../shared/cadastro/formulario';
+import { Mascara } from '../../shared/mascara';
 import { formatarReais, lerValor } from '../../shared/moeda';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
 import { Topo } from '../../shared/topo/topo';
+import * as v from '../../shared/validadores';
 
 /** O que a API alegou, sem os códigos internos que não dizem nada ao cliente. */
 function motivoDaRecusa({ error }: HttpErrorResponse): string {
@@ -44,6 +46,15 @@ function motivoDaRecusa({ error }: HttpErrorResponse): string {
   return frases.map((f) => f.replace(/\.?$/, '.')).join(' ');
 }
 
+/** Caminho do campo na API → campo da tela. */
+const CAMPOS = {
+  trocoPara: 'troco',
+  'cartao.numero': 'numero',
+  'cartao.validade': 'validade',
+  'cartao.cvv': 'cvv',
+  'cartao.titular': 'titular',
+} as const;
+
 /** Onde o cliente escolhe como pagar e confirma o pedido. */
 @Component({
   selector: 'app-pagamento',
@@ -51,6 +62,7 @@ function motivoDaRecusa({ error }: HttpErrorResponse): string {
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    Mascara,
     ReactiveFormsModule,
     RouterLink,
     Topo,
@@ -104,6 +116,9 @@ export class Pagamento {
     if (this.incerto()) return 'Não sabemos se o pedido foi registrado.';
     const falha = this.falhaNoEnvio();
     if (falha?.tipo === 'nao-criado') return 'Não foi possível enviar o pedido. Tente de novo.';
+    if (falha?.tipo === 'cartao-recusado') {
+      return 'Pagamento recusado. Tente outro cartão ou outra forma de pagamento.';
+    }
     if (falha?.tipo !== 'recusado') return null;
     const motivo = this.retirados() || motivoDaRecusa(falha.erro);
     return ['Não foi possível enviar o pedido.', motivo, 'Nada foi cobrado nem registrado.']
@@ -117,7 +132,11 @@ export class Pagamento {
   protected readonly form = inject(NonNullableFormBuilder).group({
     troco: ['', (controle: AbstractControl<string>) => this.validarTroco(controle.value)],
     semTroco: false,
-    forma: 'DINHEIRO' as 'DINHEIRO' | 'PIX',
+    forma: 'DINHEIRO' as FormaPagamento,
+    numero: [{ value: '', disabled: true }, v.numeroDoCartao],
+    validade: [{ value: '', disabled: true }, v.validadeDoCartao],
+    cvv: [{ value: '', disabled: true }, v.cvv],
+    titular: [{ value: '', disabled: true }, v.obrigatorio],
   });
 
   private readonly codigo = computed(() => this.sacola.atual()?.restaurante.codigo);
@@ -173,21 +192,26 @@ export class Pagamento {
       this.resumo();
       untracked(() => this.form.controls.troco.updateValueAndValidity());
     });
-    // O troco só existe em dinheiro, e só quando se precisa dele.
+    // Cada forma tem os seus campos: os das outras não bloqueiam o envio.
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      const { troco } = this.form.controls;
       const { forma, semTroco } = this.form.getRawValue();
-      const dispensado = forma !== 'DINHEIRO' || semTroco;
-      if (dispensado === troco.disabled) return;
-      if (dispensado) troco.disable();
-      else troco.enable();
+      const { troco, numero, validade, cvv, titular } = this.form.controls;
+      const habilitar = (controle: AbstractControl, sim: boolean) => {
+        if (sim === controle.enabled) return;
+        if (sim) controle.enable();
+        else controle.disable();
+      };
+      habilitar(troco, forma === 'DINHEIRO' && !semTroco);
+      for (const campo of [numero, validade, cvv, titular]) {
+        habilitar(campo, forma === 'CARTAO_CREDITO');
+      }
     });
 
     if (this.topo.perfil() === 'Cliente') this.carregarEndereco();
   }
 
-  protected erroNoTroco(): string {
-    return mensagemDeErro(this.form.controls.troco);
+  protected erro(campo: keyof typeof this.form.controls): string {
+    return mensagemDeErro(this.form.controls[campo]);
   }
 
   protected tentarEndereco(): void {
@@ -211,7 +235,7 @@ export class Pagamento {
     if (this.form.invalid) return focarPrimeiroErro(this.tela, this.form);
     this.anunciar('Enviando o pedido…');
 
-    const { troco, semTroco, forma } = this.form.getRawValue();
+    const { troco, semTroco, forma, numero, validade, cvv, titular } = this.form.getRawValue();
     const request: CriarPedidoRequest = {
       restauranteCodigo: sacola.restaurante.codigo,
       formaPagamento: forma,
@@ -221,6 +245,14 @@ export class Pagamento {
         ...(observacao.trim() && { observacao: observacao.trim() }),
       })),
       ...(forma === 'DINHEIRO' && !semTroco && { trocoPara: lerValor(troco)! }),
+      ...(forma === 'CARTAO_CREDITO' && {
+        cartao: {
+          numero: numero.replace(/ /g, ''),
+          validade: validade.trim(),
+          cvv: cvv.trim(),
+          titular: titular.trim(),
+        },
+      }),
     };
     this.acompanhar(this.envio.enviar(request, totais(sacola).total));
   }
@@ -240,10 +272,19 @@ export class Pagamento {
     const { status, error } = falha.erro;
     // No 401 o interceptor já encerra a sessão e leva ao login.
     if (status === 401) return;
-    const troco = (error as ProblemDetails | null)?.errors?.find((e) => e.campo === 'trocoPara');
-    if (status === 400 && troco) {
-      this.form.controls.troco.setErrors({ mensagem: troco.mensagem });
-      this.form.controls.troco.markAsTouched();
+    const erros = (error as ProblemDetails | null)?.errors ?? [];
+    const nosCampos = erros
+      .flatMap(
+        ({ campo, mensagem }) =>
+          campo in CAMPOS ? [{ campo: CAMPOS[campo as keyof typeof CAMPOS], mensagem }] : [],
+        // Campo de outra forma de pagamento está fora da tela: o aviso vai para o topo.
+      )
+      .filter(({ campo }) => this.form.controls[campo].enabled);
+    if (status === 400 && nosCampos.length) {
+      for (const { campo, mensagem } of nosCampos) {
+        this.form.controls[campo].setErrors({ mensagem });
+        this.form.controls[campo].markAsTouched();
+      }
       return focarPrimeiroErro(this.tela, this.form);
     }
     const codigo = this.sacola.atual()?.restaurante.codigo;

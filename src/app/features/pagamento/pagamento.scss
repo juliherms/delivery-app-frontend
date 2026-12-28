@@ -153,11 +153,8 @@ legend {
   font-weight: 500;
 }
 
-.opcao:not(.desativada) {
-  cursor: pointer;
-}
-
 .opcao {
+  cursor: pointer;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -167,7 +164,7 @@ legend {
   font-size: 15px;
   line-height: 22px;
 
-  > span:not(.chip) {
+  > span {
     flex: 1;
     min-width: 0;
   }
@@ -186,21 +183,6 @@ legend {
   padding: 15px;
   border: 2px solid #a33a12;
   background: #fff4f0;
-}
-
-.desativada {
-  background: #f8f1ee;
-  color: #6e5e59;
-}
-
-.chip {
-  padding: 0 10px;
-  border-radius: 8px;
-  background: #ede0dc;
-  color: #3f302c;
-  font-size: 12px;
-  line-height: 24px;
-  white-space: nowrap;
 }
 
 .troco {
@@ -223,4 +205,20 @@ button[mat-flat-button]:focus-visible {
 
 aside button[mat-flat-button] {
   align-self: stretch;
+}
+
+.cartao-de-credito {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+  padding-top: 8px;
+
+  mat-form-field {
+    flex: 1 1 140px;
+  }
+
+  .largo {
+    flex-basis: 100%;
+  }
 }

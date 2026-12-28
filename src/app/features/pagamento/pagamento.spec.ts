@@ -214,7 +214,7 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
     expect(formas.map((f) => [f.checked, f.disabled])).toEqual([
       [true, false],
       [false, false],
-      [false, true],
+      [false, false],
     ]);
     expect(limpo(tela().querySelector('h2')!)).toBe('Cantina');
     expect(texto()).toContain('2× Lasanha');
@@ -930,6 +930,223 @@ describe('Ir para pagamento', { timeout: 15_000 }, () => {
 
       expect(alerta()).toBe('Não foi possível enviar o pedido. Tente de novo.');
       expect(botao().getAttribute('aria-disabled')).not.toBe('true');
+    });
+  });
+
+  describe('cartão de crédito', () => {
+    const RECUSADO = 'Pagamento recusado. Tente outro cartão ou outra forma de pagamento.';
+    const CARTAO = {
+      numero: '4111 1111 1111 0000',
+      validade: '12/2030',
+      cvv: '987',
+      titular: 'ANA SOUZA',
+    };
+    const resposta = (status: string) => ({
+      ...PEDIDO,
+      formaPagamento: 'CARTAO_CREDITO',
+      status: status === 'RECUSADO' ? 'CANCELADO' : 'CONFIRMADO',
+      pagamento: { status, ultimos4Digitos: '1111', bandeira: 'VISA' },
+    });
+    const posts = () => http.match((r) => r.method === 'POST' && r.url === '/api/v1/pedidos');
+    const campo = (nome: string) =>
+      tela().querySelector<HTMLInputElement>(`[formcontrolname=${nome}]`)!;
+    const alerta = () => limpo(tela().querySelector('[role=alert]') ?? document.createElement('p'));
+    const botao = () => tela().querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const forma = async (valor: string) => {
+      tela().querySelector<HTMLInputElement>(`input[value=${valor}]`)!.click();
+      await estabilizar();
+    };
+
+    async function preencher(mudancas: Partial<typeof CARTAO> = {}) {
+      semear();
+      logar('CLIENTE');
+      await ir('/pagamento');
+      nome();
+      await consultar();
+      await forma('CARTAO_CREDITO');
+      for (const [chave, valor] of Object.entries({ ...CARTAO, ...mudancas })) {
+        digitar(chave, valor);
+      }
+      await estabilizar();
+      botao().click();
+      await estabilizar();
+    }
+
+    /** Tudo o que fica no navegador e no endereço. */
+    const guardado = () => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, url()]);
+    function semDadosDoCartao() {
+      for (const dado of ['4111111111110000', '4111 1111', '12/2030', '987', 'ANA SOUZA']) {
+        // O instante da tentativa guardada pode conter os dígitos do CVV por acaso.
+        expect(guardado().replace(/desde\\":\d+/g, '')).not.toContain(dado);
+      }
+    }
+
+    it.each([
+      ['numero', '4111', 'O número do cartão tem de 13 a 19 dígitos.'],
+      ['numero', '', 'Campo obrigatório.'],
+      ['validade', '13/2030', 'Informe a validade como MM/AAAA.'],
+      ['validade', '01/2020', 'Cartão vencido.'],
+      ['cvv', '12', 'O CVV tem 3 ou 4 dígitos.'],
+      ['titular', ' ', 'Campo obrigatório.'],
+    ])('com %s "%s", mostra o erro e não envia', async (chave, valor, erro) => {
+      await preencher({ [chave]: valor });
+
+      expect(texto()).toContain(erro);
+      expect(document.activeElement).toBe(campo(chave));
+      expect(posts()).toHaveLength(0);
+    });
+
+    it('envia o cartão sem guardá-lo, e mostra os 4 últimos dígitos e a bandeira', async () => {
+      await preencher();
+      expect(tela().querySelector('[formcontrolname=troco]')).toBeNull();
+      semDadosDoCartao();
+      const [post] = posts();
+      expect(post.request.body.formaPagamento).toBe('CARTAO_CREDITO');
+      expect(post.request.body.cartao).toEqual({ ...CARTAO, numero: '4111111111110000' });
+      expect(post.request.body).not.toHaveProperty('trocoPara');
+
+      post.flush(resposta('APROVADO'), { status: 201, statusText: 'x' });
+      await vi.waitFor(() => expect(url()).toBe('/pedidos/ped-1'));
+      await estabilizar();
+      nome();
+      http.expectOne('/api/v1/pedidos/ped-1').flush(resposta('APROVADO'));
+      await estabilizar();
+
+      expect(texto()).toContain('Cartão de crédito · VISA final 1111');
+      expect(localStorage.getItem('fominha.sacola')).toBeNull();
+      semDadosDoCartao();
+    });
+
+    it('recusado: fica na tela com a sacola e o formulário, e o dinheiro vai sem cartão', async () => {
+      await preencher();
+      posts()[0].flush(resposta('RECUSADO'), { status: 201, statusText: 'x' });
+      await estabilizar();
+
+      expect(url()).toBe('/pagamento');
+      expect(alerta()).toBe(RECUSADO);
+      expect(document.activeElement).toBe(tela().querySelector('[role=alert]'));
+      expect(texto()).toContain('2× Lasanha');
+      expect(campo('numero').value).toBe(CARTAO.numero);
+      semDadosDoCartao();
+
+      await forma('DINHEIRO');
+      tela().querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+      await estabilizar();
+      botao().click();
+      await estabilizar();
+      const [post] = posts();
+      expect(post.request.body.formaPagamento).toBe('DINHEIRO');
+      expect(post.request.body).not.toHaveProperty('cartao');
+    });
+
+    const resumo = (codigo: string, status: string) => ({
+      codigo,
+      restaurante: { codigo: 'r1', nome: 'Cantina' },
+      formaPagamento: 'CARTAO_CREDITO',
+      status,
+      total: 91.9,
+      criadoEm: new Date().toISOString(),
+    });
+    async function conferencia(content: object[] | null) {
+      const pedido = http.expectOne((r) => r.method === 'GET' && r.url === '/api/v1/pedidos');
+      if (content) pedido.flush({ content, page: 0, size: 20, totalElements: content.length });
+      else pedido.error(new ProgressEvent('error'));
+      await estabilizar();
+    }
+    async function detalhe(codigo: string, status: string) {
+      http.expectOne(`/api/v1/pedidos/${codigo}`).flush({ ...resposta(status), codigo });
+      await estabilizar();
+    }
+    async function semResposta() {
+      posts()[0].error(new ProgressEvent('error'));
+      await estabilizar();
+    }
+
+    it('sem resposta, a conferência reconhece a recusa e não a conta de novo', async () => {
+      await preencher();
+      await semResposta();
+      await conferencia([resumo('recusado-1', 'CANCELADO')]);
+      await detalhe('recusado-1', 'RECUSADO');
+
+      expect(alerta()).toBe(RECUSADO);
+      // Vale também depois de recarregar a página.
+      expect(sessionStorage.getItem('fominha.pedidos-recusados')).toContain('recusado-1');
+      expect(url()).toBe('/pagamento');
+      expect(localStorage.getItem('fominha.sacola')).not.toBeNull();
+
+      botao().click();
+      await estabilizar();
+      await semResposta();
+      await conferencia([resumo('recusado-1', 'CANCELADO')]);
+      expect(alerta()).toBe('Não foi possível enviar o pedido. Tente de novo.');
+    });
+
+    it('sem resposta, um pedido aprovado e depois cancelado não passa por recusado', async () => {
+      await preencher();
+      await semResposta();
+      await conferencia([resumo('ped-1', 'CANCELADO')]);
+      await detalhe('ped-1', 'ESTORNADO');
+
+      await vi.waitFor(() => expect(url()).toBe('/pedidos/ped-1'));
+      expect(localStorage.getItem('fominha.sacola')).toBeNull();
+
+      await estabilizar();
+      nome();
+      http.expectOne('/api/v1/pedidos/ped-1').flush(resposta('ESTORNADO'));
+    });
+
+    it('sem o detalhe do pedido cancelado, o resultado fica por conferir', async () => {
+      await preencher();
+      await semResposta();
+      await conferencia([resumo('ped-1', 'CANCELADO')]);
+      http.expectOne('/api/v1/pedidos/ped-1').error(new ProgressEvent('error'));
+      await estabilizar();
+
+      expect(alerta()).toBe('Não sabemos se o pedido foi registrado.');
+      expect(sessionStorage.getItem('fominha.pedido-sem-resposta')).not.toBeNull();
+    });
+
+    it('avisa no topo o erro do cartão que chega com outra forma escolhida', async () => {
+      await preencher();
+      await forma('PIX');
+      posts()[0].flush(
+        { errors: [{ campo: 'cartao.validade', mensagem: 'Cartão vencido na operadora.' }] },
+        { status: 400, statusText: 'x' },
+      );
+      await estabilizar();
+
+      expect(tela().querySelector('[role=alert]')).not.toBeNull();
+      expect(document.activeElement).toBe(tela().querySelector('[role=alert]'));
+    });
+
+    it('aceita o cartão que vence no mês corrente', async () => {
+      const [ano, mes] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' })
+        .format(new Date())
+        .split('-');
+      await preencher({ validade: `${mes}/${ano}` });
+
+      expect(posts()).toHaveLength(1);
+    });
+
+    it('com a conferência falhando, o que fica guardado não tem o cartão', async () => {
+      await preencher();
+      await semResposta();
+      await conferencia(null);
+
+      expect(alerta()).toBe('Não sabemos se o pedido foi registrado.');
+      semDadosDoCartao();
+    });
+
+    it('mostra no campo o erro que a API der sobre o cartão', async () => {
+      await preencher();
+      posts()[0].flush(
+        { errors: [{ campo: 'cartao.validade', mensagem: 'Cartão vencido na operadora.' }] },
+        { status: 400, statusText: 'x' },
+      );
+      await estabilizar();
+
+      expect(texto()).toContain('Cartão vencido na operadora.');
+      expect(document.activeElement).toBe(campo('validade'));
     });
   });
 

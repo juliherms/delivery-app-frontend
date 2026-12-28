@@ -20,6 +20,8 @@ export interface CriarPedidoRequest {
   formaPagamento: FormaPagamento;
   itens: { produtoCodigo: string; quantidade: number; observacao?: string }[];
   trocoPara?: number;
+  /** Só existe durante o envio: nunca é guardado no navegador. */
+  cartao?: { numero: string; validade: string; cvv: string; titular: string };
 }
 
 /** Os campos ausentes na resposta são os que não se aplicam. */
@@ -44,6 +46,8 @@ export interface PedidoResponse {
     trocoPara?: number;
     codigoPix?: string;
     expiraEm?: string;
+    ultimos4Digitos?: string;
+    bandeira?: string;
   };
 }
 
@@ -52,6 +56,7 @@ export interface PedidoResumo {
   codigo: string;
   restaurante: { codigo: string; nome: string };
   formaPagamento: FormaPagamento;
+  status: StatusPedido;
   total: number;
   criadoEm: string;
 }

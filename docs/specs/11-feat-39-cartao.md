@@ -18,7 +18,7 @@ Plano: `docs/specs/11-finalizar-pedido.md`. Tela: `Checkout.dc.html`.
 - Os dados nunca são guardados no navegador.
 - Aprovado: confirmação com os 4 últimos dígitos e a bandeira.
 - Recusado (`201` com pagamento `RECUSADO`): fica na tela com "Pagamento recusado. Tente outro cartão ou outra forma de pagamento.", sacola e formulário intactos. O pedido cancelado fica registrado na API.
-- A conferência de envio sem resposta também reconhece a recusa. Sem mockup: segue o estilo da tela.
+- A conferência de envio sem resposta também reconhece a recusa, mas só depois de ler o pagamento `RECUSADO` no detalhe do pedido: um pedido aprovado e depois cancelado não é recusa. Sem mockup: segue o estilo da tela.
 
 ## Aceite
 

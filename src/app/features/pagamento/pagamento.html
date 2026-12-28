@@ -88,17 +88,66 @@
                   <span class="apoio">O código aparece depois de confirmar.</span>
                 </span>
               </label>
-              <label class="opcao desativada">
-                <input type="radio" name="forma" disabled />
-                <span>Cartão de crédito</span>
-                <span class="chip">Em breve</span>
+              <label class="opcao" [class.marcada]="form.controls.forma.value === 'CARTAO_CREDITO'">
+                <input type="radio" name="forma" formControlName="forma" value="CARTAO_CREDITO" />
+                <span>
+                  <strong>Cartão de crédito</strong>
+                  <span class="apoio">Cobrado ao confirmar o pedido.</span>
+                </span>
               </label>
+              @if (form.controls.forma.value === 'CARTAO_CREDITO') {
+                <div class="cartao-de-credito">
+                  <mat-form-field appearance="outline" class="largo">
+                    <mat-label>Número do cartão</mat-label>
+                    <input
+                      matInput
+                      formControlName="numero"
+                      inputmode="numeric"
+                      autocomplete="cc-number"
+                      maxlength="23"
+                    />
+                    <mat-error>{{ erro('numero') }}</mat-error>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Validade (MM/AAAA)</mat-label>
+                    <input
+                      matInput
+                      formControlName="validade"
+                      appMascara="validade"
+                      autocomplete="off"
+                      inputmode="numeric"
+                    />
+                    <mat-error>{{ erro('validade') }}</mat-error>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>CVV</mat-label>
+                    <input
+                      matInput
+                      formControlName="cvv"
+                      inputmode="numeric"
+                      autocomplete="cc-csc"
+                      maxlength="4"
+                    />
+                    <mat-error>{{ erro('cvv') }}</mat-error>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="largo">
+                    <mat-label>Nome no cartão</mat-label>
+                    <input
+                      matInput
+                      formControlName="titular"
+                      autocomplete="cc-name"
+                      maxlength="120"
+                    />
+                    <mat-error>{{ erro('titular') }}</mat-error>
+                  </mat-form-field>
+                </div>
+              }
               @if (form.controls.forma.value === 'DINHEIRO') {
                 <div class="troco">
                   <mat-form-field appearance="outline">
                     <mat-label>Troco para (R$)</mat-label>
                     <input matInput formControlName="troco" inputmode="decimal" />
-                    <mat-error>{{ erroNoTroco() }}</mat-error>
+                    <mat-error>{{ erro('troco') }}</mat-error>
                   </mat-form-field>
                   <label
                     ><input type="checkbox" formControlName="semTroco" /> Não preciso de
