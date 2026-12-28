@@ -1,9 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, expand, reduce } from 'rxjs';
-import { Categoria, CategoriaRequest, PaginaProdutos, Produto } from './cardapio.models';
+import {
+  Categoria,
+  CategoriaRequest,
+  PaginaProdutos,
+  Produto,
+  ProdutoRequest,
+} from './cardapio.models';
 
 const CATEGORIAS = '/api/v1/restaurantes/me/categorias';
+const PRODUTOS = '/api/v1/restaurantes/me/produtos';
 
 /** O maior tamanho de página que a API aceita. */
 const POR_PAGINA = 100;
@@ -31,12 +38,24 @@ export class CardapioApi {
   /** Todos os produtos, página por página: só emite quando a última chega. */
   produtos(): Observable<Produto[]> {
     const pagina = (page: number) =>
-      this.http.get<PaginaProdutos>('/api/v1/restaurantes/me/produtos', {
+      this.http.get<PaginaProdutos>(PRODUTOS, {
         params: { page, size: POR_PAGINA },
       });
     return pagina(0).pipe(
       expand((p) => ((p.page + 1) * p.size < p.totalElements ? pagina(p.page + 1) : EMPTY)),
       reduce((todos, p) => todos.concat(p.content), [] as Produto[]),
     );
+  }
+
+  criarProduto(dados: ProdutoRequest): Observable<Produto> {
+    return this.http.post<Produto>(PRODUTOS, dados);
+  }
+
+  alterarProduto(codigo: string, dados: ProdutoRequest): Observable<Produto> {
+    return this.http.put<Produto>(`${PRODUTOS}/${codigo}`, dados);
+  }
+
+  apagarProduto(codigo: string): Observable<void> {
+    return this.http.delete<void>(`${PRODUTOS}/${codigo}`);
   }
 }

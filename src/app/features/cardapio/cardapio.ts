@@ -15,7 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarRef } from '@angular/material/snack-bar';
-import { Subscription, filter, forkJoin } from 'rxjs';
+import { Observable, Subscription, filter, forkJoin } from 'rxjs';
 import { CardapioApi } from '../../core/api/cardapio-api';
 import { Categoria, Produto } from '../../core/api/cardapio.models';
 import { Sessao } from '../../core/auth/sessao';
@@ -24,10 +24,40 @@ import { formatarReais } from '../../shared/moeda';
 import { MenuRestaurante } from '../../shared/restaurante/menu-restaurante';
 import { CategoriaForm } from './categoria-form';
 import { ConfirmarExclusao } from './confirmar-exclusao';
+import { ProdutoForm } from './produto-form';
+
+/** O formulário aberto: só há um por vez. */
+type Formulario =
+  | { tipo: 'categoria'; categoria: Categoria | null }
+  | { tipo: 'produto'; produto: Produto | null; categoriaInicial: string };
+
+interface Dados {
+  categorias: Categoria[];
+  produtos: Produto[];
+}
+
+/** O que identifica o item em edição; um item novo não tem código. */
+function alvo(f: Formulario): string {
+  return `${f.tipo} ${(f.tipo === 'categoria' ? f.categoria : f.produto)?.codigo}`;
+}
+
+/** Troca o item de mesmo código, ou o acrescenta ao fim. */
+function comItem<T extends { codigo: string }>(lista: T[], item: T): T[] {
+  return lista.some((i) => i.codigo === item.codigo)
+    ? lista.map((i) => (i.codigo === item.codigo ? item : i))
+    : [...lista, item];
+}
+
+interface Exclusao {
+  chamada: () => Observable<void>;
+  remover: () => void;
+  /** O que dizer no 422; só categorias são recusadas. */
+  recusa?: string;
+}
 
 @Component({
   selector: 'app-cardapio',
-  imports: [CategoriaForm, MenuRestaurante, MatButtonModule],
+  imports: [CategoriaForm, ProdutoForm, MenuRestaurante, MatButtonModule],
   templateUrl: './cardapio.html',
   styleUrls: [
     '../../shared/restaurante/layout.scss',
@@ -43,7 +73,8 @@ export class Cardapio {
   private readonly injector = inject(Injector);
   private readonly dialogos = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
-  private readonly formularioAberto = viewChild(CategoriaForm);
+  private readonly formularioDeCategoria = viewChild(CategoriaForm);
+  private readonly formularioDeProduto = viewChild(ProdutoForm);
   private busca?: Subscription;
   private confirmacao?: MatDialogRef<ConfirmarExclusao, boolean>;
   private aviso?: MatSnackBarRef<unknown>;
@@ -51,11 +82,12 @@ export class Cardapio {
   /** Quem abriu o formulário, para receber o foco de volta. */
   private origem?: HTMLElement;
 
-  private readonly cardapio = signal<{ categorias: Categoria[]; produtos: Produto[] } | null>(null);
+  private readonly cardapio = signal<Dados | null>(null);
   protected readonly falhou = signal(false);
   private readonly escolhida = signal<string | null>(null);
   /** Um objeto novo a cada abertura: é o que faz o formulário recomeçar. */
-  protected readonly formulario = signal<{ categoria: Categoria | null } | null>(null);
+  protected readonly formulario = signal<Formulario | null>(null);
+  protected readonly listaDeCategorias = computed(() => this.cardapio()?.categorias ?? null);
 
   protected readonly categorias = computed(() => {
     const cardapio = this.cardapio();
@@ -67,7 +99,7 @@ export class Cardapio {
       ordem: c.ordemExibicao ?? '—',
       produtos: cardapio.produtos
         .filter((p) => p.categoriaCodigo === c.codigo)
-        .map((p) => ({ ...p, preco: formatarReais(p.preco) })),
+        .map((p) => ({ ...p, dados: p, preco: formatarReais(p.preco) })),
     }));
   });
 
@@ -92,13 +124,24 @@ export class Cardapio {
     this.escolhida.set(codigo);
   }
 
-  protected abrirFormulario(categoria: Categoria | null, origem: EventTarget | null): void {
-    const aberto = this.formularioAberto();
+  protected editarCategoria(categoria: Categoria | null, origem: EventTarget | null): void {
+    this.abrirFormulario({ tipo: 'categoria', categoria }, origem);
+  }
+
+  protected editarProduto(produto: Produto | null, origem: EventTarget | null): void {
+    const categoria = this.selecionada();
+    // Sem categorias o botão fica desativado, mas continua clicável.
+    if (!categoria) return;
+    this.abrirFormulario({ tipo: 'produto', produto, categoriaInicial: categoria.codigo }, origem);
+  }
+
+  private abrirFormulario(novo: Formulario, origem: EventTarget | null): void {
+    const aberto = this.formularioDeCategoria() ?? this.formularioDeProduto();
     if (aberto?.salvando()) return;
     this.origem = origem as HTMLElement;
     const atual = this.formulario();
-    if (atual && atual.categoria?.codigo === categoria?.codigo) return aberto?.focar();
-    this.formulario.set({ categoria });
+    if (atual && alvo(atual) === alvo(novo)) return aberto?.focar();
+    this.formulario.set(novo);
   }
 
   protected fecharFormulario(): void {
@@ -106,56 +149,87 @@ export class Cardapio {
     this.focar(this.origem);
   }
 
-  protected aoSalvar(categoria: Categoria): void {
-    this.escolhida.set(categoria.codigo);
+  protected aoSalvarCategoria(categoria: Categoria): void {
+    this.aoSalvar(categoria.codigo, (c) => ({
+      ...c,
+      categorias: comItem(c.categorias, categoria),
+    }));
+  }
+
+  protected aoSalvarProduto(produto: Produto): void {
+    this.aoSalvar(produto.categoriaCodigo, (c) => ({
+      ...c,
+      produtos: comItem(c.produtos, produto),
+    }));
+  }
+
+  private aoSalvar(categoria: string, mudar: (dados: Dados) => Dados): void {
+    this.escolhida.set(categoria);
     // Já na lista, para um formulário reaberto antes da nova busca não partir de dados antigos.
-    this.mudarCategorias((lista) =>
-      lista.some((c) => c.codigo === categoria.codigo)
-        ? lista.map((c) => (c.codigo === categoria.codigo ? categoria : c))
-        : [...lista, categoria],
-    );
+    this.mudar(mudar);
     this.fecharFormulario();
     this.buscar();
   }
 
   protected aoSumir(): void {
-    this.remover(this.formulario()!.categoria!.codigo);
+    const atual = this.formulario()!;
+    // De um produto, pode ter sumido ele ou a categoria escolhida: só a nova busca diz qual.
+    if (atual.tipo === 'categoria') this.removerCategoria(atual.categoria!.codigo);
     this.avisar('Esse item não existe mais.');
     this.buscar();
   }
 
-  protected pedirExclusao(categoria: Categoria, origem: EventTarget | null): void {
-    if (this.apagando.has(categoria.codigo)) return;
+  protected excluirCategoria(categoria: Categoria, origem: EventTarget | null): void {
+    this.confirmarExclusao(categoria, origem as HTMLElement, {
+      chamada: () => this.api.apagarCategoria(categoria.codigo),
+      remover: () => this.removerCategoria(categoria.codigo),
+      recusa: `Não dá para apagar “${categoria.nome}”: a categoria ainda tem produtos.`,
+    });
+  }
+
+  protected excluirProduto(produto: Produto, origem: EventTarget | null): void {
+    this.confirmarExclusao(produto, origem as HTMLElement, {
+      chamada: () => this.api.apagarProduto(produto.codigo),
+      remover: () => this.removerProduto(produto.codigo),
+    });
+  }
+
+  private confirmarExclusao(
+    { codigo, nome }: { codigo: string; nome: string },
+    origem: HTMLElement,
+    exclusao: Exclusao,
+  ): void {
+    if (this.apagando.has(codigo)) return;
     this.confirmacao = this.dialogos.open(ConfirmarExclusao, {
-      data: { nome: categoria.nome },
+      data: { nome },
       maxWidth: 'min(480px, 100vw - 32px)',
     });
     this.confirmacao
       .afterClosed()
       .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.apagar(categoria, origem as HTMLElement));
+      .subscribe(() => this.apagar(codigo, origem, exclusao));
   }
 
-  private apagar({ codigo, nome }: Categoria, origem: HTMLElement): void {
+  private apagar(codigo: string, origem: HTMLElement, exclusao: Exclusao): void {
     this.apagando.add(codigo);
     this.aviso?.dismiss();
-    this.api
-      .apagarCategoria(codigo)
+    exclusao
+      .chamada()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.apagando.delete(codigo);
-          this.remover(codigo);
+          exclusao.remover();
           this.buscar();
         },
         error: (erro: HttpErrorResponse) => {
           this.apagando.delete(codigo);
           // No 401 o interceptor já encerra a sessão e leva ao login.
           if (erro.status === 401) return;
-          if (erro.status === 422) {
-            this.avisar(`Não dá para apagar “${nome}”: a categoria ainda tem produtos.`, origem);
+          if (erro.status === 422 && exclusao.recusa) {
+            this.avisar(exclusao.recusa, origem);
           } else if (erro.status === 404) {
-            this.remover(codigo);
+            exclusao.remover();
             this.avisar('Esse item não existe mais.');
           } else {
             return this.avisar('Não foi possível apagar. Tente novamente.', origem);
@@ -165,15 +239,37 @@ export class Cardapio {
       });
   }
 
-  /** Tira da tela a categoria que já não existe na API, junto com o formulário que a edita. */
-  private remover(codigo: string): void {
-    this.reporFoco();
-    if (this.formulario()?.categoria?.codigo === codigo) this.formulario.set(null);
-    this.mudarCategorias((lista) => lista.filter((c) => c.codigo !== codigo));
+  private fecharSeSumiu({ produtos }: Dados): void {
+    const atual = this.formulario();
+    if (atual?.tipo !== 'produto' || !atual.produto) return;
+    const { codigo } = atual.produto;
+    if (!produtos.some((p) => p.codigo === codigo)) this.formulario.set(null);
   }
 
-  private mudarCategorias(mudar: (lista: Categoria[]) => Categoria[]): void {
-    this.cardapio.update((c) => c && { ...c, categorias: mudar(c.categorias) });
+  /** Tira da tela o que já não existe na API, junto com o formulário que o edita. */
+  private removerCategoria(codigo: string): void {
+    this.remover(`categoria ${codigo}`, (c) => ({
+      ...c,
+      categorias: c.categorias.filter((i) => i.codigo !== codigo),
+    }));
+  }
+
+  private removerProduto(codigo: string): void {
+    this.remover(`produto ${codigo}`, (c) => ({
+      ...c,
+      produtos: c.produtos.filter((i) => i.codigo !== codigo),
+    }));
+  }
+
+  private remover(chave: string, mudar: (dados: Dados) => Dados): void {
+    this.reporFoco();
+    const atual = this.formulario();
+    if (atual && alvo(atual) === chave) this.formulario.set(null);
+    this.mudar(mudar);
+  }
+
+  private mudar(mudar: (dados: Dados) => Dados): void {
+    this.cardapio.update((c) => c && mudar(c));
   }
 
   /**
@@ -226,6 +322,7 @@ export class Cardapio {
         next: (cardapio) => {
           this.reporFoco();
           this.cardapio.set(cardapio);
+          this.fecharSeSumiu(cardapio);
         },
         error: (erro: HttpErrorResponse) => {
           // No 401 o interceptor já encerra a sessão e leva ao login.

@@ -112,7 +112,7 @@
 
 table {
   width: 100%;
-  min-width: 420px;
+  min-width: 520px;
   border-collapse: collapse;
   font-size: 14px;
   line-height: 20px;
@@ -132,6 +132,20 @@ table {
 
   tbody th {
     font-weight: 500;
+  }
+
+  /* O preço não se parte em duas linhas. */
+  td:nth-child(2) {
+    white-space: nowrap;
+  }
+
+  .acoes {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  td.acoes {
+    padding-block: 4px;
   }
 
   tbody tr:last-child > * {

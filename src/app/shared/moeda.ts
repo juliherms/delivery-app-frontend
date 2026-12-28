@@ -14,3 +14,10 @@ const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL
 export function formatarReais(valor: number): string {
   return REAIS.format(valor);
 }
+
+const VALOR = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 });
+
+/** Sem o "R$", no formato que `lerValor` aceita: para preencher um campo. */
+export function formatarValor(valor: number): string {
+  return VALOR.format(valor);
+}

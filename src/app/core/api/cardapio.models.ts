@@ -19,6 +19,15 @@ export interface Produto {
   disponivel: boolean;
 }
 
+/** Sem `descricao`, a API deixa (ou passa a deixar) o produto sem descrição. */
+export interface ProdutoRequest {
+  categoriaCodigo: string;
+  nome: string;
+  descricao?: string;
+  preco: number;
+  disponivel: boolean;
+}
+
 export interface PaginaProdutos {
   content: Produto[];
   page: number;

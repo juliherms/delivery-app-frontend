@@ -7,14 +7,27 @@
       <button
         mat-stroked-button
         type="button"
-        (click)="abrirFormulario(null, $event.currentTarget)"
+        (click)="editarCategoria(null, $event.currentTarget)"
       >
         Nova categoria
+      </button>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!selecionada()"
+        disabledInteractive
+        [attr.aria-describedby]="selecionada() ? null : 'sem-categoria'"
+        (click)="editarProduto(null, $event.currentTarget)"
+      >
+        Novo produto
       </button>
     }
   </div>
 
   @if (categorias(); as lista) {
+    @if (!lista.length) {
+      <p id="sem-categoria" class="vazio">Crie uma categoria antes de cadastrar produtos.</p>
+    }
     <div class="colunas">
       <section class="cartao categorias" aria-labelledby="titulo-categorias">
         <h2 id="titulo-categorias">Categorias · ordem de exibição</h2>
@@ -37,7 +50,7 @@
                   type="button"
                   class="icone"
                   [attr.aria-label]="'Editar categoria ' + c.nome"
-                  (click)="abrirFormulario(c.dados, $event.currentTarget)"
+                  (click)="editarCategoria(c.dados, $event.currentTarget)"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M4 20h4L19 9l-4-4L4 16z" />
@@ -47,7 +60,7 @@
                   type="button"
                   class="icone"
                   [attr.aria-label]="'Apagar categoria ' + c.nome"
-                  (click)="pedirExclusao(c.dados, $event.currentTarget)"
+                  (click)="excluirCategoria(c.dados, $event.currentTarget)"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
@@ -72,6 +85,7 @@
                     <th scope="col">Produto</th>
                     <th scope="col">Preço</th>
                     <th scope="col">Disponível</th>
+                    <th scope="col" class="acoes">Ações</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -86,6 +100,28 @@
                           </svg>
                           {{ p.disponivel ? 'Sim' : 'Não · oculto' }}
                         </span>
+                      </td>
+                      <td class="acoes">
+                        <button
+                          type="button"
+                          class="icone"
+                          [attr.aria-label]="'Editar ' + p.nome"
+                          (click)="editarProduto(p.dados, $event.currentTarget)"
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 20h4L19 9l-4-4L4 16z" />
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          class="icone"
+                          [attr.aria-label]="'Apagar ' + p.nome"
+                          (click)="excluirProduto(p.dados, $event.currentTarget)"
+                        >
+                          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
+                          </svg>
+                        </button>
                       </td>
                     </tr>
                   }
@@ -109,10 +145,19 @@
 
   <!-- A lista de um só item recria o formulário a cada abertura. -->
   @for (aberto of [formulario()]; track aberto) {
-    @if (aberto) {
+    @if (aberto?.tipo === 'categoria') {
       <app-categoria-form
         [categoria]="aberto.categoria"
-        (salva)="aoSalvar($event)"
+        (salva)="aoSalvarCategoria($event)"
+        (fechado)="fecharFormulario()"
+        (sumiu)="aoSumir()"
+      />
+    } @else if (aberto) {
+      <app-produto-form
+        [produto]="aberto.produto"
+        [categoriaInicial]="aberto.categoriaInicial"
+        [categorias]="listaDeCategorias()"
+        (salva)="aoSalvarProduto($event)"
         (fechado)="fecharFormulario()"
         (sumiu)="aoSumir()"
       />

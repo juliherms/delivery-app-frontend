@@ -46,6 +46,18 @@ h2 {
   .ordem {
     flex: 0 1 200px;
   }
+
+  .preco {
+    flex: 0 1 180px;
+  }
+
+  .descricao {
+    flex-basis: 100%;
+  }
+}
+
+.disponivel {
+  margin-right: auto;
 }
 
 .erro-geral {
@@ -59,7 +71,8 @@ h2 {
     padding: 20px 16px;
   }
 
-  .campos .ordem {
+  .campos .ordem,
+  .campos .preco {
     flex-basis: 100%;
   }
 }
