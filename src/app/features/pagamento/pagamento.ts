@@ -21,18 +21,28 @@ import { Router, RouterLink } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
 import { ClienteApi } from '../../core/api/cliente-api';
 import { EnderecoResponse } from '../../core/api/endereco.models';
-import { PedidoResponse } from '../../core/api/pedido.models';
+import { CriarPedidoRequest } from '../../core/api/pedido.models';
+import { ProblemDetails } from '../../core/api/problem-details';
 import { RestauranteApi } from '../../core/api/restaurante-api';
 import { lembrarDestino } from '../../core/auth/destino';
 import { Sessao } from '../../core/auth/sessao';
 import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
-import { EnvioDoPedido } from '../../core/pedido/envio-do-pedido';
+import { EnvioDoPedido, FalhaNoEnvio } from '../../core/pedido/envio-do-pedido';
 import { frasesDosRetirados } from '../../core/sacola/retirados';
 import { Sacola, subtotalDoItem, totais } from '../../core/sacola/sacola';
 import { focarPrimeiroErro, mensagemDeErro } from '../../shared/cadastro/formulario';
 import { formatarReais, lerValor } from '../../shared/moeda';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
 import { Topo } from '../../shared/topo/topo';
+
+/** O que a API alegou, sem os códigos internos que não dizem nada ao cliente. */
+function motivoDaRecusa({ error }: HttpErrorResponse): string {
+  const corpo = error as ProblemDetails | null;
+  const frases = corpo?.errors?.map((e) => e.mensagem) ?? (corpo?.detail ? [corpo.detail] : []);
+  const temCodigo = frases.some((f) => /\b[0-9a-f]{8}-[0-9a-f-]{27}\b|\bproduto\b/i.test(f));
+  if (temCodigo) return 'Confira a sacola e tente de novo.';
+  return frases.map((f) => f.replace(/\.?$/, '.')).join(' ');
+}
 
 /** Onde o cliente escolhe como pagar e confirma o pedido. */
 @Component({
@@ -81,7 +91,28 @@ export class Pagamento {
   protected readonly endereco = signal<EnderecoResponse | null | undefined>(undefined);
   protected readonly enviando = computed(() => !!this.envio.emCurso());
   private pedidoCriado = false;
-  protected readonly falhaNoEnvio = signal(false);
+  private readonly falhaNoEnvio = signal<FalhaNoEnvio | null>(null);
+
+  /** O pedido talvez exista, e a conferência falhou: só conferindo de novo se libera o envio. */
+  protected readonly incerto = computed(() => {
+    const codigo = this.sacola.atual()?.restaurante.codigo;
+    return !!codigo && this.envio.incerto(codigo);
+  });
+
+  /** O aviso do topo sobre o envio. */
+  protected readonly avisoDoEnvio = computed(() => {
+    if (this.incerto()) return 'Não sabemos se o pedido foi registrado.';
+    const falha = this.falhaNoEnvio();
+    if (falha?.tipo === 'nao-criado') return 'Não foi possível enviar o pedido. Tente de novo.';
+    if (falha?.tipo !== 'recusado') return null;
+    const motivo = this.retirados() || motivoDaRecusa(falha.erro);
+    return ['Não foi possível enviar o pedido.', motivo, 'Nada foi cobrado nem registrado.']
+      .filter(Boolean)
+      .join(' ');
+  });
+
+  /** Numa recusa, os retirados já vão no aviso do topo. */
+  protected readonly retiradosNoAviso = computed(() => this.falhaNoEnvio()?.tipo === 'recusado');
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     troco: ['', (controle: AbstractControl<string>) => this.validarTroco(controle.value)],
@@ -159,43 +190,74 @@ export class Pagamento {
     this.carregarEndereco();
   }
 
+  protected conferirDeNovo(): void {
+    if (this.enviando()) return;
+    this.anunciar('Conferindo se o pedido foi registrado…');
+    this.acompanhar(this.envio.conferir());
+  }
+
   protected confirmar(): void {
     const sacola = this.sacola.atual();
-    if (this.enviando() || !sacola || !this.aberto() || !this.endereco()) return;
-    this.falhaNoEnvio.set(false);
+    if (this.enviando() || this.incerto()) return;
+    if (!sacola || !this.aberto() || !this.endereco()) return;
+    this.falhaNoEnvio.set(null);
+    // Um aviso antigo de retirada não pode se passar pelo motivo de uma nova recusa.
+    this.retirados.set('');
     if (this.form.invalid) return focarPrimeiroErro(this.tela, this.form);
     this.anunciar('Enviando o pedido…');
 
     const { troco, semTroco } = this.form.getRawValue();
-    this.acompanhar(
-      this.envio.enviar({
-        restauranteCodigo: sacola.restaurante.codigo,
-        formaPagamento: 'DINHEIRO',
-        itens: sacola.itens.map(({ codigo, quantidade, observacao }) => ({
-          produtoCodigo: codigo,
-          quantidade,
-          ...(observacao.trim() && { observacao: observacao.trim() }),
-        })),
-        ...(!semTroco && { trocoPara: lerValor(troco)! }),
-      }),
-    );
+    const request: CriarPedidoRequest = {
+      restauranteCodigo: sacola.restaurante.codigo,
+      formaPagamento: 'DINHEIRO',
+      itens: sacola.itens.map(({ codigo, quantidade, observacao }) => ({
+        produtoCodigo: codigo,
+        quantidade,
+        ...(observacao.trim() && { observacao: observacao.trim() }),
+      })),
+      ...(!semTroco && { trocoPara: lerValor(troco)! }),
+    };
+    this.acompanhar(this.envio.enviar(request, totais(sacola).total));
   }
 
-  private acompanhar(envio: Observable<PedidoResponse>): void {
+  private acompanhar(envio: Observable<{ codigo: string }>): void {
     envio.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (pedido) => {
         this.pedidoCriado = true;
         void this.router.navigate(['/pedidos', pedido.codigo]);
       },
-      // No 401 o interceptor já encerra a sessão e leva ao login.
-      error: (erro: HttpErrorResponse) => {
-        if (erro.status === 401) return;
-        this.falhaNoEnvio.set(true);
-        // O aviso fica no topo, e o botão acionado, no fim: sem isto ele passa despercebido.
-        afterNextRender(() => this.tela.querySelector<HTMLElement>('.erro-geral')?.focus(), {
-          injector: this.injector,
-        });
-      },
+      error: (falha: FalhaNoEnvio) => this.aoFalhar(falha),
+    });
+  }
+
+  private aoFalhar(falha: FalhaNoEnvio): void {
+    if (falha.tipo !== 'recusado') return this.avisar(falha);
+    const { status, error } = falha.erro;
+    // No 401 o interceptor já encerra a sessão e leva ao login.
+    if (status === 401) return;
+    const troco = (error as ProblemDetails | null)?.errors?.find((e) => e.campo === 'trocoPara');
+    if (status === 400 && troco) {
+      this.form.controls.troco.setErrors({ mensagem: troco.mensagem });
+      this.form.controls.troco.markAsTouched();
+      return focarPrimeiroErro(this.tela, this.form);
+    }
+    const codigo = this.sacola.atual()?.restaurante.codigo;
+    // Recusa sobre o que está na tela (produto, restaurante, preço): o cardápio diz o que mudou.
+    if ((status === 404 || status === 422) && codigo) {
+      return this.consultar(codigo, () => {
+        // Com o total novo, o troco pode ter ficado menor.
+        this.form.controls.troco.markAsTouched();
+        this.avisar(falha);
+      });
+    }
+    this.avisar(falha);
+  }
+
+  /** O aviso fica no topo, e o botão acionado, no fim: sem o foco ele passa despercebido. */
+  private avisar(falha: FalhaNoEnvio): void {
+    this.falhaNoEnvio.set(falha);
+    afterNextRender(() => this.tela.querySelector<HTMLElement>('.erro-geral')?.focus(), {
+      injector: this.injector,
     });
   }
 
@@ -232,7 +294,8 @@ export class Pagamento {
     this.consultar(this.codigo()!);
   }
 
-  private consultar(codigo: string): void {
+  /** `depois`, se dado, é quem conta o que mudou: a consulta então não anuncia nada. */
+  private consultar(codigo: string, depois?: () => void): void {
     this.consultado = codigo;
     this.aberto.set(null);
     this.falhou.set(false);
@@ -242,7 +305,7 @@ export class Pagamento {
     this.consulta?.unsubscribe();
     // Ao entregador só se diz que falta uma conta de cliente.
     if (this.topo.perfil() !== 'Cliente') return;
-    this.anunciar('Carregando…');
+    this.anunciar(depois ? '' : 'Carregando…');
     this.consulta = this.api
       .cardapioPublico(codigo)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -258,16 +321,20 @@ export class Pagamento {
               ? ''
               : 'O restaurante está fechado agora. Não é possível pedir.';
           // Vazio, só cancela o "Carregando" que ainda não tenha sido dito.
-          this.anunciar([this.retirados(), fechado].filter(Boolean).join(' '));
+          if (depois) depois();
+          else this.anunciar([this.retirados(), fechado].filter(Boolean).join(' '));
         },
         error: (erro: HttpErrorResponse) => {
           if (erro.status !== 404) {
-            this.anunciar('');
-            return this.falhou.set(true);
+            this.falhou.set(true);
+            if (depois) return depois();
+            return this.anunciar('');
           }
-          this.anunciar('A sacola que era deste restaurante foi descartada.');
           this.descartada.set(true);
           this.sacola.descartar(codigo);
+          depois?.();
+          // O aviso do topo não fala da sacola: isto é dito mesmo na reconsulta.
+          this.anunciar('A sacola que era deste restaurante foi descartada.');
         },
       });
   }

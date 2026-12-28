@@ -38,3 +38,12 @@ export interface PedidoResponse {
   total: number;
   pagamento?: { trocoPara?: number };
 }
+
+/** O pedido na lista do cliente, sem os itens. */
+export interface PedidoResumo {
+  codigo: string;
+  restaurante: { codigo: string; nome: string };
+  formaPagamento: FormaPagamento;
+  total: number;
+  criadoEm: string;
+}
