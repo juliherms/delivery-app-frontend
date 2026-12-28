@@ -1050,4 +1050,118 @@ describe('Cardápio', () => {
       expect(formularios()).toBe(0);
     });
   });
+
+  describe('anúncios', () => {
+    const anuncios = () => vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+
+    afterEach(() => TestBed.inject(OverlayContainer).ngOnDestroy());
+
+    it('anuncia a categoria escolhida e quantos produtos tem', async () => {
+      await abrirCarregado();
+      const anunciar = anuncios();
+
+      for (const i of [1, 2, 0]) await clicar(categorias()[i]);
+
+      expect(anunciar.mock.calls.map(([frase]) => frase)).toEqual([
+        'Bebidas: 1 produto.',
+        'Sobremesas: nenhum produto.',
+        'Massas: 3 produtos.',
+      ]);
+    });
+
+    it('anuncia a categoria e o produto salvos', async () => {
+      await abrirCarregado();
+      const anunciar = anuncios();
+      await clicar(icone('Editar categoria Massas'));
+      await salvar();
+      http.expectOne({ method: 'PUT', url: `${CATEGORIAS_URL}/c1` }).flush(CATEGORIAS[0]);
+      await estabilizar();
+      expect(anunciar).toHaveBeenLastCalledWith('Categoria salva.', 1000);
+      await carregar();
+
+      await clicar(icone('Editar Lasanha'));
+      await clicar(botao('Salvar produto'));
+      http.expectOne({ method: 'PUT', url: `${PRODUTOS_URL}/p1` }).flush(PRODUTOS[0]);
+      await estabilizar();
+      expect(anunciar).toHaveBeenLastCalledWith('Produto salvo.', 1000);
+      await carregar();
+    });
+
+    for (const [rotulo, url, frase] of [
+      ['Apagar categoria Sobremesas', `${CATEGORIAS_URL}/c3`, 'Categoria “Sobremesas” apagada.'],
+      ['Apagar Nhoque', `${PRODUTOS_URL}/p2`, 'Produto “Nhoque” apagado.'],
+    ]) {
+      it(`anuncia: ${frase}`, async () => {
+        await abrirCarregado();
+        const anunciar = anuncios();
+        await clicar(icone(rotulo));
+        await clicar(doDialogo('Apagar'));
+        http.expectOne({ method: 'DELETE', url }).flush(null);
+        await estabilizar();
+
+        expect(anunciar).toHaveBeenLastCalledWith(frase, 1000);
+        await carregar();
+      });
+    }
+
+    it('mantém o foco no lápis de um produto do meio da lista que muda de categoria', async () => {
+      await abrirCarregado();
+      for (const [nome, destino] of [
+        ['Nhoque', 'Bebidas'],
+        ['Talharim', 'Sobremesas'],
+      ]) {
+        await clicar(categorias()[0]);
+        const lapis = icone(`Editar ${nome}`);
+        lapis.focus();
+        await clicar(lapis);
+        await (
+          await TestbedHarnessEnvironment.loader(harness.fixture).getHarness(MatSelectHarness)
+        ).clickOptions({ text: destino });
+        await clicar(botao('Salvar produto'));
+        const original = PRODUTOS.find((p) => p.nome === nome)!;
+        const movido = { ...original, categoriaCodigo: destino === 'Bebidas' ? 'c2' : 'c3' };
+        http.expectOne({ method: 'PUT', url: `${PRODUTOS_URL}/${original.codigo}` }).flush(movido);
+        await estabilizar();
+
+        expect(document.activeElement, nome).toBe(icone(`Editar ${nome}`));
+        await carregar();
+      }
+    });
+
+    it('anuncia junto a categoria que passa a ser mostrada', async () => {
+      await abrirCarregado();
+      const anunciar = anuncios();
+      await clicar(icone('Editar categoria Bebidas'));
+      await salvar();
+      http.expectOne({ method: 'PUT', url: `${CATEGORIAS_URL}/c2` }).flush(CATEGORIAS[1]);
+      await estabilizar();
+      expect(anunciar).toHaveBeenLastCalledWith('Categoria salva. Mostrando Bebidas.', 1000);
+      await carregar();
+
+      await clicar(categorias()[2]);
+      await clicar(icone('Apagar categoria Sobremesas'));
+      await clicar(doDialogo('Apagar'));
+      http.expectOne({ method: 'DELETE', url: `${CATEGORIAS_URL}/c3` }).flush(null);
+      await estabilizar();
+      expect(anunciar).toHaveBeenLastCalledWith(
+        'Categoria “Sobremesas” apagada. Mostrando Massas.',
+        1000,
+      );
+      await carregar(CATEGORIAS.slice(0, 2));
+    });
+
+    it('com 404 ao apagar a categoria mostrada, anuncia a que aparece no lugar', async () => {
+      await abrirCarregado();
+      const anunciar = anuncios();
+      await clicar(icone('Apagar categoria Massas'));
+      await clicar(doDialogo('Apagar'));
+      http
+        .expectOne({ method: 'DELETE', url: `${CATEGORIAS_URL}/c1` })
+        .flush({}, { status: 404, statusText: 'x' });
+      await estabilizar();
+
+      expect(anunciar).toHaveBeenLastCalledWith('Mostrando Bebidas.', 1000);
+      await carregar(CATEGORIAS.slice(1));
+    });
+  });
 });

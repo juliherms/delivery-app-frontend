@@ -91,5 +91,31 @@ a:hover {
     .mdc-snackbar__surface {
       min-width: 0;
     }
+
+    /* Um nome longo quebra em vez de alargar o aviso. */
+    .mdc-snackbar__label {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+/*
+ * Enquanto o aviso está aberto, a página ganha folga e a rolagem do foco para antes dele, para
+ * que nenhum controle focado fique escondido atrás.
+ */
+html:has(.aviso-do-cardapio) {
+  scroll-padding-bottom: 200px;
+
+  app-cardapio main {
+    padding-bottom: 220px;
+  }
+}
+
+/* No cardápio o mockup põe o aviso no canto direito, alinhado ao conteúdo. */
+@media (min-width: 800px) {
+  .aviso-do-cardapio.aviso-escuro.mat-mdc-snack-bar-container {
+    margin-right: 32px;
+    max-width: 520px;
   }
 }
