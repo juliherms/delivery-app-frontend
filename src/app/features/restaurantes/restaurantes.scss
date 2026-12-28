@@ -28,6 +28,64 @@ h1 {
   font-weight: 500;
 }
 
+.chamada {
+  margin-top: 8px;
+  color: #53433f;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+
+  mat-form-field {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+}
+
+.buscar {
+  --mat-button-filled-container-height: 56px;
+  --mat-button-filled-container-shape: 28px;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.buscar svg {
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 24px;
+  padding-top: 16px;
+  border-top: 1px solid #e6d7d2;
+  color: #53433f;
+  font-size: 14px;
+
+  strong {
+    color: #231917;
+    font-weight: 500;
+  }
+
+  button[aria-disabled='true'] svg {
+    stroke: #a39490;
+  }
+}
+
 .falha {
   display: flex;
   flex-direction: column;

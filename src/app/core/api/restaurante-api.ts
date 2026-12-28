@@ -13,9 +13,13 @@ export class RestauranteApi {
   private readonly http = inject(HttpClient);
 
   /** A lista pública: só os ativos, abertos ou fechados, em ordem de nome. */
-  publicos(page: number, size: number): Observable<Pagina<RestauranteResumo>> {
+  publicos(
+    { nome, cidade }: { nome: string; cidade: string },
+    page: number,
+    size: number,
+  ): Observable<Pagina<RestauranteResumo>> {
     return this.http.get<Pagina<RestauranteResumo>>('/api/v1/restaurantes', {
-      params: { page, size },
+      params: { ...(nome && { nome }), ...(cidade && { cidade }), page, size },
     });
   }
 
