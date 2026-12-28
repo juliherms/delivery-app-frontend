@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -17,6 +18,7 @@ import { RestauranteApi } from '../../core/api/restaurante-api';
 import { lembrarDestino } from '../../core/auth/destino';
 import { Sessao } from '../../core/auth/sessao';
 import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
+import { frasesDosRetirados } from '../../core/sacola/retirados';
 import { Sacola, subtotalDoItem, totais } from '../../core/sacola/sacola';
 import { formatarReais } from '../../shared/moeda';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
@@ -34,6 +36,7 @@ export class Pagamento {
   private readonly sacola = inject(Sacola);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly anunciador = inject(LiveAnnouncer);
   private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly topo = sessaoNoTopo();
@@ -41,7 +44,7 @@ export class Pagamento {
   /** `null` enquanto o cardápio não respondeu. */
   protected readonly aberto = signal<boolean | null>(null);
   protected readonly falhou = signal(false);
-  protected readonly retirados = signal<string[]>([]);
+  protected readonly retirados = signal('');
   protected readonly descartada = signal(false);
   private consulta?: Subscription;
   private consultado?: string;
@@ -101,27 +104,43 @@ export class Pagamento {
     this.consultado = codigo;
     this.aberto.set(null);
     this.falhou.set(false);
-    this.retirados.set([]);
+    this.retirados.set('');
     this.descartada.set(false);
     this.esvaziadaPelaConsulta = false;
     this.consulta?.unsubscribe();
     // Ao entregador só se diz que falta uma conta de cliente.
     if (this.topo.perfil() !== 'Cliente') return;
+    this.anunciar('Carregando…');
     this.consulta = this.api
       .cardapioPublico(codigo)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ restaurante, categorias }) => {
           const produtos = categorias.flatMap((c) => c.produtos);
-          this.retirados.set(this.sacola.atualizar(restaurante, produtos));
+          this.retirados.set(frasesDosRetirados(this.sacola.atualizar(restaurante, produtos)));
           this.esvaziadaPelaConsulta = !this.sacola.atual();
           this.aberto.set(restaurante.aberto);
+          // Sem sacola, a tela não mostra o aviso de fechado: não há o que pedir.
+          const fechado =
+            restaurante.aberto || !this.sacola.atual()
+              ? ''
+              : 'O restaurante está fechado agora. Não é possível pedir.';
+          // Vazio, só cancela o "Carregando" que ainda não tenha sido dito.
+          this.anunciar([this.retirados(), fechado].filter(Boolean).join(' '));
         },
         error: (erro: HttpErrorResponse) => {
-          if (erro.status !== 404) return this.falhou.set(true);
+          if (erro.status !== 404) {
+            this.anunciar('');
+            return this.falhou.set(true);
+          }
+          this.anunciar('A sacola que era deste restaurante foi descartada.');
           this.descartada.set(true);
           this.sacola.descartar(codigo);
         },
       });
+  }
+
+  private anunciar(frase: string): void {
+    void this.anunciador.announce(frase);
   }
 }

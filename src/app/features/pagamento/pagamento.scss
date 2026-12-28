@@ -22,7 +22,16 @@ dd {
   margin: 0;
 }
 
+.faixa {
+  background: #fff;
+  border-bottom: 1px solid #e6d7d2;
+  padding: 32px 24px;
+}
+
 h1 {
+  /* Alinhado com o conteúdo abaixo. */
+  max-width: 592px;
+  margin: 0 auto;
   font-size: 32px;
   line-height: 40px;
   font-weight: 500;

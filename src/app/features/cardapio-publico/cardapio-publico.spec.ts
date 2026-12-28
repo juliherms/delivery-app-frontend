@@ -1,5 +1,6 @@
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
@@ -134,6 +135,10 @@ describe('Cardápio público', () => {
       await clicar('Bebidas');
 
       expect(limpo((rolar.mock.contexts[0] as HTMLElement).querySelector('h2')!)).toBe('Bebidas');
+      // O foco vai junto, para o teclado e o leitor de tela continuarem dali.
+      expect(document.activeElement).toBe(
+        [...tela().querySelectorAll('h2')].find((h) => limpo(h) === 'Bebidas'),
+      );
       expect(url()).toBe('/restaurantes/r1');
     } finally {
       HTMLElement.prototype.scrollIntoView = original;
@@ -340,6 +345,10 @@ describe('Cardápio público', () => {
 
       expect(document.body.textContent).toContain('A sacola aceita até 30 produtos diferentes.');
       expect(guardada().itens).toHaveLength(30);
+
+      // O "OK" some com o aviso: o foco volta ao botão que o abriu.
+      await clicar('OK');
+      expect(document.activeElement).toBe(botao('Adicionar Pudim à sacola'));
     });
 
     it('pergunta antes de trocar de restaurante', async () => {
@@ -350,12 +359,17 @@ describe('Cardápio público', () => {
       expect(painel()).not.toContain('Calabresa');
       expect(link('Ver sacola').getAttribute('href')).toBe('/restaurantes/r2');
 
+      // Como no teclado: o diálogo devolve o foco a quem o tinha.
+      botao('Adicionar Lasanha à sacola').focus();
       await adicionar('Lasanha');
       expect(document.querySelector('mat-dialog-container')!.textContent).toContain(
         'Esvaziar a sacola de Pizza da Praça e começar outra?',
       );
       await clicar('Cancelar');
       expect(guardada().restaurante.codigo).toBe('r2');
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(botao('Adicionar Lasanha à sacola')),
+      );
 
       await adicionar('Lasanha');
       await clicar('Esvaziar');
@@ -453,6 +467,132 @@ describe('Cardápio público', () => {
 
       expect(painel()).toContain('Sua sacola está vazia.');
       expect(localStorage.getItem('fominha.sacola')).toBeNull();
+    });
+
+    const falado = () =>
+      vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue(undefined);
+    const frases = (espiao: ReturnType<typeof falado>) =>
+      espiao.mock.calls.map(([texto]) => String(texto).replace(/\s/g, ' ')).filter(Boolean);
+
+    it('anuncia o carregamento, e cada ação da sacola numa frase só, com o total', async () => {
+      const espiao = falado();
+      await abrir();
+      expect(frases(espiao)).toEqual(['Carregando cardápio…']);
+      await responder();
+      espiao.mockClear();
+
+      await adicionar('Lasanha', 2);
+      botao('Diminuir quantidade de Lasanha').click();
+      await estabilizar();
+      botao('Diminuir quantidade de Lasanha').click();
+      await estabilizar();
+
+      expect(frases(espiao)).toEqual([
+        'Lasanha: 1 na sacola. Total R$ 49,90.',
+        'Lasanha: 2 na sacola. Total R$ 91,90.',
+        'Lasanha: 1 na sacola. Total R$ 49,90.',
+        'Lasanha saiu da sacola. A sacola está vazia.',
+      ]);
+    });
+
+    it('anuncia o limite e os produtos retirados', async () => {
+      const espiao = falado();
+      semear('r1', 'Cantina', [
+        { ...item('p1', 'Lasanha'), quantidade: 20 },
+        item('a', 'Nhoque'),
+        item('b', 'Pudim'),
+      ]);
+      await abrir();
+      await responder();
+      expect(frases(espiao)).toContain(
+        'Nhoque e Pudim não estão mais disponíveis e saíram da sacola.',
+      );
+      espiao.mockClear();
+
+      await adicionar('Lasanha');
+      expect(frases(espiao)).toEqual(['Lasanha: a sacola já tem o máximo de 20.']);
+    });
+
+    it('anuncia o restaurante que não existe', async () => {
+      const espiao = falado();
+      await abrir();
+      consulta().flush({}, { status: 404, statusText: 'x' });
+      await estabilizar();
+
+      expect(frases(espiao).at(-1)).toBe('Restaurante não encontrado.');
+    });
+
+    it('ao remover um item, leva o foco ao seguinte, ou ao título no último', async () => {
+      semear('r1', 'Cantina', [item('p1', 'Lasanha'), item('p3', 'Suco')]);
+      await abrir();
+      await responder();
+
+      botao('Diminuir quantidade de Lasanha').focus();
+      botao('Diminuir quantidade de Lasanha').click();
+      await estabilizar();
+      expect(document.activeElement).toBe(botao('Diminuir quantidade de Suco'));
+
+      botao('Diminuir quantidade de Suco').click();
+      await estabilizar();
+      expect(document.activeElement).toBe(tela().querySelector('aside h2'));
+    });
+
+    it('o que se diz por último não é apagado por um anúncio vazio', async () => {
+      const espiao = falado();
+      await abrir();
+      consulta().flush({}, { status: 500, statusText: 'x' });
+      await estabilizar();
+
+      // A falha é um alerta na tela: o "Carregando" pendente é só cancelado.
+      expect(espiao.mock.calls.map(([t]) => t)).toEqual(['Carregando cardápio…', '']);
+    });
+
+    it('anuncia o "+" da sacola e a troca confirmada', async () => {
+      semear('r2', 'Pizza da Praça', [item('z', 'Calabresa')]);
+      const espiao = falado();
+      await abrir();
+      await responder();
+      await adicionar('Lasanha');
+      espiao.mockClear();
+      await clicar('Esvaziar');
+      await vi.waitFor(() => expect(guardada().restaurante.codigo).toBe('r1'));
+      await estabilizar();
+      botao('Aumentar quantidade de Lasanha').click();
+      await estabilizar();
+
+      expect(frases(espiao)).toEqual([
+        'Lasanha: 1 na sacola. Total R$ 49,90.',
+        'Lasanha: 2 na sacola. Total R$ 91,90.',
+      ]);
+    });
+
+    it('anuncia que o restaurante está fechado, e a sacola descartada no 404', async () => {
+      const espiao = falado();
+      await abrir();
+      await responder({ ...CARDAPIO, restaurante: { ...RESTAURANTE, aberto: false } });
+      expect(frases(espiao).at(-1)).toBe('O restaurante está fechado agora.');
+
+      semear('r2', 'Sumido', [item('z', 'Calabresa')]);
+      window.dispatchEvent(new StorageEvent('storage', { key: 'fominha.sacola' }));
+      await estabilizar();
+      await clicar('Ver sacola');
+      http
+        .expectOne('/api/v1/restaurantes/r2/cardapio')
+        .flush({}, { status: 404, statusText: 'x' });
+      await estabilizar();
+      expect(frases(espiao).at(-1)).toBe(
+        'Restaurante não encontrado. A sacola que era deste restaurante foi descartada.',
+      );
+    });
+
+    it('segurar Enter no "−" não remove um item atrás do outro', async () => {
+      semear('r1', 'Cantina', [item('p1', 'Lasanha'), item('p3', 'Suco')]);
+      await abrir();
+      await responder();
+
+      const tecla = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, cancelable: true });
+      botao('Diminuir quantidade de Lasanha').dispatchEvent(tecla);
+      expect(tecla.defaultPrevented).toBe(true);
     });
   });
 });

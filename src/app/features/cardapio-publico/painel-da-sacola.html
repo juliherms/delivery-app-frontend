@@ -7,7 +7,7 @@
     } @else {
       <p class="apoio">Itens de um restaurante por pedido.</p>
       <ul>
-        @for (i of s.itens; track i.codigo) {
+        @for (i of s.itens; track i.codigo; let posicao = $index) {
           <li>
             <div class="linha">
               <span class="nome">{{ i.nome }}</span>
@@ -16,8 +16,10 @@
             <div class="quantidade">
               <button
                 type="button"
+                class="diminuir"
                 [attr.aria-label]="'Diminuir quantidade de ' + i.nome"
-                (click)="diminuir(i.dados)"
+                (keydown)="semRepetir($event)"
+                (click)="diminuir(i.dados, posicao)"
               >
                 −
               </button>

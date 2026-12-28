@@ -78,11 +78,13 @@ li {
 
   button {
     @include botao-redondo.botao-redondo(32px);
+    font-size: 13.333px;
   }
 }
 
 .numero {
   min-width: 24px;
+  font-size: 16px;
   text-align: center;
   font-weight: 500;
 }
@@ -93,6 +95,7 @@ label {
   gap: 4px;
   color: #53433f;
   font-size: 12px;
+  line-height: normal;
 }
 
 input {
@@ -127,4 +130,17 @@ dl {
   dd.total {
     font-weight: 700;
   }
+}
+
+a[mat-flat-button],
+button[mat-flat-button] {
+  line-height: normal;
+  --mat-button-filled-disabled-container-color: #ede0dc;
+  --mat-button-filled-disabled-label-text-color: #6e5e59;
+}
+
+/* O indicador de foco do Material é quase invisível sobre a cor da marca. */
+a[mat-flat-button]:focus-visible {
+  outline: 2px solid #a33a12;
+  outline-offset: 2px;
 }
