@@ -95,11 +95,11 @@ O protótipo não os desenha. Usam os mesmos campos, botões, fontes e cores:
 |---|---|---|
 | Textos, links, botão da senha, erros, foco, etapa do código | `login.spec.ts`: testes pelo DOM com HTTP simulado. Os atuais que citam textos, rótulos ou elementos antigos são ajustados; os de comportamento continuam valendo | Aparência, contraste, clique perdido por deslocamento |
 | Login e código de ponta a ponta, volta ao destino | Navegador com a API e o Mailpit | Falhas 429 e 503: só nos testes |
-| Larguras 1280, 810, 360, 320 e 780×360 deitado; fontes e foto locais; clique em "Entrar" com erro surgindo | Navegador, comparando com o protótipo em 1280 e 360px | Julgamento visual: revisão humana |
+| Larguras 1280, 810, 360, 320 e 780×360 deitado; fontes e foto locais; clique em "Entrar" com erro surgindo | Navegador, comparando com o protótipo em 1280 e 360px | Julgamento visual: revisão humana (#97) |
 | Outras telas sem mudança de fonte e cor | Navegador, nos três cadastros e na lista de restaurantes | Telas que exigem sessão não são conferidas uma a uma |
 | Build | `npm run build` sem erro de orçamento | — |
-| Leitor de tela | Revisão humana, em issue própria após o merge | Pendente até lá |
+| Leitor de tela | Revisão humana (#97) | Pendente |
 
 ## Pontos em aberto
 
-Nenhum impede a implementação. Levar a identidade nova às outras telas fica para outra spec.
+Nenhum impediu o merge. Revisão visual humana e com leitor de tela: pendentes na #97. Levar a identidade nova às outras telas fica para outra spec.
