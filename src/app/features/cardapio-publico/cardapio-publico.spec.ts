@@ -669,4 +669,130 @@ describe('Cardápio público', () => {
       expect(tecla.defaultPrevented).toBe(true);
     });
   });
+
+  describe('busca no cardápio', () => {
+    const BEBIDAS = {
+      ...CARDAPIO,
+      categorias: [
+        CARDAPIO.categorias[0],
+        {
+          codigo: 'c2',
+          nome: 'Bebidas',
+          ordemExibicao: 2,
+          produtos: [
+            { codigo: 'p3', nome: 'Água Mineral', descricao: null, preco: 3 },
+            { codigo: 'p4', nome: 'Coca-Cola', descricao: null, preco: 10 },
+          ],
+        },
+      ],
+    };
+    const campo = () => tela().querySelector<HTMLInputElement>('input[type=search]')!;
+    const produtos = () => [...tela().querySelectorAll('article h3')].map(limpo);
+    const categorias = () => [...tela().querySelectorAll('section h2')].map(limpo);
+    const TODOS = ['Lasanha', 'Talharim', 'Água Mineral', 'Coca-Cola'];
+    let anunciar: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(async () => {
+      anunciar = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue(undefined);
+      await abrir();
+      await responder(BEBIDAS);
+    });
+
+    async function buscar(termo: string) {
+      campo().value = termo;
+      campo().dispatchEvent(new Event('input'));
+      await estabilizar();
+    }
+
+    it('filtra por nome, sem acentos nem maiúsculas, sem chamar a API', async () => {
+      await buscar('AGUA');
+      expect(produtos()).toEqual(['Água Mineral']);
+      expect(categorias()).toEqual(['Bebidas']);
+      expect(anunciar).toHaveBeenLastCalledWith('1 item encontrado.');
+      expect(url()).toBe('/restaurantes/r1');
+      expect(localStorage.getItem('fominha.sacola')).toBeNull();
+      http.expectNone(URL_CARDAPIO);
+    });
+
+    it('mostra a categoria inteira quando o termo é o nome dela', async () => {
+      await buscar('bebidas');
+      expect(produtos()).toEqual(['Água Mineral', 'Coca-Cola']);
+      expect(anunciar).toHaveBeenLastCalledWith('2 itens encontrados.');
+    });
+
+    it('exige todas as palavras, no produto ou na categoria', async () => {
+      await buscar('bebidas coca cola');
+      expect(produtos()).toEqual(['Coca-Cola']);
+      await buscar('massas agua');
+      expect(produtos()).toEqual([]);
+    });
+
+    it('sem resultado, avisa e volta ao cardápio completo com o foco no campo', async () => {
+      await buscar('xyz');
+      expect(texto()).toContain('Nenhum item encontrado');
+      expect(texto()).toContain('Tente outro nome ou veja o cardápio completo.');
+      expect(anunciar).toHaveBeenLastCalledWith('0 itens encontrados.');
+
+      await clicar('Ver cardápio completo');
+      expect(produtos()).toEqual(TODOS);
+      expect(campo().value).toBe('');
+      expect(document.activeElement).toBe(campo());
+      expect(anunciar).toHaveBeenLastCalledWith('4 itens encontrados.');
+    });
+
+    it('só oferece "Limpar busca" com texto, e limpar devolve o foco ao campo', async () => {
+      const limpar = () => tela().querySelector<HTMLButtonElement>('[aria-label="Limpar busca"]');
+      expect(limpar()).toBeNull();
+      await buscar('agua');
+      limpar()!.click();
+      await estabilizar();
+      expect(produtos()).toEqual(TODOS);
+      expect(campo().value).toBe('');
+      expect(document.activeElement).toBe(campo());
+      expect(limpar()).toBeNull();
+    });
+
+    it('escolher uma categoria limpa a busca e leva à seção', async () => {
+      const original = HTMLElement.prototype.scrollIntoView;
+      HTMLElement.prototype.scrollIntoView = vi.fn();
+      try {
+        await buscar('lasanha');
+        await clicar('Bebidas');
+        expect(campo().value).toBe('');
+        expect(produtos()).toEqual(TODOS);
+        expect(limpo(document.activeElement!)).toBe('Bebidas');
+        expect(anunciar).toHaveBeenLastCalledWith('4 itens encontrados.');
+        expect(limpo(tela().querySelector('nav[aria-label=Categorias] [aria-current]')!)).toBe(
+          'Bebidas',
+        );
+      } finally {
+        HTMLElement.prototype.scrollIntoView = original;
+      }
+    });
+
+    it('começa sem busca no cardápio de outro restaurante', async () => {
+      await buscar('agua');
+      await harness.navigateByUrl('/restaurantes/r2');
+      await estabilizar();
+      http.expectOne('/api/v1/restaurantes/r2/cardapio').flush({
+        ...BEBIDAS,
+        restaurante: { ...RESTAURANTE, codigo: 'r2' },
+      });
+      await estabilizar();
+
+      expect(campo().value).toBe('');
+      expect(produtos()).toEqual(TODOS);
+    });
+
+    it('destaca, durante a busca, a primeira categoria com resultado', async () => {
+      await buscar('agua');
+      expect(limpo(tela().querySelector('nav[aria-label=Categorias] [aria-current]')!)).toBe(
+        'Bebidas',
+      );
+      await buscar('');
+      expect(limpo(tela().querySelector('nav[aria-label=Categorias] [aria-current]')!)).toBe(
+        'Massas',
+      );
+    });
+  });
 });
