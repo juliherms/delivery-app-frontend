@@ -1,132 +1,59 @@
-@use '../../shared/inicial';
-@use './botao-redondo';
+@use '../../shared/marca';
 
 :host {
-  display: block;
+  @include marca.tela;
 }
 
-h1,
 h2,
-h3,
 p {
   margin: 0;
 }
 
-h1:focus:not(:focus-visible) {
-  outline: none;
-}
-
-.faixa {
-  background: #fff;
-  border-bottom: 1px solid #e6d7d2;
-
-  > div {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 20px;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 32px 24px;
-    overflow-wrap: anywhere;
-  }
-
-  .dados {
-    flex: 1 1 320px;
-    min-width: 0;
-  }
-
-  a {
-    font-size: 14px;
-  }
-
-  h1 {
-    margin: 4px 0;
-    font-size: 32px;
-    line-height: 40px;
-    font-weight: 500;
-  }
-
-  p {
-    color: #53433f;
-    font-size: 14px;
-    line-height: 20px;
-  }
-}
-
-.inicial {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 72px;
-  height: 72px;
-  border-radius: 16px;
-  color: #380d00;
-  font-size: 28px;
-  font-weight: 700;
-}
-
-@include inicial.cores;
-
-.situacao {
-  display: inline-flex;
-  align-items: center;
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 8px;
-  background: #d3f0d9;
-  color: #0f4d24;
-  font-size: 13px;
-  font-weight: 500;
-
-  &.fechado {
-    background: #ede0dc;
-    color: #3f302c;
-  }
+h2 {
+  font-family: Poppins, 'DM Sans', sans-serif;
+  letter-spacing: -0.032em;
+  line-height: 1.23;
 }
 
 main {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 32px 24px 56px;
-  overflow-wrap: anywhere;
+  @include marca.largura;
+
+  padding-bottom: 2.75rem;
 }
 
 .colunas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20.75rem, 32.6%);
+  gap: clamp(1rem, 1.95vw, 1.9rem);
+  align-items: start;
+}
 
-  app-painel-da-sacola {
-    flex: 1 1 340px;
-  }
+app-painel-da-sacola {
+  position: sticky;
+  top: 1rem;
 }
 
 .cardapio {
-  flex: 999 1 560px;
+  container-type: inline-size;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 1.4rem;
 }
 
 .falha {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .aviso {
   display: flex;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 12px;
-  background: #ede0dc;
-  font-size: 14px;
-  line-height: 20px;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 0.8rem;
+  background: #ffebdd;
 
   svg {
     flex: none;
@@ -140,27 +67,26 @@ main {
 nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0.75rem;
 
   button {
-    height: 32px;
-    padding: 0 14px;
-    border: 1px solid #85736e;
-    border-radius: 8px;
-    background: transparent;
-    color: #3f302c;
-    font:
-      500 13px Roboto,
-      sans-serif;
+    min-height: 2.85rem;
+    padding: 0.5em 1.35em;
+    border: 1px solid #dbd0c9;
+    border-radius: 0.8rem;
+    background: #fff;
+    color: #291714;
+    font: inherit;
+    font-weight: 700;
     cursor: pointer;
 
     &:hover {
-      background: #fbe9e3;
+      border-color: #ffb68d;
     }
 
-    &:focus-visible {
-      outline: 2px solid #a33a12;
-      outline-offset: 2px;
+    &[aria-current] {
+      border-color: #e83908;
+      background: #ffebdd;
     }
   }
 }
@@ -168,59 +94,71 @@ nav {
 .categorias {
   display: flex;
   flex-direction: column;
-  gap: 32px;
-
-  section {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
+  gap: 1.4rem;
 }
 
 h2 {
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 500;
+  margin-bottom: 0.46em;
+  font-size: clamp(1.36rem, 2.03vw, 1.88rem);
 
   &:focus:not(:focus-visible) {
     outline: none;
   }
 }
 
-article {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
-  background: #fff;
-  border: 1px solid #e6d7d2;
-  border-radius: 16px;
+.produtos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.65rem, 1.08vw, 1rem);
+}
 
-  > div {
-    flex: 1;
-    min-width: 0;
-  }
+nav button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #9f300b;
+  outline-offset: 3px;
+}
 
-  button {
-    @include botao-redondo.botao-redondo(40px);
-  }
-
-  h3 {
-    margin-bottom: 4px;
-    font-size: 16px;
-    line-height: 24px;
-    font-weight: 500;
-  }
-
-  p {
-    margin-bottom: 8px;
-    color: #53433f;
-    font-size: 14px;
-    line-height: 20px;
+@container (max-width: 36rem) {
+  .produtos {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.preco {
-  font-size: 16px;
-  font-weight: 500;
+@media (max-width: 70rem) {
+  .colunas {
+    grid-template-columns: minmax(0, 1fr) 20.75rem;
+  }
+}
+
+@media (max-width: 58rem) {
+  .colunas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  app-painel-da-sacola {
+    position: static;
+  }
+}
+
+/* Janela baixa: fixa, a sacola esconderia o total e o botão de pagamento. */
+@media (max-height: 36rem) {
+  app-painel-da-sacola {
+    position: static;
+  }
+}
+
+@media (forced-colors: active) {
+  nav button[aria-current] {
+    border: 3px solid Highlight;
+  }
+}
+
+::ng-deep .dialogo-marca {
+  @include marca.dialogo;
+}
+
+::ng-deep .aviso-marca {
+  --mat-snack-bar-container-color: #291714;
+  --mat-snack-bar-supporting-text-font: 'DM Sans', sans-serif;
+  --mat-snack-bar-button-color: #ffb59c;
 }

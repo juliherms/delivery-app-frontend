@@ -21,19 +21,27 @@ import { RestauranteApi } from '../../core/api/restaurante-api';
 import { CardapioPublico, ProdutoDoCardapio } from '../../core/api/restaurante.models';
 import { frasesDosRetirados } from '../../core/sacola/retirados';
 import { MAXIMO_DE_PRODUTOS, MAXIMO_POR_PRODUTO, Sacola } from '../../core/sacola/sacola';
-import { corDe, inicialDe } from '../../shared/inicial';
 import { formatarReais } from '../../shared/moeda';
 import { Confirmar, Pergunta } from '../../shared/painel/confirmar';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
 import { Cabecalho } from '../../shared/cabecalho/cabecalho';
 import { UltimaBusca } from '../restaurantes/ultima-busca';
 import { anuncioDoItem, anuncioDoLimite } from './anuncios';
+import { BannerDoRestaurante } from './banner-do-restaurante';
+import { CartaoDoProduto } from './cartao-do-produto';
 import { PainelDaSacola } from './painel-da-sacola';
 
 /** O cardápio de um restaurante, como o visitante o vê. */
 @Component({
   selector: 'app-cardapio-publico',
-  imports: [MatButtonModule, PainelDaSacola, RouterLink, Cabecalho],
+  imports: [
+    BannerDoRestaurante,
+    Cabecalho,
+    CartaoDoProduto,
+    MatButtonModule,
+    PainelDaSacola,
+    RouterLink,
+  ],
   templateUrl: './cardapio-publico.html',
   styleUrl: './cardapio-publico.scss',
 })
@@ -58,6 +66,10 @@ export class CardapioPublicoTela {
   /** O aviso dos produtos da sacola que o cardápio não trouxe mais. */
   protected readonly retirados = signal('');
   protected readonly sacolaDescartada = signal(false);
+  protected readonly categoriaAtual = signal(0);
+  /** O produto recém-adicionado, que mostra o "✓" por um instante. */
+  protected readonly adicionado = signal('');
+  private fimDoAdicionado?: ReturnType<typeof setTimeout>;
   private codigo = '';
   private consulta?: Subscription;
 
@@ -67,9 +79,11 @@ export class CardapioPublicoTela {
       r && {
         codigo: r.codigo,
         nome: r.nome,
-        inicial: inicialDe(r.nome),
-        cor: corDe(r.nome),
-        resumo: `${r.cidade}/${r.uf} · Taxa de entrega ${formatarReais(r.taxaEntrega)}`,
+        local: `${r.cidade}/${r.uf}`,
+        taxa:
+          r.taxaEntrega === 0
+            ? 'Entrega grátis'
+            : `Taxa de entrega ${formatarReais(r.taxaEntrega)}`,
         aberto: r.aberto,
       }
     );
@@ -94,6 +108,7 @@ export class CardapioPublicoTela {
   });
 
   constructor() {
+    this.destroyRef.onDestroy(() => clearTimeout(this.fimDoAdicionado));
     inject(ActivatedRoute)
       .paramMap.pipe(takeUntilDestroyed())
       .subscribe((parametros) => {
@@ -106,17 +121,21 @@ export class CardapioPublicoTela {
   }
 
   protected irPara(secoes: HTMLElement, indice: number): void {
+    this.categoriaAtual.set(indice);
     const secao = secoes.children[indice];
     // Sem rolar no foco: quem rola, suavemente, é a linha seguinte.
     secao.querySelector('h2')!.focus({ preventScroll: true });
-    secao.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    secao.scrollIntoView({
+      block: 'start',
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
   }
 
   protected adicionar(produto: ProdutoDoCardapio, origem?: EventTarget | null): void {
     const restaurante = this.cardapio()!.restaurante;
     switch (this.sacola.adicionar(restaurante, produto)) {
       case 'adicionado':
-        this.anunciar(anuncioDoItem(this.sacola.atual(), produto));
+        this.confirmarAdicao(produto);
         break;
       case 'limite':
         this.anunciar(anuncioDoLimite(produto.nome));
@@ -131,7 +150,9 @@ export class CardapioPublicoTela {
 
   private avisarSacolaCheia(origem?: HTMLElement): void {
     this.avisos
-      .open(`A sacola aceita até ${MAXIMO_DE_PRODUTOS} produtos diferentes.`, 'OK')
+      .open(`A sacola aceita até ${MAXIMO_DE_PRODUTOS} produtos diferentes.`, 'OK', {
+        panelClass: 'aviso-marca',
+      })
       .onAction()
       .pipe(takeUntilDestroyed(this.destroyRef))
       // O "OK" some junto com o aviso, levando o foco.
@@ -145,7 +166,11 @@ export class CardapioPublicoTela {
       texto: `Esvaziar a sacola de ${nome} e começar outra?`,
       acao: 'Esvaziar',
     };
-    this.pergunta = this.dialogos.open(Confirmar, { data, maxWidth: 'min(480px, 100vw - 32px)' });
+    this.pergunta = this.dialogos.open(Confirmar, {
+      data,
+      maxWidth: 'min(480px, 100vw - 32px)',
+      panelClass: 'dialogo-marca',
+    });
     this.pergunta
       .afterClosed()
       .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))
@@ -153,7 +178,7 @@ export class CardapioPublicoTela {
         // Outra aba pode ter mudado a sacola: só se descarta a que foi perguntada.
         if (this.sacola.atual()?.restaurante.codigo === codigo) {
           this.sacola.substituir(this.cardapio()!.restaurante, produto);
-          this.anunciar(anuncioDoItem(this.sacola.atual(), produto));
+          this.confirmarAdicao(produto);
         } else {
           this.adicionar(produto);
         }
@@ -177,6 +202,13 @@ export class CardapioPublicoTela {
     this.buscar();
   }
 
+  private confirmarAdicao(produto: ProdutoDoCardapio): void {
+    this.anunciar(anuncioDoItem(this.sacola.atual(), produto));
+    this.adicionado.set(produto.codigo);
+    clearTimeout(this.fimDoAdicionado);
+    this.fimDoAdicionado = setTimeout(() => this.adicionado.set(''), 1000);
+  }
+
   private anunciar(frase: string): void {
     void this.anunciador.announce(frase);
   }
@@ -189,6 +221,7 @@ export class CardapioPublicoTela {
     this.falha.set(null);
     this.cardapio.set(null);
     this.retirados.set('');
+    this.categoriaAtual.set(0);
     this.sacolaDescartada.set(false);
     this.anunciar('Carregando cardápio…');
     // A resposta de outro restaurante não pode substituir a do atual.

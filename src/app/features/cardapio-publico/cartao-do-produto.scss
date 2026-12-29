@@ -1,0 +1,115 @@
+:host {
+  display: grid;
+  min-width: 0;
+}
+
+h3,
+p {
+  margin: 0;
+}
+
+h3 {
+  font-family: Poppins, 'DM Sans', sans-serif;
+  letter-spacing: -0.032em;
+  line-height: 1.23;
+}
+
+article {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.65rem, 1.14vw, 1.08rem);
+  padding: 0.3rem 0.85rem 0.3rem 0.3rem;
+  border: 1px solid #e3d9d3;
+  border-radius: 1.04rem;
+  background: #fff;
+
+  &:has(button:enabled):hover {
+    border-color: #ffb68d;
+    box-shadow: 0 4px 14px #9c420811;
+  }
+
+  > div {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 0.3rem;
+    padding-block: 0.4rem;
+  }
+
+  img {
+    flex: none;
+    width: 30%;
+    max-width: 8.5rem;
+    height: auto;
+    aspect-ratio: 1.15;
+    object-fit: cover;
+    border-radius: 0.78rem;
+    background: #ffe9cf;
+  }
+
+  h3 {
+    font-size: 1.05rem;
+  }
+
+  p {
+    color: #695a54;
+    font-size: 0.875rem;
+  }
+
+  button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #ffebdd;
+    color: #c73306;
+    cursor: pointer;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: 1.04rem;
+    }
+
+    svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      &::after {
+        outline: 3px solid #9f300b;
+        outline-offset: 2px;
+      }
+    }
+
+    &.adicionado {
+      background: #167846;
+      color: #fff;
+    }
+
+    &:disabled,
+    &[aria-disabled='true'] {
+      background: #f0edeb;
+      color: #817470;
+      cursor: not-allowed;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  article button {
+    border: 1px solid ButtonText;
+  }
+}

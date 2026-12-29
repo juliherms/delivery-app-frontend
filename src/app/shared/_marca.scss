@@ -1,0 +1,49 @@
+/* A identidade nova, para as telas da compra. */
+@mixin tela {
+  display: block;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: #fffaf6;
+  color: #291714;
+  font-family: 'DM Sans', 'Segoe UI', sans-serif;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+
+  --mat-sys-primary: #c73306;
+  --mat-button-filled-label-text-font: 'DM Sans', sans-serif;
+  --mat-button-filled-label-text-weight: 700;
+  --mat-button-filled-container-shape: 0.84rem;
+  --mat-button-outlined-label-text-font: 'DM Sans', sans-serif;
+  --mat-button-outlined-label-text-weight: 700;
+  --mat-button-outlined-container-shape: 0.84rem;
+}
+
+/* A largura do conteúdo, alinhada à do cabeçalho. */
+@mixin largura {
+  width: min(89%, 85rem);
+  margin-inline: auto;
+
+  @media (max-width: 79rem) {
+    width: 94%;
+  }
+
+  @media (max-width: 48.5rem) {
+    width: calc(100% - 2rem);
+  }
+
+  @media (max-width: 26rem) {
+    width: calc(100% - 1.5rem);
+  }
+}
+
+/* Diálogos e avisos nascem fora da tela: chamar dentro de `::ng-deep`. */
+@mixin dialogo {
+  --mat-dialog-container-shape: 1.4rem;
+  --mat-dialog-subhead-font: Poppins, sans-serif;
+  --mat-dialog-supporting-text-font: 'DM Sans', sans-serif;
+  --mat-sys-primary: #c73306;
+  --mat-button-filled-label-text-font: 'DM Sans', sans-serif;
+  --mat-button-filled-container-shape: 0.84rem;
+  --mat-button-outlined-label-text-font: 'DM Sans', sans-serif;
+  --mat-button-outlined-container-shape: 0.84rem;
+}

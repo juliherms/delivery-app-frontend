@@ -6,25 +6,7 @@
   (sair)="sair()"
 ></header>
 
-<section class="faixa">
-  <div>
-    @if (restaurante(); as r) {
-      <span class="inicial" aria-hidden="true" [attr.data-cor]="r.cor">{{ r.inicial }}</span>
-    }
-    <div class="dados">
-      <a routerLink="/" [queryParams]="voltar">← Restaurantes</a>
-      <h1 tabindex="-1">{{ restaurante()?.nome ?? 'Cardápio' }}</h1>
-      @if (restaurante(); as r) {
-        <p>{{ r.resumo }}</p>
-      }
-    </div>
-    @if (restaurante(); as r) {
-      <span class="situacao" [class.fechado]="!r.aberto">{{
-        r.aberto ? 'Aberto' : 'Fechado agora'
-      }}</span>
-    }
-  </div>
-</section>
+<app-banner-do-restaurante [restaurante]="restaurante()" [voltar]="voltar" />
 
 <main>
   @if (falha() === 'inexistente') {
@@ -61,35 +43,32 @@
         @if (lista.length) {
           <nav aria-label="Categorias">
             @for (c of lista; track c.codigo; let i = $index) {
-              <button type="button" (click)="irPara(secoes, i)">{{ c.nome }}</button>
+              <button
+                type="button"
+                [attr.aria-current]="i === categoriaAtual() || null"
+                (click)="irPara(secoes, i)"
+              >
+                {{ c.nome }}
+              </button>
             }
           </nav>
           <div class="categorias" #secoes>
             @for (c of lista; track c.codigo) {
               <section>
                 <h2 tabindex="-1">{{ c.nome }}</h2>
-                @for (p of c.produtos; track p.codigo) {
-                  <article>
-                    <div>
-                      <h3>{{ p.nome }}</h3>
-                      @if (p.descricao) {
-                        <p>{{ p.descricao }}</p>
-                      }
-                      <span class="preco">{{ p.precoEmReais }}</span>
-                    </div>
-                    <button
-                      type="button"
-                      [attr.aria-label]="'Adicionar ' + p.nome + ' à sacola'"
-                      [disabled]="!restaurante()!.aberto"
-                      [attr.aria-disabled]="p.noLimite || null"
-                      (click)="adicionar(p.dados, $event.currentTarget)"
-                    >
-                      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M12 5v14M5 12h14" />
-                      </svg>
-                    </button>
-                  </article>
-                }
+                <div class="produtos">
+                  @for (p of c.produtos; track p.codigo) {
+                    <app-cartao-do-produto
+                      [nome]="p.nome"
+                      [descricao]="p.descricao"
+                      [preco]="p.precoEmReais"
+                      [fechado]="!restaurante()!.aberto"
+                      [noLimite]="p.noLimite"
+                      [adicionado]="p.codigo === adicionado()"
+                      (adicionar)="adicionar(p.dados, $event)"
+                    />
+                  }
+                </div>
               </section>
             }
           </div>

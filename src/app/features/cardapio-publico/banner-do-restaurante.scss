@@ -1,0 +1,171 @@
+@use '../../shared/marca';
+
+:host {
+  @include marca.largura;
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  position: relative;
+  overflow: hidden;
+  margin-block: clamp(1rem, 1.55vw, 1.6rem) clamp(1rem, 1.95vw, 1.9rem);
+  padding: 1.1rem clamp(1rem, 2.9vw, 2.4rem) 1.4rem;
+  border-radius: clamp(1rem, 1.5vw, 1.5rem);
+  color: #fff;
+  background:
+    radial-gradient(ellipse 60% 180% at 14% 115%, #9e1702 0%, transparent 87%),
+    linear-gradient(113deg, #dd3004 1%, #ef4a03 50%, #ff3900 72%);
+}
+
+a {
+  align-self: flex-start;
+  color: #fff;
+  font-weight: 700;
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+a:focus-visible,
+h1:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.identidade {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 2vw, 1.9rem);
+}
+
+.dados {
+  min-width: 0;
+}
+
+svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tigela {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: clamp(3rem, 6.4vw, 6.25rem);
+  aspect-ratio: 1;
+  border-radius: 25%;
+  background: #fff0e2;
+  color: #e83908;
+
+  svg {
+    width: 72%;
+    height: 68%;
+  }
+
+  circle {
+    fill: currentColor;
+    stroke: none;
+  }
+}
+
+.linha,
+.fatos,
+.fatos span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.linha {
+  gap: clamp(0.5rem, 1.32vw, 1.3rem);
+}
+
+h1 {
+  margin: 0;
+  min-width: 0;
+  font:
+    700 clamp(1.3rem, 2.8vw, 2.68rem) / 1.17 Poppins,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+
+h1:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.situacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48em;
+  padding: 0.34em 0.86em;
+  border-radius: 2rem;
+  background: #f3fff5;
+  color: #136537;
+  font-size: 0.85rem;
+  font-weight: 700;
+
+  &::before {
+    content: '';
+    width: 0.64em;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #149b4d;
+  }
+
+  &.fechado {
+    background: #f0edeb;
+    color: #665954;
+
+    &::before {
+      background: #817470;
+    }
+  }
+}
+
+.fatos {
+  gap: 0.4rem 1.6rem;
+  margin: 0.65em 0 0;
+  font-size: clamp(0.9rem, 1.3vw, 1.23rem);
+  font-weight: 700;
+
+  span {
+    flex-wrap: nowrap;
+    gap: 0.42em;
+  }
+
+  svg {
+    width: 1.21em;
+    height: 1.21em;
+    stroke-width: 1.9;
+  }
+
+  .cheio {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .moto {
+    width: 1.95em;
+    height: 1.4em;
+    stroke-width: 2.4;
+  }
+}
+
+.brilhos {
+  position: absolute;
+  top: 10%;
+  right: 1.9%;
+  width: clamp(2rem, 4.3%, 3.6rem);
+  stroke-width: 3.8;
+}
+
+@media (forced-colors: active) {
+  :host,
+  .situacao {
+    border: 1px solid CanvasText;
+  }
+}
