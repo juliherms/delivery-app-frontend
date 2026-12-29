@@ -1,0 +1,18 @@
+<label>
+  Observação (até {{ maximo }} caracteres)
+  <!-- A cópia escondida do texto dá a altura ao campo. -->
+  <span class="caixa" [attr.data-texto]="texto() + ' '">
+    <textarea
+      #campo
+      rows="1"
+      [attr.aria-label]="'Observação sobre ' + nome() + ' (até ' + maximo + ' caracteres)'"
+      [attr.aria-describedby]="'contador-' + codigo()"
+      [maxLength]="maximo"
+      [value]="texto()"
+      (keydown.enter)="$event.preventDefault()"
+      (paste)="colar($event, campo)"
+      (input)="digitar(campo)"
+    ></textarea>
+  </span>
+</label>
+<span class="contador" [id]="'contador-' + codigo()">{{ texto().length }}/{{ maximo }}</span>

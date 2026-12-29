@@ -198,6 +198,7 @@ export class CardapioPublicoTela {
       data,
       maxWidth: 'min(480px, 100vw - 32px)',
       panelClass: 'dialogo-marca',
+      ariaDescribedBy: 'confirmar-texto',
     });
     this.pergunta
       .afterClosed()

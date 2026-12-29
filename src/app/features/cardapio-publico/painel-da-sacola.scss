@@ -52,6 +52,23 @@ svg {
   stroke-linejoin: round;
 }
 
+.cabeca {
+  flex: 1;
+  min-width: 0;
+}
+
+.limpar {
+  align-self: start;
+  min-height: 2rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: #c73306;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .vazia {
   display: grid;
   justify-items: center;
@@ -128,30 +145,8 @@ li {
   text-align: center;
 }
 
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  color: #695a54;
-  font-size: 0.8rem;
-}
-
-input {
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 2.6rem;
-  padding: 0 0.8rem;
-  border: 1px solid #dcd0c9;
-  border-radius: 0.6rem;
-  background: #fff;
-  color: #291714;
-  font: inherit;
-  font-size: 0.95rem;
-}
-
 button:focus-visible,
-a:focus-visible,
-input:focus-visible {
+a:focus-visible {
   outline: 3px solid #9f300b;
   outline-offset: 2px;
 }

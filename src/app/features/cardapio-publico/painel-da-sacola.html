@@ -3,7 +3,17 @@
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M5 8h14l-1 12.5H6L5 8ZM9 10V6.5a3 3 0 0 1 6 0V10" />
     </svg>
-    <h2 #titulo tabindex="-1">Sua sacola</h2>
+    <div class="cabeca">
+      <h2 #titulo tabindex="-1">Sua sacola</h2>
+      @if (vista(); as s) {
+        @if (s.restaurante.codigo === codigo()) {
+          <span class="apoio">{{ s.contagem }}</span>
+        }
+      }
+    </div>
+    @if (vista()?.restaurante?.codigo === codigo()) {
+      <button type="button" class="limpar" (click)="limpar()">Limpar</button>
+    }
   </div>
   @if (vista(); as s) {
     @if (s.restaurante.codigo !== codigo()) {
@@ -40,15 +50,12 @@
               </button>
               <span class="apoio">{{ i.unitario }} cada</span>
             </div>
-            <label>
-              Observação (até 200 caracteres)
-              <input
-                [attr.aria-label]="'Observação sobre ' + i.nome + ' (até 200 caracteres)'"
-                [maxLength]="maximoDaObservacao"
-                [value]="i.observacao"
-                (input)="observar(i.codigo, $event.target)"
-              />
-            </label>
+            <app-observacao-do-item
+              [codigo]="i.codigo"
+              [nome]="i.nome"
+              [texto]="i.observacao"
+              (mudou)="observar(i.codigo, $event)"
+            />
           </li>
         }
       </ul>

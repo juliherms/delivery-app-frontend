@@ -1,19 +1,22 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import {
   ItemDaSacola,
-  MAXIMO_DA_OBSERVACAO,
   MAXIMO_POR_PRODUTO,
   RestauranteDaSacola,
   Sacola,
@@ -21,12 +24,14 @@ import {
   totais,
 } from '../../core/sacola/sacola';
 import { formatarReais } from '../../shared/moeda';
+import { Confirmar, Pergunta } from '../../shared/painel/confirmar';
 import { anuncioDoItem, anuncioDoLimite } from './anuncios';
+import { ObservacaoDoItem } from './observacao-do-item';
 
 /** O painel "Sua sacola", ao lado do cardápio de um restaurante. */
 @Component({
   selector: 'app-painel-da-sacola',
-  imports: [MatButtonModule, RouterLink],
+  imports: [MatButtonModule, ObservacaoDoItem, RouterLink],
   templateUrl: './painel-da-sacola.html',
   styleUrl: './painel-da-sacola.scss',
 })
@@ -40,14 +45,27 @@ export class PainelDaSacola {
   private readonly injector = inject(Injector);
   private readonly tela = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly titulo = viewChild.required<ElementRef<HTMLElement>>('titulo');
-  protected readonly maximoDaObservacao = MAXIMO_DA_OBSERVACAO;
+  private readonly dialogos = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
+  private pergunta?: MatDialogRef<Confirmar, boolean>;
+
+  constructor() {
+    // Outra aba esvaziou ou trocou a sacola: a pergunta era sobre a que sumiu.
+    effect(() => {
+      if (!this.minha()) this.pergunta?.close();
+    });
+    // De um cardápio para outro, a pergunta não pode ficar aberta.
+    this.destroyRef.onDestroy(() => this.pergunta?.close());
+  }
 
   protected readonly vista = computed(() => {
     const sacola = this.sacola.atual();
     if (!sacola) return null;
     const { subtotal, total } = totais(sacola);
+    const unidades = sacola.itens.reduce((soma, i) => soma + i.quantidade, 0);
     return {
       restaurante: sacola.restaurante,
+      contagem: unidades === 1 ? '1 item' : `${unidades} itens`,
       itens: sacola.itens.map((item) => ({
         ...item,
         unitario: formatarReais(item.preco),
@@ -60,6 +78,39 @@ export class PainelDaSacola {
       total: formatarReais(total),
     };
   });
+
+  protected limpar(): void {
+    const data: Pergunta = {
+      titulo: 'Limpar sacola?',
+      texto: 'Todos os itens e suas observações serão removidos.',
+      acao: 'Limpar sacola',
+    };
+    this.pergunta = this.dialogos.open(Confirmar, {
+      data,
+      maxWidth: 'min(480px, 100vw - 32px)',
+      panelClass: 'dialogo-marca',
+      // O primeiro botão é o "Cancelar": confirmar sem querer apagaria tudo.
+      autoFocus: 'button',
+      ariaDescribedBy: 'confirmar-texto',
+    });
+    this.pergunta
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmou) => {
+        this.pergunta = undefined;
+        if (this.minha()) {
+          if (!confirmou) return;
+          this.sacola.esvaziar();
+          this.anunciar('A sacola está vazia.');
+        }
+        // O botão "Limpar" some junto com os itens, levando o foco.
+        afterNextRender(() => this.titulo().nativeElement.focus(), { injector: this.injector });
+      });
+  }
+
+  private minha(): boolean {
+    return this.sacola.atual()?.restaurante.codigo === this.codigo();
+  }
 
   /** O restaurante é o que estava na tela: se outra aba trocou a sacola, nada é somado. */
   protected somar(restaurante: RestauranteDaSacola, item: ItemDaSacola): void {
@@ -92,7 +143,7 @@ export class PainelDaSacola {
     void this.anunciador.announce(frase);
   }
 
-  protected observar(codigo: string, campo: EventTarget | null): void {
-    this.sacola.observar(codigo, (campo as HTMLInputElement).value);
+  protected observar(codigo: string, texto: string): void {
+    this.sacola.observar(codigo, texto);
   }
 }

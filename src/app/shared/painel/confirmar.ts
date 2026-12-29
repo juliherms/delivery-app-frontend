@@ -19,7 +19,7 @@ export interface Pergunta {
   host: { '[class.destaque]': 'pergunta.perigo' },
   template: `
     <h2 mat-dialog-title>{{ pergunta.titulo }}</h2>
-    <mat-dialog-content>{{ pergunta.texto }}</mat-dialog-content>
+    <mat-dialog-content id="confirmar-texto">{{ pergunta.texto }}</mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-stroked-button type="button" [mat-dialog-close]="false">Cancelar</button>
       <button

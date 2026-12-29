@@ -365,13 +365,142 @@ describe('Cardápio público', () => {
       await abrir();
       await responder();
       await adicionar('Lasanha');
-      const campo = tela().querySelector<HTMLInputElement>('aside input')!;
+      const campo = tela().querySelector<HTMLTextAreaElement>('aside textarea')!;
       expect(campo.maxLength).toBe(200);
       campo.value = 'Sem cebola';
       campo.dispatchEvent(new Event('input'));
       await estabilizar();
 
       expect(guardada().itens[0].observacao).toBe('Sem cebola');
+    });
+
+    const campoDaObservacao = () => tela().querySelector<HTMLTextAreaElement>('aside textarea')!;
+    const escrever = async (texto: string) => {
+      campoDaObservacao().value = texto;
+      campoDaObservacao().dispatchEvent(new Event('input'));
+      await estabilizar();
+    };
+    const limpar = () =>
+      [...tela().querySelectorAll<HTMLButtonElement>('aside button')].find(
+        (b) => limpo(b) === 'Limpar',
+      );
+    const naJanela = (nome: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>('mat-dialog-container button')].find(
+        (b) => limpo(b) === nome,
+      )!;
+
+    it('conta as unidades, no singular e no plural', async () => {
+      await abrir();
+      await responder();
+      await adicionar('Lasanha');
+      expect(painel()).toContain('1 item');
+      expect(painel()).not.toContain('1 itens');
+
+      await adicionar('Talharim');
+      await adicionar('Suco', 2);
+      expect(painel()).toContain('4 itens');
+    });
+
+    it('conta os caracteres da observação e descreve o campo com a contagem', async () => {
+      await abrir();
+      await responder();
+      await adicionar('Lasanha');
+      expect(painel()).toContain('0/200');
+      await escrever('Sem cebola, por favor.');
+
+      expect(painel()).toContain('22/200');
+      const contador = tela().querySelector(
+        '#' + campoDaObservacao().getAttribute('aria-describedby'),
+      )!;
+      expect(limpo(contador)).toBe('22/200');
+    });
+
+    it('não aceita quebra de linha na observação', async () => {
+      await abrir();
+      await responder();
+      await adicionar('Lasanha');
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+      campoDaObservacao().dispatchEvent(enter);
+      expect(enter.defaultPrevented).toBe(true);
+
+      await escrever('Sem cebola\r\ne sem alho');
+      expect(guardada().itens[0].observacao).toBe('Sem cebola e sem alho');
+      expect(campoDaObservacao().value).toBe('Sem cebola e sem alho');
+    });
+
+    it('pergunta antes de limpar, com o foco em "Cancelar", e cancelar mantém a sacola', async () => {
+      await abrir();
+      await responder();
+      await adicionar('Lasanha', 2);
+      await escrever('Sem cebola');
+      const antes = guardada();
+      limpar()!.click();
+      await estabilizar();
+
+      const janela = limpo(document.querySelector('mat-dialog-container')!);
+      expect(janela).toContain('Limpar sacola?');
+      expect(janela).toContain('Todos os itens e suas observações serão removidos.');
+      await vi.waitFor(() => expect(document.activeElement).toBe(naJanela('Cancelar')));
+
+      naJanela('Cancelar').click();
+      await estabilizar();
+      expect(guardada()).toEqual(antes);
+    });
+
+    it('limpa a sacola e leva o foco ao título dela', async () => {
+      await abrir();
+      await responder();
+      await adicionar('Lasanha', 2);
+      limpar()!.click();
+      await estabilizar();
+      naJanela('Limpar sacola').click();
+      await estabilizar();
+
+      await vi.waitFor(() => expect(localStorage.getItem('fominha.sacola')).toBeNull());
+      await estabilizar();
+      expect(painel()).toContain('Sua sacola está vazia.');
+      expect(limpar()).toBeUndefined();
+      await vi.waitFor(() => expect(limpo(document.activeElement!)).toBe('Sua sacola'));
+    });
+
+    it('fecha a pergunta e leva o foco ao título se outra aba esvaziar a sacola', async () => {
+      await abrir();
+      await responder();
+      await adicionar('Lasanha');
+      limpar()!.click();
+      await estabilizar();
+
+      localStorage.removeItem('fominha.sacola');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'fominha.sacola' }));
+      await estabilizar();
+
+      await vi.waitFor(() => expect(document.querySelector('mat-dialog-container')).toBeNull());
+      await vi.waitFor(() => expect(limpo(document.activeElement!)).toBe('Sua sacola'));
+    });
+
+    it('cola texto com quebra de linha no meio, sem tirar o cursor do lugar', async () => {
+      await abrir();
+      await responder();
+      await adicionar('Lasanha');
+      await escrever('Sem cebola e alho');
+      const campo = campoDaObservacao();
+      campo.setSelectionRange(4, 4);
+      const colar = new Event('paste', { cancelable: true });
+      Object.assign(colar, { clipboardData: { getData: () => 'a\nb ' } });
+      campo.dispatchEvent(colar);
+      await estabilizar();
+
+      expect(colar.defaultPrevented).toBe(true);
+      expect(guardada().itens[0].observacao).toBe('Sem a b cebola e alho');
+      expect(campo.selectionStart).toBe(8);
+    });
+
+    it('não oferece "Limpar" na sacola de outro restaurante', async () => {
+      semear('r9', 'Outro', [item('x', 'Pastel')]);
+      await abrir();
+      await responder();
+      expect(painel()).toContain('Você tem uma sacola em Outro.');
+      expect(limpar()).toBeUndefined();
     });
 
     it('para em 20 unidades e remove o item na última', async () => {
