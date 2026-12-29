@@ -1,0 +1,15 @@
+<button
+  type="button"
+  [attr.aria-label]="'Ver sacola com ' + contagem() + ', total de ' + total()"
+  aria-haspopup="dialog"
+  (click)="abrir.emit()"
+>
+  <span class="quantos">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 8h14l-1 12.5H6L5 8ZM9 10V6.5a3 3 0 0 1 6 0V10" />
+    </svg>
+    <span class="numero">{{ unidades() }}</span>
+  </span>
+  <span>Ver sacola</span>
+  <span>{{ total() }}</span>
+</button>

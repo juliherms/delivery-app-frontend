@@ -31,7 +31,7 @@ import { BannerDoRestaurante } from './banner-do-restaurante';
 import { BuscaDoCardapio } from './busca-do-cardapio';
 import { CartaoDoProduto } from './cartao-do-produto';
 import { filtrar } from './filtrar';
-import { PainelDaSacola } from './painel-da-sacola';
+import { SacolaDoCardapio } from './sacola-do-cardapio';
 
 /** O cardápio de um restaurante, como o visitante o vê. */
 @Component({
@@ -42,7 +42,7 @@ import { PainelDaSacola } from './painel-da-sacola';
     Cabecalho,
     CartaoDoProduto,
     MatButtonModule,
-    PainelDaSacola,
+    SacolaDoCardapio,
     RouterLink,
   ],
   templateUrl: './cardapio-publico.html',
@@ -242,7 +242,7 @@ export class CardapioPublicoTela {
     void this.anunciador.announce(frase);
   }
 
-  private focarTitulo(): void {
+  protected focarTitulo(): void {
     this.tela.querySelector('h1')!.focus();
   }
 

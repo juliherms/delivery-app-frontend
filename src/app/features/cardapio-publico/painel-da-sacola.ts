@@ -9,6 +9,7 @@ import {
   effect,
   inject,
   input,
+  output,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -25,7 +26,7 @@ import {
 } from '../../core/sacola/sacola';
 import { formatarReais } from '../../shared/moeda';
 import { Confirmar, Pergunta } from '../../shared/painel/confirmar';
-import { anuncioDoItem, anuncioDoLimite } from './anuncios';
+import { anuncioDoItem, anuncioDoLimite, contagemDeItens } from './anuncios';
 import { ObservacaoDoItem } from './observacao-do-item';
 
 /** O painel "Sua sacola", ao lado do cardápio de um restaurante. */
@@ -39,6 +40,9 @@ export class PainelDaSacola {
   /** O restaurante do cardápio na tela. */
   readonly codigo = input.required<string>();
   readonly aberto = input.required<boolean>();
+  /** Aberto por cima do cardápio, o painel tem o X. */
+  readonly comFechar = input(false);
+  readonly fechar = output<void>();
 
   private readonly sacola = inject(Sacola);
   private readonly anunciador = inject(LiveAnnouncer);
@@ -65,7 +69,7 @@ export class PainelDaSacola {
     const unidades = sacola.itens.reduce((soma, i) => soma + i.quantidade, 0);
     return {
       restaurante: sacola.restaurante,
-      contagem: unidades === 1 ? '1 item' : `${unidades} itens`,
+      contagem: contagemDeItens(unidades),
       itens: sacola.itens.map((item) => ({
         ...item,
         unitario: formatarReais(item.preco),
@@ -78,6 +82,11 @@ export class PainelDaSacola {
       total: formatarReais(total),
     };
   });
+
+  /** A confirmação de "Limpar" está aberta. */
+  perguntando(): boolean {
+    return !!this.pergunta;
+  }
 
   protected limpar(): void {
     const data: Pergunta = {

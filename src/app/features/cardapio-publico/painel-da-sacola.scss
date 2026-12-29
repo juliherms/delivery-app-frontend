@@ -57,6 +57,28 @@ svg {
   min-width: 0;
 }
 
+.fechar {
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+
+  svg {
+    stroke: #291714;
+  }
+}
+
+:host-context(.janela-sacola) aside {
+  border: 0;
+  box-shadow: none;
+}
+
 .limpar {
   align-self: start;
   min-height: 2rem;
@@ -174,7 +196,7 @@ button[mat-flat-button] {
 }
 
 /* Sacola comprida ao lado do cardápio: os itens rolam, e o total continua à vista. */
-@media (min-width: 58.01rem) and (min-height: 36.01rem) {
+@media (min-width: 58rem) and (min-height: 36.01rem) {
   ul {
     max-height: max(12rem, calc(100vh - 22rem));
     overflow-y: auto;

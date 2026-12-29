@@ -1,10 +1,12 @@
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { BehaviorSubject } from 'rxjs';
 import { routes } from '../../app.routes';
 import { provideApi } from '../../core/api/provide-api';
 import { Sessao } from '../../core/auth/sessao';
@@ -922,6 +924,162 @@ describe('Cardápio público', () => {
       expect(limpo(tela().querySelector('nav[aria-label=Categorias] [aria-current]')!)).toBe(
         'Massas',
       );
+    });
+  });
+
+  describe('sacola no celular', () => {
+    let largura: BehaviorSubject<BreakpointState>;
+    const estreitar = (estreita: boolean) => largura.next({ matches: estreita, breakpoints: {} });
+    const barra = () => tela().querySelector<HTMLButtonElement>('app-barra-da-sacola button');
+    const janela = () => document.querySelector('mat-dialog-container');
+    const naJanela = (nome: string) =>
+      janela()!.querySelector<HTMLButtonElement>(`button[aria-label="${nome}"]`)!;
+    const semear = (codigo: string, quantidade: number) =>
+      localStorage.setItem(
+        'fominha.sacola',
+        JSON.stringify({
+          restaurante: { codigo, nome: 'Cantina', taxaEntrega: 7.9 },
+          itens: [{ codigo: 'p1', nome: 'Lasanha', preco: 42, quantidade, observacao: '' }],
+        }),
+      );
+
+    async function abrirEstreita() {
+      largura = new BehaviorSubject<BreakpointState>({ matches: true, breakpoints: {} });
+      vi.spyOn(TestBed.inject(BreakpointObserver), 'observe').mockReturnValue(largura);
+      await abrir();
+      await responder();
+    }
+
+    async function verSacola() {
+      barra()!.focus();
+      barra()!.click();
+      await estabilizar();
+    }
+
+    const fechou = () => vi.waitFor(() => expect(janela()).toBeNull());
+
+    it('troca o painel por uma barra com a quantidade e o total', async () => {
+      semear('r1', 2);
+      await abrirEstreita();
+
+      expect(limpo(barra()!)).toContain('Ver sacola');
+      expect(barra()!.getAttribute('aria-label')!.replace(/\s/g, ' ')).toBe(
+        'Ver sacola com 2 itens, total de R$ 91,90',
+      );
+      expect(tela().querySelector('aside')).toBeNull();
+    });
+
+    it('não tem barra com a sacola vazia, e ela aparece no primeiro item', async () => {
+      await abrirEstreita();
+      expect(barra()).toBeNull();
+
+      tela().querySelector<HTMLButtonElement>('article button')!.click();
+      await estabilizar();
+      expect(barra()!.getAttribute('aria-label')).toContain('1 item,');
+    });
+
+    it('não tem barra para a sacola de outro restaurante, que segue avisada na página', async () => {
+      semear('r9', 1);
+      await abrirEstreita();
+
+      expect(barra()).toBeNull();
+      expect(texto()).toContain('Você tem uma sacola em Cantina.');
+    });
+
+    it('não tem barra em tela larga', async () => {
+      semear('r1', 1);
+      await abrirEstreita();
+      estreitar(false);
+      await estabilizar();
+
+      expect(barra()).toBeNull();
+      expect(tela().querySelector('aside')).not.toBeNull();
+    });
+
+    it.each([
+      ['o X', () => naJanela('Fechar sacola').click()],
+      [
+        'Esc',
+        () =>
+          document.body.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+          ),
+      ],
+      [
+        'um toque fora',
+        () => document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click(),
+      ],
+    ])('abre a sacola por cima e fecha com %s, devolvendo o foco', async (_, fechar) => {
+      semear('r1', 2);
+      await abrirEstreita();
+      await verSacola();
+      expect(limpo(janela()!)).toContain('Lasanha');
+
+      fechar();
+      await fechou();
+      await vi.waitFor(() => expect(document.activeElement).toBe(barra()));
+    });
+
+    it('some com a janela e a barra quando a sacola esvazia lá dentro', async () => {
+      semear('r1', 1);
+      await abrirEstreita();
+      await verSacola();
+
+      naJanela('Diminuir quantidade de Lasanha').click();
+      await estabilizar();
+      await fechou();
+      expect(barra()).toBeNull();
+      await vi.waitFor(() => expect(document.activeElement).toBe(tela().querySelector('h1')));
+    });
+
+    const focado = () =>
+      document.activeElement!.getAttribute('aria-label') ?? limpo(document.activeElement!);
+
+    it('com o foco na barra, alargar a tela leva o foco à sacola ao lado', async () => {
+      semear('r1', 1);
+      await abrirEstreita();
+      barra()!.focus();
+
+      estreitar(false);
+      await estabilizar();
+      await vi.waitFor(() => expect(focado()).toBe('Sua sacola'));
+    });
+
+    it('com o foco na sacola ao lado, estreitar a tela leva o foco à barra', async () => {
+      semear('r1', 1);
+      await abrirEstreita();
+      estreitar(false);
+      await estabilizar();
+      tela().querySelector<HTMLElement>('aside textarea')!.focus();
+
+      estreitar(true);
+      await estabilizar();
+      await vi.waitFor(() => expect(focado()).toContain('Ver sacola'));
+    });
+
+    it('estreitar com a pergunta de "Limpar" aberta a fecha e leva o foco à barra', async () => {
+      semear('r1', 1);
+      await abrirEstreita();
+      estreitar(false);
+      await estabilizar();
+      tela().querySelector<HTMLButtonElement>('aside .limpar')!.click();
+      await estabilizar();
+
+      estreitar(true);
+      await estabilizar();
+      await fechou();
+      await vi.waitFor(() => expect(focado()).toContain('Ver sacola'));
+    });
+
+    it('fecha a janela quando a tela alarga, e o foco vai para a sacola ao lado', async () => {
+      semear('r1', 1);
+      await abrirEstreita();
+      await verSacola();
+
+      estreitar(false);
+      await estabilizar();
+      await fechou();
+      await vi.waitFor(() => expect(limpo(document.activeElement!)).toBe('Sua sacola'));
     });
   });
 });
