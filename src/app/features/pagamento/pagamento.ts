@@ -17,6 +17,7 @@ import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule } from '@a
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS, MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MAT_SELECT_CONFIG } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
 import { ClienteApi } from '../../core/api/cliente-api';
@@ -30,6 +31,7 @@ import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
 import { EnvioDoPedido, FalhaNoEnvio } from '../../core/pedido/envio-do-pedido';
 import { frasesDosRetirados } from '../../core/sacola/retirados';
 import { Sacola, subtotalDoItem, totais } from '../../core/sacola/sacola';
+import { ItensDoPedido } from '../../shared/compra/itens-do-pedido';
 import { focarPrimeiroErro, mensagemDeErro } from '../../shared/cadastro/formulario';
 import { CamposEndereco } from '../../shared/endereco/campos-endereco';
 import {
@@ -72,6 +74,7 @@ const CAMPOS: Record<string, string> = {
   selector: 'app-pagamento',
   imports: [
     CamposEndereco,
+    ItensDoPedido,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -87,6 +90,8 @@ const CAMPOS: Record<string, string> = {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
       useValue: { hideRequiredMarker: true, subscriptSizing: 'dynamic' },
     },
+    // A lista de UF abre fora da tela: a classe leva a identidade até lá.
+    { provide: MAT_SELECT_CONFIG, useValue: { overlayPanelClass: 'painel-marca' } },
   ],
 })
 export class Pagamento {
