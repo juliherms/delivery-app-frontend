@@ -1,31 +1,13 @@
-<header class="painel">
-  <span class="marca">
-    <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 11h18a9 9 0 0 1-18 0z" />
-      <path d="M8 7c0-1 1-1.5 1-2.5M12 7c0-1 1-1.5 1-2.5M16 7c0-1 1-1.5 1-2.5" />
-    </svg>
-    Fominha
-  </span>
-  <div>
-    <h1>Comida boa, pedido simples.</h1>
-    <p class="chamada">
-      Peça nos restaurantes da sua cidade e acompanhe cada etapa, do aceite ao pedido pronto.
-    </p>
-  </div>
-  <p class="pagamento">Pague em dinheiro, PIX ou cartão.</p>
-</header>
+<app-painel-marca />
 
 <main>
-  <section class="cartao">
-    <div>
-      <h2>Entrar</h2>
+  <div class="acesso">
+    <header>
+      <h1>Que bom te ver!</h1>
       @if (!etapa()) {
-        <p class="explicacao">
-          Use o email e a senha do seu cadastro. Clientes, restaurantes, entregadores e Admin entram
-          por aqui.
-        </p>
+        <p>Entre na sua conta para continuar.</p>
       }
-    </div>
+    </header>
 
     @if (etapa(); as atual) {
       <app-etapa-codigo
@@ -36,7 +18,7 @@
       />
     } @else {
       @if (expirou()) {
-        <p class="aviso">Sua sessão expirou.</p>
+        <p class="expirada">Sua sessão expirou.</p>
       }
 
       <form [formGroup]="form" (ngSubmit)="enviar()">
@@ -44,20 +26,66 @@
           <app-alerta [texto]="texto" />
         }
 
+        <label for="email">E-mail</label>
         <mat-form-field appearance="outline">
-          <mat-label>Email</mat-label>
-          <input matInput type="email" formControlName="email" required autocomplete="email" />
-          <mat-error>{{ erro('email') }}</mat-error>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Senha</mat-label>
+          <svg matIconPrefix viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="4.5" width="20" height="15" rx="2.5" />
+            <path d="m3 6.2 7.9 5.7a1.9 1.9 0 0 0 2.2 0L21 6.2" />
+          </svg>
           <input
             matInput
-            type="password"
+            id="email"
+            type="email"
+            formControlName="email"
+            required
+            autocomplete="email"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="seu@email.com"
+          />
+          <mat-error>{{ erro('email') }}</mat-error>
+        </mat-form-field>
+
+        <label for="senha">Senha</label>
+        <mat-form-field appearance="outline">
+          <svg matIconPrefix viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4.2" y="10.2" width="15.6" height="11.2" rx="2.1" />
+            <path d="M7.2 10V7.2a4.8 4.8 0 0 1 9.6 0V10" />
+          </svg>
+          <input
+            #campoSenha
+            matInput
+            id="senha"
+            [type]="senhaVisivel() ? 'text' : 'password'"
             formControlName="senha"
             required
             autocomplete="current-password"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="Digite sua senha"
           />
+          <!-- O `mousedown` cancelado deixa o foco no campo, que assim não acusa erro. -->
+          <button
+            matIconSuffix
+            type="button"
+            class="olho"
+            aria-controls="senha"
+            [attr.aria-label]="senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha'"
+            [title]="senhaVisivel() ? 'Ocultar senha' : 'Mostrar senha'"
+            (mousedown)="$event.preventDefault()"
+            (click)="alternarSenha(campoSenha)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              @if (senhaVisivel()) {
+                <path
+                  d="M3 3 21 21M10.6 5.3a10 10 0 0 1 1.4-.1C18.7 5.2 22 12 22 12a16 16 0 0 1-3.2 4.1M6.1 7.1A16.8 16.8 0 0 0 2 12s3.3 6.8 10 6.8a11 11 0 0 0 4.6-1M9.7 9.7a3.2 3.2 0 0 0 4.6 4.6"
+                />
+              } @else {
+                <path d="M2 12S5.3 5.2 12 5.2 22 12 22 12s-3.3 6.8-10 6.8S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3.2" />
+              }
+            </svg>
+          </button>
           <mat-error>{{ erro('senha') }}</mat-error>
         </mat-form-field>
 
@@ -66,12 +94,9 @@
         </button>
       </form>
 
-      <nav aria-label="Criar conta">
-        <span>Ainda não tem conta?</span>
-        <a routerLink="/clientes/cadastro">Criar conta de cliente</a>
-        <a routerLink="/restaurantes/cadastro">Cadastrar meu restaurante</a>
-        <a routerLink="/entregadores/cadastro">Quero ser entregador</a>
-      </nav>
+      <app-cadastros />
     }
-  </section>
+  </div>
 </main>
+
+<app-formas-pagamento />

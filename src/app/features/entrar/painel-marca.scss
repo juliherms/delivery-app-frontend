@@ -1,0 +1,235 @@
+:host {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  padding: clamp(1.8rem, 4.3vh, 4.6rem) 0
+    calc(var(--espaco-de-baixo) + var(--tamanho-pagamento) * 1.66);
+  background: radial-gradient(
+    ellipse 72% 66% at 49% 59%,
+    #ff9b00 0%,
+    #ff7302 38%,
+    #fb4606 72%,
+    #eb2902 100%
+  );
+}
+
+/* Granulado sobre o laranja. */
+:host::before {
+  position: absolute;
+  content: '';
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.12;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 156 156' width='156' height='156' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h156v156H0z' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+p {
+  margin: 0;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  margin-left: 8%;
+  align-self: flex-start;
+  font:
+    700 clamp(2rem, min(3.03vw, 4.78vh), 3.6rem) / 1.1 Poppins,
+    sans-serif;
+  letter-spacing: -0.017em;
+
+  span {
+    padding-top: 0.04em;
+    -webkit-text-stroke: 0.029em;
+  }
+}
+
+.tigela {
+  display: block;
+  width: 1.35em;
+  height: 1.14em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  circle {
+    fill: currentColor;
+    stroke: none;
+  }
+}
+
+.composicao {
+  position: relative;
+  width: min(100%, 77.4vh, 59rem);
+  container-type: inline-size;
+  margin-block: auto;
+}
+
+.slogan {
+  text-align: center;
+  white-space: nowrap;
+  font:
+    700 11.7cqw / 1.075 Poppins,
+    sans-serif;
+  letter-spacing: -0.014em;
+  -webkit-text-stroke: 0.032em;
+
+  strong {
+    position: relative;
+    display: block;
+    color: #ffef73;
+    margin-top: 1.35cqw;
+    line-height: 0.97;
+    font-size: 1.195em;
+    -webkit-text-stroke: 0.032em;
+  }
+
+  svg {
+    position: absolute;
+    width: 41%;
+    top: 98%;
+    left: 28.5%;
+    transform: rotate(-1deg);
+    fill: currentColor;
+  }
+}
+
+.comida {
+  position: relative;
+  width: 99%;
+  margin: 5.4% auto 0;
+  isolation: isolate;
+
+  &::before {
+    position: absolute;
+    z-index: -1;
+    bottom: -9%;
+    left: 16%;
+    width: 66%;
+    height: 14%;
+    content: '';
+    background: radial-gradient(
+      ellipse closest-side,
+      #731200ca 2%,
+      #a21a009c 47%,
+      transparent 100%
+    );
+    filter: blur(0.85cqw);
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+}
+
+.desenhos {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fffef3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Telas largas e baixas: a arte não encolhe demais. */
+@media (min-width: 56rem) and (max-height: 45rem) {
+  .composicao {
+    width: min(100%, max(28rem, 75vh));
+  }
+}
+
+@media (max-width: 55.999rem) {
+  :host {
+    flex: none;
+    display: block;
+    padding: 0;
+    height: clamp(9.3rem, 45vw, 15.8rem);
+    background: radial-gradient(ellipse 55% 155% at 74% 60%, #ff9100 0%, #fb5406 52%, #ed3002 100%);
+  }
+
+  .composicao {
+    width: min(100%, 35rem);
+    height: 100%;
+    margin: 0 auto;
+  }
+
+  .logo {
+    position: absolute;
+    left: max(6vw, calc(50% - 15.4rem));
+    top: 13%;
+    z-index: 1;
+    margin: 0;
+    font-size: clamp(1.16rem, 4.95vw, 1.65rem);
+  }
+
+  .slogan {
+    position: absolute;
+    top: 36%;
+    left: 6%;
+    z-index: 1;
+    font-size: 6.15cqw;
+    line-height: 1.08;
+    text-align: left;
+
+    strong {
+      font-size: 1.2em;
+      line-height: 1.04;
+      margin-top: 0.65cqw;
+    }
+
+    svg {
+      width: 65%;
+      top: 100%;
+      left: 7%;
+    }
+  }
+
+  .comida {
+    position: absolute;
+    width: 54%;
+    top: 49%;
+    right: -0.45%;
+    margin: 0;
+    transform: translateY(-50%);
+
+    &::before {
+      bottom: -7%;
+      filter: blur(1.1cqw);
+    }
+  }
+}
+
+/* Celular deitado: o cabeçalho encolhe e o slogan some. */
+@media (max-width: 55.999rem) and (max-height: 30rem) and (orientation: landscape) {
+  :host {
+    height: 5.6rem;
+  }
+
+  .slogan {
+    display: none;
+  }
+
+  .comida {
+    width: 9rem;
+    right: 9%;
+  }
+
+  .logo {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}

@@ -12,11 +12,16 @@
     <app-alerta [texto]="texto" />
   }
 
+  <label for="codigo">Código</label>
   <mat-form-field appearance="outline">
-    <mat-label>Código</mat-label>
+    <svg matIconPrefix viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="4.2" y="10.2" width="15.6" height="11.2" rx="2.1" />
+      <path d="M7.2 10V7.2a4.8 4.8 0 0 1 9.6 0V10" />
+    </svg>
     <input
       #campo
       matInput
+      id="codigo"
       formControlName="codigo"
       appMascara="codigo"
       required

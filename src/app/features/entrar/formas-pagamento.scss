@@ -1,0 +1,100 @@
+:host {
+  display: block;
+  align-self: end;
+  margin-bottom: var(--espaco-de-baixo);
+  z-index: 1;
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--tamanho-pagamento);
+  letter-spacing: -0.025em;
+}
+
+ul,
+li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+ul {
+  flex-wrap: wrap;
+  gap: 0.65em 1.2em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  gap: 0.55em;
+}
+
+li + li::before {
+  content: '';
+  width: 0.34em;
+  height: 0.34em;
+  margin-right: 0.65em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+svg {
+  flex: none;
+  width: 1.94em;
+  height: 1.6em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pix {
+  width: 1.66em;
+  height: 1.66em;
+  stroke-width: 2.3;
+}
+
+@media (min-width: 56rem) and (max-width: 70rem) {
+  ul {
+    gap: 0.8em;
+  }
+
+  li + li::before {
+    margin-right: 0.25em;
+  }
+}
+
+@media (max-width: 55.999rem) {
+  :host {
+    align-self: center;
+    width: min(94%, 28rem);
+    margin: 0 0 max(1.65rem, env(safe-area-inset-bottom));
+    color: #6b5d59;
+    font-size: 0.9rem;
+    font-weight: 400;
+  }
+
+  ul {
+    gap: 0.65em 0.85em;
+  }
+
+  li {
+    gap: 0.4em;
+  }
+
+  li + li::before {
+    margin-right: 0.45em;
+    width: 0.2em;
+    height: 0.2em;
+  }
+
+  svg {
+    color: #dc3900;
+    width: 1.58em;
+    height: 1.32em;
+  }
+
+  .pix {
+    width: 1.32em;
+  }
+}

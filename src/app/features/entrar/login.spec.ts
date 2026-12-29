@@ -123,18 +123,23 @@ describe('Login', () => {
     pedido.flush(null, { status: 401, statusText: 'x' });
   });
 
-  it('mostra o painel da marca e a explicação do cartão', async () => {
+  it('mostra o painel da marca, com a chamada e as formas de pagamento', async () => {
     await abrir('/entrar');
 
-    expect(tela().querySelector('h1')!.textContent!.trim()).toBe('Comida boa, pedido simples.');
-    expect(tela().querySelector('main h2')!.textContent!.trim()).toBe('Entrar');
-    expect(texto()).toContain(
-      'Peça nos restaurantes da sua cidade e acompanhe cada etapa, do aceite ao pedido pronto.',
+    expect(tela().querySelector('h1')!.textContent!.trim()).toBe('Que bom te ver!');
+    expect(texto()).toContain('Entre na sua conta para continuar.');
+    expect(texto()).toContain('Bateu aquela fominha?');
+    expect(tela().querySelector('img')!.alt).toBe(
+      'Hambúrguer artesanal com queijo, salada e batatas fritas',
     );
-    expect(texto()).toContain('Pague em dinheiro, PIX ou cartão.');
-    expect(texto()).toContain(
-      'Use o email e a senha do seu cadastro. Clientes, restaurantes, entregadores e Admin entram por aqui.',
-    );
+    const pagamentos = tela().querySelectorAll('ul[aria-label="Formas de pagamento"] li');
+    expect([...pagamentos].map((li) => li.textContent!.trim())).toEqual([
+      'Dinheiro',
+      'Pix',
+      'Cartão',
+    ]);
+    expect(texto()).not.toContain('Clientes, restaurantes, entregadores e Admin');
+    expect(texto()).not.toContain('Esqueci');
   });
 
   it('oferece os três cadastros, o de cliente primeiro', async () => {
@@ -145,10 +150,66 @@ describe('Login', () => {
       l.getAttribute('href'),
     ]);
     expect(links).toEqual([
-      ['Criar conta de cliente', '/clientes/cadastro'],
-      ['Cadastrar meu restaurante', '/restaurantes/cadastro'],
-      ['Quero ser entregador', '/entregadores/cadastro'],
+      ['Criar conta', '/clientes/cadastro'],
+      ['Cadastrar restaurante', '/restaurantes/cadastro'],
+      ['Ser entregador', '/entregadores/cadastro'],
     ]);
+    expect(texto()).toContain('Ainda não tem conta?');
+    expect(texto()).toContain('Seja parceiro');
+  });
+
+  it('dá nome aos campos pelos rótulos acima deles', async () => {
+    await abrir('/entrar');
+
+    expect(input('email').labels![0].textContent!.trim()).toBe('E-mail');
+    expect(input('senha').labels![0].textContent!.trim()).toBe('Senha');
+    expect(input('email').placeholder).toBe('seu@email.com');
+    expect(input('senha').placeholder).toBe('Digite sua senha');
+  });
+
+  describe('botão da senha', () => {
+    const olho = () => tela().querySelector<HTMLButtonElement>('button[aria-controls=senha]')!;
+
+    async function alternar() {
+      olho().click();
+      await harness.fixture.whenStable();
+    }
+
+    it('mostra e esconde, devolvendo o foco e o cursor à senha, sem enviar', async () => {
+      await abrir('/entrar');
+      digitar('senha', 'minhasenha');
+      input('senha').setSelectionRange(2, 5);
+      expect(olho().getAttribute('aria-label')).toBe('Mostrar senha');
+      expect(olho().type).toBe('button');
+
+      await alternar();
+      expect(input('senha').type).toBe('text');
+      expect(olho().getAttribute('aria-label')).toBe('Ocultar senha');
+      expect(document.activeElement).toBe(input('senha'));
+      expect([input('senha').selectionStart, input('senha').selectionEnd]).toEqual([2, 5]);
+
+      await alternar();
+      expect(input('senha').type).toBe('password');
+      http.expectNone('/api/v1/auth/login');
+    });
+
+    it('o clique não tira o foco do campo vazio, para não acusar erro', async () => {
+      await abrir('/entrar');
+      const clique = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      olho().dispatchEvent(clique);
+
+      expect(clique.defaultPrevented).toBe(true);
+    });
+
+    it('ao enviar, a senha volta a ficar oculta, sem ser apagada', async () => {
+      await abrir('/entrar');
+      await alternar();
+      await entrar('a@b.com', 'errada123');
+
+      expect(input('senha').type).toBe('password');
+      await responder(401, null);
+      expect(input('senha').value).toBe('errada123');
+    });
   });
 
   it('marca os campos como obrigatórios, sem asterisco', async () => {
@@ -418,6 +479,22 @@ describe('Login', () => {
       expect(document.activeElement).toBe(input('senha'));
     });
 
+    it('Voltar oculta a senha mostrada durante o envio', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await abrir('/entrar');
+      await entrar();
+      await clicarNoOlho();
+      await responder(200, desafio('d1'));
+      await clicar('Voltar');
+
+      expect(input('senha').type).toBe('password');
+    });
+
+    async function clicarNoOlho() {
+      tela().querySelector<HTMLButtonElement>('button[aria-controls=senha]')!.click();
+      await harness.fixture.whenStable();
+    }
+
     it('pede o código enviado ao email, sem criar sessão', async () => {
       await abrirEtapa();
 
@@ -426,6 +503,10 @@ describe('Login', () => {
       expect(input('codigo').getAttribute('autocomplete')).toBe('one-time-code');
       expect(document.activeElement).toBe(input('codigo'));
       expect(input('senha')).toBeNull();
+      expect(tela().querySelector('h1')!.textContent!.trim()).toBe('Que bom te ver!');
+      expect(texto()).not.toContain('Entre na sua conta para continuar.');
+      expect(texto()).not.toContain('Seja parceiro');
+      expect(tela().querySelector('nav')).toBeNull();
       expect(sessionStorage.length).toBe(0);
       expect(localStorage.length).toBe(0);
     });
