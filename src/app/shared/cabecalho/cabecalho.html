@@ -17,16 +17,26 @@
   </span>
 
   <nav aria-label="Principal">
-    <a
-      routerLink="/"
-      routerLinkActive
-      ariaCurrentWhenActive="page"
-      [routerLinkActiveOptions]="soOCaminho"
-      >Restaurantes</a
-    >
+    @if (dentroDeRestaurantes()) {
+      <a routerLink="/" aria-current="true">Restaurantes</a>
+    } @else {
+      <a
+        routerLink="/"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="soOCaminho"
+        >Restaurantes</a
+      >
+    }
     @if (perfil() === 'Cliente') {
-      <a routerLink="/pedidos">Meus pedidos</a>
-      <a routerLink="/minha-conta">Minha conta</a>
+      <a
+        routerLink="/pedidos"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="soOCaminho"
+        >Meus pedidos</a
+      >
+      <a routerLink="/minha-conta" routerLinkActive ariaCurrentWhenActive="page">Minha conta</a>
     }
   </nav>
 

@@ -217,8 +217,16 @@ describe('Cardápio público', () => {
     await clicar('AAna Souza');
     await clicar('Sair');
     expect(url()).toBe('/restaurantes/r1');
-    expect(cabecalho()).toEqual(['Restaurantes', 'Entrar']);
+    expect(cabecalho()).toEqual(['Restaurantes', 'Entrar', 'Criar conta']);
     expect(document.activeElement).toBe(tela().querySelector('h1'));
+  });
+
+  it('leva o visitante de "Criar conta" para o cadastro de cliente', async () => {
+    await abrir();
+    await responder();
+    await clicar('Criar conta');
+
+    expect(url()).toBe('/clientes/cadastro');
   });
 
   it('deixa o entregador ver', async () => {

@@ -21,7 +21,7 @@ import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
 import { formatarReais } from '../../shared/moeda';
 import { SITUACOES, UltimaConsultaDePedidos, numeroDoPedido } from '../../shared/pedidos/pedidos';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
-import { Topo } from '../../shared/topo/topo';
+import { Cabecalho } from '../../shared/cabecalho/cabecalho';
 
 const FORMAS: Record<FormaPagamento, string> = {
   DINHEIRO: 'Dinheiro na entrega',
@@ -59,7 +59,7 @@ function descreverPagamento({ formaPagamento, pagamento }: PedidoResponse): stri
 /** A confirmação de um pedido do cliente. */
 @Component({
   selector: 'app-pedido',
-  imports: [MatButtonModule, RouterLink, Topo],
+  imports: [MatButtonModule, RouterLink, Cabecalho],
   templateUrl: './pedido.html',
   styleUrl: './pedido.scss',
 })

@@ -40,7 +40,7 @@ import {
 import { Mascara } from '../../shared/mascara';
 import { formatarReais, lerValor } from '../../shared/moeda';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
-import { Topo } from '../../shared/topo/topo';
+import { Cabecalho } from '../../shared/cabecalho/cabecalho';
 import * as v from '../../shared/validadores';
 
 /** O que a API alegou, sem os códigos internos que não dizem nada ao cliente. */
@@ -78,7 +78,7 @@ const CAMPOS: Record<string, string> = {
     Mascara,
     ReactiveFormsModule,
     RouterLink,
-    Topo,
+    Cabecalho,
   ],
   templateUrl: './pagamento.html',
   styleUrl: './pagamento.scss',

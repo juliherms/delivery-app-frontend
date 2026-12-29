@@ -19,7 +19,7 @@ import { RestauranteResumo } from '../../core/api/restaurante.models';
 import { formatarReais } from '../../shared/moeda';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
 import { BannerBusca } from './banner-busca';
-import { Cabecalho } from './cabecalho';
+import { Cabecalho } from '../../shared/cabecalho/cabecalho';
 import { UltimaBusca } from './ultima-busca';
 
 const POR_PAGINA = 20;
