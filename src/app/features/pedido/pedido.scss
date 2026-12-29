@@ -1,21 +1,29 @@
-@use '../../shared/pedido';
+@use '../../shared/compra';
+
+@include compra.tela;
 
 main {
-  max-width: 640px;
+  max-width: 40rem;
 }
 
 .pix {
   code {
-    padding: 12px;
-    border: 1px solid #d8c2bb;
-    border-radius: 8px;
-    background: #fff4f0;
-    font-size: 14px;
+    padding: 0.8rem 1rem;
+    border: 1px dashed #ffb68d;
+    border-radius: 0.8rem;
+    background: #fff9f5;
+    font-size: 0.875rem;
     user-select: all;
     overflow-wrap: anywhere;
+
+    &:focus-visible {
+      outline: 3px solid #9f300b;
+      outline-offset: 2px;
+    }
   }
 
   button {
-    align-self: flex-start;
+    --mat-button-filled-container-height: 3rem;
+    align-self: stretch;
   }
 }

@@ -87,6 +87,11 @@
     outline-offset: 2px;
   }
 
+  /* O contorno já marca o foco; o clareamento do Material tiraria contraste do texto. */
+  button[mat-flat-button] {
+    --mat-button-filled-focus-state-layer-opacity: 0;
+  }
+
   button[mat-flat-button]:hover:not(:disabled) {
     --mat-button-filled-container-color: #a92c06;
   }
