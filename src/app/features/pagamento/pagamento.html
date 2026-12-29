@@ -181,28 +181,12 @@
               <span class="apoio">Pedido em</span>
               <h2>{{ r.restaurante.nome }}</h2>
             </div>
-            <ul>
-              @for (i of r.itens; track i.codigo) {
-                <li>
-                  <span class="quantidade">{{ i.quantidade }}×</span>&ngsp;
-                  <span class="item">
-                    {{ i.nome }}
-                    @if (i.observacao) {
-                      <span class="apoio">Obs.: {{ i.observacao }}</span>
-                    }
-                  </span>
-                  <span class="valor">{{ i.valor }}</span>
-                </li>
-              }
-            </ul>
-            <dl>
-              <dt>Subtotal</dt>
-              <dd>{{ r.subtotal }}</dd>
-              <dt>Taxa de entrega</dt>
-              <dd>{{ r.taxa }}</dd>
-              <dt class="total">Total</dt>
-              <dd class="total">{{ r.total }}</dd>
-            </dl>
+            <app-itens-do-pedido
+              [itens]="r.itens"
+              [subtotal]="r.subtotal"
+              [taxa]="r.taxa"
+              [total]="r.total"
+            />
             <button
               mat-flat-button
               type="submit"

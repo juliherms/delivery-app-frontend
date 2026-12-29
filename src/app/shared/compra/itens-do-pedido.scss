@@ -1,0 +1,72 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+ul,
+dl,
+dd {
+  margin: 0;
+}
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 0 0;
+  border-top: 1px solid #eadfd8;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  gap: 0.35rem;
+  font-weight: 700;
+
+  .item {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .apoio {
+    display: block;
+    color: #695a54;
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  /* O preço não se parte: quem quebra é o nome. */
+  .valor {
+    padding-left: 0.4rem;
+    white-space: nowrap;
+  }
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 0.45rem;
+
+  dt,
+  dd {
+    color: #695a54;
+  }
+
+  /* Sem vão entre as colunas, para a linha do total não se partir. */
+  dd {
+    padding-left: 0.75rem;
+    text-align: right;
+  }
+
+  .total {
+    margin-top: 0.4rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid #eadfd8;
+    color: #291714;
+    font:
+      700 1.2rem Poppins,
+      sans-serif;
+  }
+}

@@ -1,0 +1,93 @@
+/* "Finalizar pedido" e a tela do pedido, no estilo da janela de pagamento do roteiro. */
+@use './marca';
+
+@mixin tela {
+  :host {
+    @include marca.tela;
+
+    /* Os campos e as listas do Material leem a fonte daqui. */
+    --mat-sys-body-large-font: 'DM Sans', sans-serif;
+    --mat-sys-body-medium-font: 'DM Sans', sans-serif;
+    --mat-sys-body-small-font: 'DM Sans', sans-serif;
+    --mat-form-field-outlined-container-shape: 0.6rem;
+  }
+
+  main {
+    @include marca.largura;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.4rem;
+    padding: 1.6rem 0 3rem;
+  }
+
+  h1,
+  h2,
+  p {
+    margin: 0;
+  }
+
+  h1,
+  h2 {
+    font-family: Poppins, 'DM Sans', sans-serif;
+    letter-spacing: -0.032em;
+    line-height: 1.23;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+
+    &:focus:not(:focus-visible) {
+      outline: none;
+    }
+  }
+
+  h2 {
+    font-size: 1.3rem;
+  }
+
+  .cartao {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    padding: clamp(1rem, 2.4vw, 1.7rem);
+    background: #fff;
+    border: 1px solid #e3d9d3;
+    border-radius: clamp(1rem, 1.5vw, 1.4rem);
+    box-shadow: 0 5px 20px #55321805;
+  }
+
+  .apoio {
+    color: #695a54;
+    font-size: 0.875rem;
+  }
+
+  .aviso {
+    align-self: stretch;
+    padding: 1rem;
+    border-radius: 0.8rem;
+    background: #ffebdd;
+  }
+
+  a:not([mat-flat-button]) {
+    color: #c73306;
+    font-weight: 700;
+
+    &:hover {
+      color: #9f300b;
+    }
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 3px solid #9f300b;
+    outline-offset: 2px;
+  }
+
+  button[mat-flat-button]:hover:not(:disabled) {
+    --mat-button-filled-container-color: #a92c06;
+  }
+}

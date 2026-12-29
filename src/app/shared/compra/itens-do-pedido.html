@@ -1,0 +1,22 @@
+<ul>
+  @for (i of itens(); track $index) {
+    <li>
+      <span class="quantidade">{{ i.quantidade }}×</span>&ngsp;
+      <span class="item">
+        {{ i.nome }}
+        @if (i.observacao) {
+          <span class="apoio">Obs.: {{ i.observacao }}</span>
+        }
+      </span>
+      <span class="valor">{{ i.valor }}</span>
+    </li>
+  }
+</ul>
+<dl>
+  <dt>Subtotal</dt>
+  <dd>{{ subtotal() }}</dd>
+  <dt>Taxa de entrega</dt>
+  <dd>{{ taxa() }}</dd>
+  <dt class="total">Total</dt>
+  <dd class="total">{{ total() }}</dd>
+</dl>
