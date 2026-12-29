@@ -90,20 +90,55 @@ describe('Lista pública de restaurantes', () => {
 
     expect(url()).toBe('/');
     expect(limpo(tela().querySelector('h1')!)).toBe('Onde vamos pedir hoje?');
-    expect(texto()).toContain('21 restaurantes encontrados');
-    expect(cartoes().map((c) => limpo(c.querySelector('h2')!))).toEqual([
+    expect(limpo(tela().querySelector('h2')!)).toBe('21 restaurantes encontrados');
+    expect(cartoes().map((c) => limpo(c.querySelector('h3')!))).toEqual([
       'Bella Pizza',
       'Cantina do Carlos',
     ]);
     expect(limpo(cartoes()[0])).toContain('Fortaleza/CE · Entrega R$ 7,90');
     expect(limpo(cartoes()[0])).toContain('Aberto');
     expect(limpo(cartoes()[1])).toContain('Fechado agora');
-    expect(cartoes()[1].classList).toContain('fechado');
     // O cartão inteiro leva ao cardápio, mesmo o fechado.
     expect(cartoes().map((c) => c.querySelector('a')!.getAttribute('href'))).toEqual([
       '/restaurantes/Bella%20Pizza',
       '/restaurantes/Cantina%20do%20Carlos',
     ]);
+  });
+
+  it('dá a todo cartão a imagem padrão, decorativa', async () => {
+    await abrir();
+    await responder();
+
+    const imagens = cartoes().map((c) => c.querySelector('img')!);
+    expect(imagens.map((i) => [i.getAttribute('src'), i.getAttribute('alt')])).toEqual([
+      ['restaurante-padrao.webp', ''],
+      ['restaurante-padrao.webp', ''],
+    ]);
+  });
+
+  it('diz "Entrega grátis" quando a taxa é zero', async () => {
+    await abrir();
+    await responder([restaurante('Nori Sushi', true, 0)]);
+
+    expect(limpo(cartoes()[0])).toContain('Fortaleza/CE · Entrega grátis');
+    expect(limpo(cartoes()[0])).not.toContain('R$');
+  });
+
+  it('o link "Ir para a busca" leva o foco ao campo do nome, sem sair da tela', async () => {
+    await abrir(undefined, '/?cidade=recife');
+    await responder();
+    await clicar('Ir para a busca');
+
+    expect(document.activeElement).toBe(tela().querySelector('input[formcontrolname=nome]'));
+    expect(url()).toBe('/?cidade=recife');
+  });
+
+  it('leva o visitante de "Criar conta" para o cadastro de cliente', async () => {
+    await abrir();
+    await responder();
+    await clicar('Criar conta');
+
+    expect(url()).toBe('/clientes/cadastro');
   });
 
   it('diz o total no singular', async () => {
@@ -139,7 +174,7 @@ describe('Lista pública de restaurantes', () => {
     await abrir();
     await responder();
 
-    expect(cabecalho()).toEqual(['Restaurantes', 'Entrar']);
+    expect(cabecalho()).toEqual(['Restaurantes', 'Entrar', 'Criar conta']);
     expect(tela().querySelector('header a[aria-current=page]')!.textContent!.trim()).toBe(
       'Restaurantes',
     );
@@ -158,7 +193,7 @@ describe('Lista pública de restaurantes', () => {
 
     expect(url()).toBe('/');
     expect(sessionStorage.length).toBe(0);
-    expect(cabecalho()).toEqual(['Restaurantes', 'Entrar']);
+    expect(cabecalho()).toEqual(['Restaurantes', 'Entrar', 'Criar conta']);
     expect(cartoes().length).toBe(2);
   });
 
@@ -187,7 +222,7 @@ describe('Lista pública de restaurantes', () => {
     expect(cabecalho()).toEqual(['Restaurantes', 'Sair']);
     await clicar('Sair');
     expect(url()).toBe('/');
-    expect(cabecalho()).toEqual(['Restaurantes', 'Entrar']);
+    expect(cabecalho()).toEqual(['Restaurantes', 'Entrar', 'Criar conta']);
   });
 
   it('trata a sessão vencida como visitante', async () => {
@@ -196,7 +231,7 @@ describe('Lista pública de restaurantes', () => {
     await responder();
 
     expect(url()).toBe('/');
-    expect(cabecalho()).toEqual(['Restaurantes', 'Entrar']);
+    expect(cabecalho()).toEqual(['Restaurantes', 'Entrar', 'Criar conta']);
   });
 
   it.each([
@@ -249,7 +284,7 @@ describe('Lista pública de restaurantes', () => {
     const campo = (nome: 'nome' | 'cidade') =>
       tela().querySelector<HTMLInputElement>(`input[formcontrolname=${nome}]`)!;
     const seta = (rotulo: string) =>
-      tela().querySelector<HTMLButtonElement>(`button[aria-label="${rotulo}"]`)!;
+      [...tela().querySelectorAll('button')].find((b) => limpo(b) === rotulo)!;
     const muitos = (n: number) => Array.from({ length: n }, (_, i) => restaurante(`R ${i}`));
     const parametros = () => {
       const pedido = lista();
@@ -292,9 +327,10 @@ describe('Lista pública de restaurantes', () => {
 
       expect(tela().querySelector('form[role=search]')).not.toBeNull();
       expect([campo('nome').value, campo('cidade').value]).toEqual(['', '']);
-      expect(texto()).toContain(
-        'Busque pelo nome ou pela cidade. Acentos e maiúsculas não importam.',
-      );
+      expect([campo('nome').placeholder, campo('cidade').placeholder]).toEqual([
+        'Digite o nome',
+        'Digite a cidade',
+      ]);
     });
 
     it('busca só ao enviar, pelos dois campos, sem espaços nas pontas', async () => {
@@ -324,22 +360,21 @@ describe('Lista pública de restaurantes', () => {
     it('percorre as páginas, mantendo o foco no botão, e uma nova busca volta à primeira', async () => {
       await abrir();
       await responder(muitos(20), 41);
-      expect(texto()).toContain('Itens por página: 20');
       expect(texto()).toContain('1–20 de 41');
-      expect(seta('Página anterior').getAttribute('aria-disabled')).toBe('true');
+      expect(seta('Anterior').getAttribute('aria-disabled')).toBe('true');
 
-      seta('Próxima página').focus();
-      seta('Próxima página').click();
+      seta('Próxima').focus();
+      seta('Próxima').click();
       await estabilizar();
       // Enquanto carrega, um segundo clique não pula outra página.
-      seta('Próxima página').click();
+      seta('Próxima').click();
       await estabilizar();
       const { pedido, page } = parametros();
       expect(page).toBe('1');
       expect(url()).toBe('/?pagina=2');
       await devolver(pedido, muitos(20), 41);
       expect(texto()).toContain('21–40 de 41');
-      expect(document.activeElement).toBe(seta('Próxima página'));
+      expect(document.activeElement).toBe(seta('Próxima'));
 
       await buscar('sushi');
       const nova = parametros();
@@ -371,7 +406,7 @@ describe('Lista pública de restaurantes', () => {
       await abrir();
       await responder(muitos(20), 41);
       digitar('nome', 'abc');
-      seta('Próxima página').click();
+      seta('Próxima').click();
       await estabilizar();
       await devolver(parametros().pedido, muitos(20), 41);
 
@@ -412,7 +447,7 @@ describe('Lista pública de restaurantes', () => {
 
       expect(a.cancelled).toBe(true);
       await devolver(parametros().pedido, [DOIS[1]]);
-      expect(cartoes().map((c) => limpo(c.querySelector('h2')!))).toEqual(['Cantina do Carlos']);
+      expect(cartoes().map((c) => limpo(c.querySelector('h3')!))).toEqual(['Cantina do Carlos']);
     });
 
     it('apagar os campos e buscar lista todos', async () => {
@@ -440,7 +475,7 @@ describe('Lista pública de restaurantes', () => {
 
       expect(texto()).toContain('Nenhum restaurante encontrado.');
       expect(texto()).not.toContain('disponível no momento');
-      expect(texto()).not.toContain('Itens por página');
+      expect(tela().querySelector('nav[aria-label="Paginação"]')).toBeNull();
       expect(campo('nome').value).toBe('xyz');
     });
 
@@ -482,7 +517,7 @@ describe('Lista pública de restaurantes', () => {
     const ditos = (a: ReturnType<typeof espiar>) => a.mock.calls.map((c) => c[0]);
     const muitos = (n: number) => Array.from({ length: n }, (_, i) => restaurante(`R ${i}`));
     const seta = (rotulo: string) =>
-      tela().querySelector<HTMLButtonElement>(`button[aria-label="${rotulo}"]`)!;
+      [...tela().querySelectorAll('button')].find((b) => limpo(b) === rotulo)!;
     const titulo = () => tela().querySelector('h1');
     const pagina = (page: number, content: object[], totalElements: number) => ({
       content,
@@ -498,7 +533,7 @@ describe('Lista pública de restaurantes', () => {
       await responder(muitos(20), 21);
       expect(ditos(anunciar).at(-1)).toBe('21 restaurantes encontrados, mostrando 1 a 20.');
 
-      seta('Próxima página').click();
+      seta('Próxima').click();
       await estabilizar();
       expect(ditos(anunciar).at(-1)).toBe('Carregando restaurantes…');
       lista().flush(pagina(1, [DOIS[0]], 21));
@@ -521,8 +556,8 @@ describe('Lista pública de restaurantes', () => {
     it('numa falha ao trocar de página, leva o foco ao título', async () => {
       await abrir();
       await responder(muitos(20), 21);
-      seta('Próxima página').focus();
-      seta('Próxima página').click();
+      seta('Próxima').focus();
+      seta('Próxima').click();
       await estabilizar();
       lista().flush({}, { status: 500, statusText: 'x' });
       await estabilizar();
@@ -573,7 +608,7 @@ describe('Lista pública de restaurantes', () => {
     it('se o rodapé some num resultado vazio, leva o foco ao título', async () => {
       await abrir(undefined, '/?nome=a');
       await responder(muitos(20), 21);
-      seta('Próxima página').focus();
+      seta('Próxima').focus();
       await clicar('Buscar');
       await responder([]);
 
@@ -616,17 +651,6 @@ describe('Lista pública de restaurantes', () => {
       await responder();
 
       expect(tela().querySelector('ul')!.getAttribute('role')).toBe('list');
-    });
-
-    it('dá a cada nome sempre a mesma cor, entre as seis do mockup', async () => {
-      const nomes = ['Ana', 'Bia', 'Caio', 'Duda', 'Edu', 'Fabi', 'Gil', 'Hugo'];
-      await abrir();
-      await responder([...nomes, 'Ana'].map((n, i) => ({ ...restaurante(n), codigo: `${i}` })));
-      const cores = cartoes().map((c) => c.querySelector<HTMLElement>('.inicial')!.dataset['cor']!);
-
-      expect(cores[0]).toBe(cores.at(-1));
-      expect(cores.every((c) => /^[0-5]$/.test(c))).toBe(true);
-      expect(new Set(cores).size).toBeGreaterThan(1);
     });
   });
 });
