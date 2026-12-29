@@ -1,0 +1,56 @@
+<a routerLink="/" [queryParams]="voltar()">← Restaurantes</a>
+<div class="identidade">
+  <span class="tigela" aria-hidden="true">
+    <svg viewBox="0 0 64 54">
+      <path
+        stroke-width="5"
+        d="M17 12c-1-3 4.5-5.6 3.8-9M30 12c-1-3 4.5-5.6 3.8-9M43 12c-1-3 4.5-5.6 3.8-9"
+      />
+      <path
+        stroke-width="5.6"
+        d="M4.5 22.2c14.9-1 39.5-1 55 0a1.5 1.5 0 0 1 1.4 1.6C60.1 40 47.2 51 32 51S3.9 40 3.1 23.8a1.5 1.5 0 0 1 1.4-1.6Z"
+      />
+      <path stroke-width="3.3" d="M26.3 37.4c3.4 4.2 8.2 4.2 11.5 0" />
+      <circle cx="23" cy="31.5" r="2.35" />
+      <circle cx="41" cy="31.5" r="2.35" />
+    </svg>
+  </span>
+  <div class="dados">
+    <div class="linha">
+      <h1 tabindex="-1">{{ restaurante()?.nome ?? 'Cardápio' }}</h1>
+      @if (restaurante(); as r) {
+        <span class="situacao" [class.fechado]="!r.aberto">{{
+          r.aberto ? 'Aberto' : 'Fechado agora'
+        }}</span>
+      }
+    </div>
+    @if (restaurante(); as r) {
+      <p class="fatos">
+        <span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              class="cheio"
+              fill-rule="evenodd"
+              d="M12 23C10 20 3 13 3 9.8a9 9 0 1 1 18 0C21 13 14 20 12 23ZM8.7 9.7a3.3 3.3 0 1 0 6.6 0 3.3 3.3 0 0 0-6.6 0Z"
+            />
+          </svg>
+          {{ r.local }}
+        </span>
+        <span>
+          <svg class="moto" viewBox="0 0 48 32" aria-hidden="true">
+            <path
+              d="M1.5 13h4.7M3.4 18h2.8M1 23h3.4M8.1 22.6C8.3 16 12.2 14 17 14h3c1.9 0 3.7 1.7 3.7 3.8v1.4a1.4 1.4 0 0 0 1.4 1.4h2.4l5.6-9.6M8.1 22.6H29l5.5-8M36.5 20 30.2 4.2H27M30.2 4.2h5.2c1.5 0 2.3.9 2.3 2.2v1.8H32M9.5 14V6.2c0-1 .5-1.5 1.5-1.5h8.1c.9 0 1.5.6 1.5 1.5V14M11.4 23a4.4 4.4 0 1 0 8.8 0M32.2 22.2a7.2 7.2 0 0 1 12.7-4.1"
+            />
+            <circle cx="39" cy="23.2" r="4.5" />
+          </svg>
+          {{ r.taxa }}
+        </span>
+      </p>
+    }
+  </div>
+</div>
+<svg class="brilhos" viewBox="0 0 78 72" aria-hidden="true">
+  <path
+    d="M29 4c2 18 5 21 23 25-18 4-21 7-23 25C25 36 21 33 5 29 21 25 25 22 29 4ZM60 39c2 10 5 13 14 15-9 2-12 5-14 15-2-10-5-13-14-15 9-2 12-5 14-15Z"
+  />
+</svg>

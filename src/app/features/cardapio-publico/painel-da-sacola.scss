@@ -1,5 +1,3 @@
-@use './botao-redondo';
-
 :host {
   display: block;
   min-width: 0;
@@ -8,13 +6,13 @@
 aside {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 24px;
+  gap: 1rem;
+  padding: clamp(1rem, 1.62vw, 1.55rem);
   background: #fff;
-  border: 1px solid #e6d7d2;
-  border-radius: 16px;
-  font-size: 14px;
-  line-height: 20px;
+  border: 1px solid #e3d9d3;
+  border-radius: clamp(1rem, 1.5vw, 1.5rem);
+  box-shadow: 0 5px 20px #55321805;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
@@ -27,19 +25,49 @@ dd {
 }
 
 h2 {
-  font-size: 20px;
-  line-height: 28px;
-  font-weight: 500;
+  font:
+    700 1.45rem / 1.15 Poppins,
+    sans-serif;
+  letter-spacing: -0.032em;
 
   &:focus:not(:focus-visible) {
     outline: none;
   }
 }
 
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+svg {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke: #c73306;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.vazia {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding-block: 1.5rem;
+
+  svg {
+    width: 4rem;
+    height: 3.4rem;
+    stroke-width: 3.5;
+  }
+}
+
 .apoio {
-  color: #53433f;
-  font-size: 13px;
-  line-height: 18px;
+  color: #695a54;
+  font-size: 0.875rem;
 }
 
 ul {
@@ -50,97 +78,118 @@ ul {
 li {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #e6d7d2;
-
-  & + li {
-    margin-top: 16px;
-  }
+  gap: 0.5rem;
+  padding-block: 1rem;
+  border-top: 1px solid #eadfd8;
 }
 
 .linha {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  font-size: 15px;
-  line-height: 22px;
-}
-
-.nome {
-  font-weight: 500;
+  gap: 0.75rem;
+  font-weight: 700;
 }
 
 .quantidade {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 0.25rem;
 
   button {
-    @include botao-redondo.botao-redondo(32px);
-    font-size: 13.333px;
+    width: 2.3rem;
+    height: 2.1rem;
+    padding: 0;
+    border: 0;
+    border-radius: 2rem;
+    background: #ffebdd;
+    color: #c73306;
+    font: inherit;
+    font-size: 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled,
+    &[aria-disabled='true'] {
+      background: #f0edeb;
+      color: #817470;
+      cursor: not-allowed;
+    }
+  }
+
+  .apoio {
+    margin-left: 0.75rem;
   }
 }
 
 .numero {
-  min-width: 24px;
-  font-size: 16px;
+  min-width: 2.2rem;
+  font-weight: 700;
   text-align: center;
-  font-weight: 500;
 }
 
 label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  color: #53433f;
-  font-size: 12px;
-  line-height: normal;
+  gap: 0.25rem;
+  color: #695a54;
+  font-size: 0.8rem;
 }
 
 input {
   width: 100%;
   box-sizing: border-box;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid #d8c2bb;
-  border-radius: 4px;
+  min-height: 2.6rem;
+  padding: 0 0.8rem;
+  border: 1px solid #dcd0c9;
+  border-radius: 0.6rem;
   background: #fff;
-  color: #231917;
-  font:
-    400 13px Roboto,
-    sans-serif;
+  color: #291714;
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #9f300b;
+  outline-offset: 2px;
 }
 
 dl {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 8px;
-
-  dt {
-    color: #53433f;
-  }
+  gap: 0.45rem;
+  padding-top: 1rem;
+  border-top: 1px solid #eadfd8;
 
   .total {
-    color: inherit;
-    font-size: 16px;
-    font-weight: 500;
-  }
-
-  dd.total {
-    font-weight: 700;
+    font:
+      700 1.2rem Poppins,
+      sans-serif;
   }
 }
 
 a[mat-flat-button],
 button[mat-flat-button] {
   line-height: normal;
-  --mat-button-filled-disabled-container-color: #ede0dc;
-  --mat-button-filled-disabled-label-text-color: #6e5e59;
+  --mat-button-filled-container-height: 2.91rem;
+  --mat-button-filled-disabled-container-color: #f0edeb;
+  --mat-button-filled-disabled-label-text-color: #665954;
 }
 
-/* O indicador de foco do Material é quase invisível sobre a cor da marca. */
-a[mat-flat-button]:focus-visible {
-  outline: 2px solid #a33a12;
-  outline-offset: 2px;
+/* Sacola comprida ao lado do cardápio: os itens rolam, e o total continua à vista. */
+@media (min-width: 58.01rem) and (min-height: 36.01rem) {
+  ul {
+    max-height: max(12rem, calc(100vh - 22rem));
+    overflow-y: auto;
+    padding-inline: 0.3rem;
+    margin-inline: -0.3rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .quantidade button {
+    border: 1px solid ButtonText;
+  }
 }

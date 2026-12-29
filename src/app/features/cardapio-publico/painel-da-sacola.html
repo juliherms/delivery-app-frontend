@@ -1,5 +1,10 @@
 <aside aria-label="Sacola">
-  <h2 #titulo tabindex="-1">Sua sacola</h2>
+  <div class="topo">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 8h14l-1 12.5H6L5 8ZM9 10V6.5a3 3 0 0 1 6 0V10" />
+    </svg>
+    <h2 #titulo tabindex="-1">Sua sacola</h2>
+  </div>
   @if (vista(); as s) {
     @if (s.restaurante.codigo !== codigo()) {
       <p>Você tem uma sacola em {{ s.restaurante.nome }}.</p>
@@ -63,6 +68,13 @@
     }
   } @else {
     <p class="apoio">Itens de um restaurante por pedido.</p>
-    <p>Sua sacola está vazia.</p>
+    <div class="vazia">
+      <svg viewBox="0 0 64 54" aria-hidden="true">
+        <path
+          d="M17 12c-1-3 4.5-5.6 3.8-9M30 12c-1-3 4.5-5.6 3.8-9M43 12c-1-3 4.5-5.6 3.8-9M4.5 22.2c14.9-1 39.5-1 55 0C60.1 40 47.2 51 32 51S3.9 40 3.1 23.8a1.5 1.5 0 0 1 1.4-1.6ZM26.3 37.4c3.4 4.2 8.2 4.2 11.5 0"
+        />
+      </svg>
+      <p>Sua sacola está vazia.</p>
+    </div>
   }
 </aside>

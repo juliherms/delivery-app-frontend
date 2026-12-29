@@ -107,7 +107,8 @@ describe('Cardápio público', () => {
 
     expect(titulo()).toBe('Cantina do Carlos');
     expect(TestBed.inject(Title).getTitle()).toBe('Cantina do Carlos');
-    expect(texto()).toContain('Fortaleza/CE · Taxa de entrega R$ 7,90');
+    expect(texto()).toContain('Fortaleza/CE');
+    expect(texto()).toContain('Taxa de entrega R$ 7,90');
     expect(texto()).toContain('Aberto');
     expect(texto()).not.toContain('está fechado agora');
     expect([...tela().querySelectorAll('section h2')].map(limpo)).toEqual(['Massas', 'Bebidas']);
@@ -119,6 +120,71 @@ describe('Cardápio público', () => {
     expect(tela().querySelector('header a[aria-current]')!.textContent!.trim()).toBe(
       'Restaurantes',
     );
+  });
+
+  it('dá a cada produto a imagem padrão, decorativa', async () => {
+    await abrir();
+    await responder();
+
+    const imagens = [...tela().querySelectorAll('article img')];
+    expect(imagens.map((i) => [i.getAttribute('src'), i.getAttribute('alt')])).toEqual(
+      Array(3).fill(['restaurante-padrao.webp', '']),
+    );
+  });
+
+  it('diz "Entrega grátis" quando a taxa é zero', async () => {
+    await abrir();
+    await responder({ ...CARDAPIO, restaurante: { ...RESTAURANTE, taxaEntrega: 0 } });
+
+    const banner = limpo(tela().querySelector('app-banner-do-restaurante')!);
+    expect(banner).toContain('Entrega grátis');
+    expect(banner).not.toContain('R$');
+  });
+
+  it('destaca a primeira categoria, e depois a escolhida', async () => {
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    try {
+      await abrir();
+      await responder();
+      const atual = () =>
+        [...tela().querySelectorAll('nav[aria-label=Categorias] [aria-current]')].map(limpo);
+      expect(atual()).toEqual(['Massas']);
+      await clicar('Bebidas');
+      expect(atual()).toEqual(['Bebidas']);
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('mostra por um instante que o produto foi adicionado', async () => {
+    await abrir();
+    await responder();
+    const botao = tela().querySelector<HTMLButtonElement>('article button')!;
+    const icone = () => botao.querySelector('path')!.getAttribute('d');
+    const mais = icone();
+    botao.click();
+    await estabilizar();
+    expect(botao.classList).toContain('adicionado');
+    expect(icone()).not.toBe(mais);
+
+    await new Promise((ok) => setTimeout(ok, 1100));
+    await estabilizar();
+    expect(botao.classList).not.toContain('adicionado');
+    expect(icone()).toBe(mais);
+  });
+
+  it('não mostra o "✓" quando o produto já está no limite', async () => {
+    await abrir();
+    await responder();
+    const botao = tela().querySelector<HTMLButtonElement>('article button')!;
+    for (let i = 0; i < 20; i++) botao.click();
+    await new Promise((ok) => setTimeout(ok, 1100));
+    botao.click();
+    await estabilizar();
+
+    expect(botao.getAttribute('aria-disabled')).toBe('true');
+    expect(botao.classList).not.toContain('adicionado');
   });
 
   it('rola até a categoria do atalho sem mudar de rota', async () => {

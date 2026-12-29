@@ -1,6 +1,6 @@
 # Plano 15: compra com a identidade nova (feats 44 a 50)
 
-Status: feat 44 implementada (#104). Demais pendentes.
+Status: feats 44 (#104) e 45 (#105) implementadas. Demais pendentes.
 
 ## Problema e resultado
 
