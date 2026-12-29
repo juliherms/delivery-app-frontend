@@ -1,6 +1,6 @@
 # Plano 14: lista pública nova (feat 43)
 
-Status: não implementado.
+Status: implementado. Issue #99.
 
 ## Problema e resultado
 
@@ -103,6 +103,7 @@ Categorias, filtros, "Abertos agora", ordenação, nota, prazo, prato e preço, 
 | Larguras 1280, 810, 360 e 320; fontes e imagens locais | Navegador, comparando com o protótipo em 1280 e 360px | Julgamento visual: revisão humana |
 | Outras telas sem mudança | Navegador, no cardápio e num cadastro | Telas que exigem sessão não são conferidas uma a uma |
 | Build | `npm run build` sem erro de orçamento | — |
+| Cabeçalho do cliente com nome longo, perto de 800px | Navegador | — |
 | Leitor de tela | Revisão humana | Pendente |
 
 ## Pontos em aberto

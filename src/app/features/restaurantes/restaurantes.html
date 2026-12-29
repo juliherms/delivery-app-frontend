@@ -1,99 +1,79 @@
-<header appTopo [perfil]="topo.perfil()" [nome]="topo.nome()" (sair)="sair()"></header>
+<a class="pular" href="#busca" (click)="irParaABusca($event)">Ir para a busca</a>
+
+<header appCabecalho [perfil]="topo.perfil()" [nome]="topo.nome()" (sair)="sair()"></header>
 
 <main>
-  <div>
-    <h1 tabindex="-1">Onde vamos pedir hoje?</h1>
-    <p class="chamada">Busque pelo nome ou pela cidade. Acentos e maiúsculas não importam.</p>
-  </div>
+  <app-banner-busca [form]="form" (buscar)="enviar()" />
 
-  <form role="search" [formGroup]="form" (ngSubmit)="enviar()">
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
-      <mat-label>Nome do restaurante</mat-label>
-      <input matInput type="search" formControlName="nome" />
-    </mat-form-field>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
-      <mat-label>Cidade</mat-label>
-      <input matInput type="search" formControlName="cidade" />
-    </mat-form-field>
-    <button mat-flat-button type="submit" class="buscar">
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="11" cy="11" r="7" />
-        <path d="M20 20l-3.5-3.5" />
-      </svg>
-      Buscar
-    </button>
-  </form>
-
-  @if (falhou()) {
-    <div class="falha">
-      <p role="alert">Não foi possível carregar os restaurantes.</p>
-      <button mat-stroked-button type="button" (click)="tentarNovamente()">Tentar novamente</button>
-    </div>
-  } @else {
-    <!-- A lista anterior fica até a nova chegar, para o rodapé não sumir levando o foco. -->
-    @if (carregando()) {
-      <p class="total">Carregando restaurantes…</p>
-    }
-    @if (cartoes(); as lista) {
-      @if (lista.length) {
-        @if (!carregando()) {
-          <p class="total">{{ total() }}</p>
-        }
-        <!-- Sem o papel explícito, o Safari deixa de anunciar uma lista sem marcadores. -->
-        <ul role="list">
-          @for (r of lista; track r.codigo) {
-            <li [class.fechado]="!r.aberto">
-              <a [routerLink]="['/restaurantes', r.codigo]">
-                <span class="inicial" aria-hidden="true" [attr.data-cor]="r.cor">{{
-                  r.inicial
-                }}</span>
-                <div>
-                  <h2>{{ r.nome }}</h2>
-                  <p>{{ r.local }}</p>
-                  <span class="situacao">{{ r.aberto ? 'Aberto' : 'Fechado agora' }}</span>
-                </div>
-              </a>
-            </li>
+  <section class="resultados">
+    @if (falhou()) {
+      <div class="falha">
+        <p role="alert">Não foi possível carregar os restaurantes.</p>
+        <button type="button" (click)="tentarNovamente()">Tentar novamente</button>
+      </div>
+    } @else {
+      <!-- A lista anterior fica até a nova chegar, para o rodapé não sumir levando o foco. -->
+      @if (carregando()) {
+        <p class="carregando">Carregando restaurantes…</p>
+      }
+      @if (cartoes(); as lista) {
+        @if (lista.length) {
+          @if (!carregando()) {
+            <h2>{{ total() }}</h2>
           }
-        </ul>
-      } @else if (!carregando()) {
-        <p>{{ vazio() }}</p>
+          <!-- Sem o papel explícito, o Safari deixa de anunciar uma lista sem marcadores. -->
+          <ul role="list">
+            @for (r of lista; track r.codigo) {
+              <li>
+                <a [routerLink]="['/restaurantes', r.codigo]">
+                  <img src="restaurante-padrao.webp" alt="" width="1774" height="887" />
+                  <div>
+                    <h3>{{ r.nome }}</h3>
+                    <p>
+                      {{ r.local }} ·
+                      <span [class.gratis]="r.gratis">{{ r.entrega }}</span>
+                    </p>
+                    <span class="situacao" [class.fechada]="!r.aberto">{{
+                      r.aberto ? 'Aberto' : 'Fechado agora'
+                    }}</span>
+                  </div>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else if (!carregando()) {
+          <div class="vazio">
+            <svg viewBox="0 0 64 54" aria-hidden="true">
+              <path
+                d="M17 12c-1-3 4.5-5.6 3.8-9M30 12c-1-3 4.5-5.6 3.8-9M43 12c-1-3 4.5-5.6 3.8-9M4.5 22.2c14.9-1 39.5-1 55 0a1.5 1.5 0 0 1 1.4 1.6C60.1 40 47.2 51 32 51S3.9 40 3.1 23.8a1.5 1.5 0 0 1 1.4-1.6ZM26.3 37.4c3.4 4.2 8.2 4.2 11.5 0"
+              />
+            </svg>
+            <p>{{ vazio() }}</p>
+          </div>
+        }
+      }
+
+      @if (rodape(); as r) {
+        <nav class="rodape" aria-label="Paginação">
+          <span>{{ r.intervalo }}</span>
+          <span class="botoes">
+            <button
+              type="button"
+              [attr.aria-disabled]="!r.temAnterior || carregando()"
+              (click)="mudarDePagina(-1)"
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              [attr.aria-disabled]="!r.temProxima || carregando()"
+              (click)="mudarDePagina(1)"
+            >
+              Próxima
+            </button>
+          </span>
+        </nav>
       }
     }
-
-    @if (rodape(); as r) {
-      <nav class="rodape" aria-label="Paginação">
-        <span
-          >Itens por página: <strong>{{ porPagina }}</strong></span
-        >
-        <span>{{ r.intervalo }}</span>
-        <span>
-          <button
-            mat-icon-button
-            type="button"
-            aria-label="Página anterior"
-            [disabled]="!r.temAnterior || carregando()"
-            disabledInteractive
-            (click)="mudarDePagina(-1)"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 6l-6 6 6 6" />
-            </svg>
-          </button>
-          <button
-            mat-icon-button
-            type="button"
-            aria-label="Próxima página"
-            [disabled]="!r.temProxima || carregando()"
-            disabledInteractive
-            (click)="mudarDePagina(1)"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </button>
-        </span>
-      </nav>
-    }
-  }
+  </section>
 </main>

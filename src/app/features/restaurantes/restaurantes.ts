@@ -10,19 +10,16 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { NonNullableFormBuilder } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { Pagina } from '../../core/api/pagina.models';
 import { RestauranteApi } from '../../core/api/restaurante-api';
 import { RestauranteResumo } from '../../core/api/restaurante.models';
-import { corDe, inicialDe } from '../../shared/inicial';
 import { formatarReais } from '../../shared/moeda';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
-import { Topo } from '../../shared/topo/topo';
+import { BannerBusca } from './banner-busca';
+import { Cabecalho } from './cabecalho';
 import { UltimaBusca } from './ultima-busca';
 
 const POR_PAGINA = 20;
@@ -54,14 +51,7 @@ function noEndereco({ nome, cidade, pagina }: Busca) {
 /** A página inicial: os restaurantes, sem exigir conta. */
 @Component({
   selector: 'app-restaurantes',
-  imports: [
-    MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    ReactiveFormsModule,
-    RouterLink,
-    Topo,
-  ],
+  imports: [BannerBusca, Cabecalho, RouterLink],
   templateUrl: './restaurantes.html',
   styleUrl: './restaurantes.scss',
 })
@@ -78,7 +68,6 @@ export class Restaurantes {
   private readonly ultimaBusca = inject(UltimaBusca);
 
   protected readonly form = inject(NonNullableFormBuilder).group({ nome: '', cidade: '' });
-  protected readonly porPagina = POR_PAGINA;
 
   private readonly pagina = signal<Pagina<RestauranteResumo> | null>(null);
   protected readonly carregando = signal(false);
@@ -94,9 +83,9 @@ export class Restaurantes {
     this.pagina()?.content.map((r) => ({
       codigo: r.codigo,
       nome: r.nome,
-      inicial: inicialDe(r.nome),
-      cor: corDe(r.nome),
-      local: `${r.cidade}/${r.uf} · Entrega ${formatarReais(r.taxaEntrega)}`,
+      local: `${r.cidade}/${r.uf}`,
+      gratis: r.taxaEntrega === 0,
+      entrega: r.taxaEntrega === 0 ? 'Entrega grátis' : `Entrega ${formatarReais(r.taxaEntrega)}`,
       aberto: r.aberto,
     })),
   );
@@ -138,6 +127,12 @@ export class Restaurantes {
       this.soPagina = false;
       this.buscar();
     });
+  }
+
+  /** Com `<base href="/">`, seguir o `#busca` recarregaria a página em `/`. */
+  protected irParaABusca(evento: Event): void {
+    evento.preventDefault();
+    this.tela.querySelector<HTMLInputElement>('input[formcontrolname=nome]')!.focus();
   }
 
   protected enviar(): void {

@@ -1,0 +1,71 @@
+<div class="corpo">
+  <h1 tabindex="-1">
+    Onde vamos
+    <span
+      >pedir
+      <strong
+        >hoje?<svg viewBox="0 0 308 39" aria-hidden="true">
+          <path
+            d="M7 24C90 2 203-11 301 12c10 2 8 13-2 11C211 6 90 20 11 38-1 41-3 27 7 24Z"
+          /></svg></strong
+    ></span>
+  </h1>
+
+  <form id="busca" role="search" autocomplete="off" [formGroup]="form()" (ngSubmit)="buscar.emit()">
+    <label class="campo">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="10.7" cy="10.7" r="7.8" />
+        <path d="m16.6 16.6 5.1 5.1" />
+      </svg>
+      <span>
+        <b>Nome do restaurante</b>
+        <input
+          type="search"
+          formControlName="nome"
+          placeholder="Digite o nome"
+          enterkeyhint="search"
+        />
+      </span>
+    </label>
+    <label class="campo cidade">
+      <svg class="local" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill-rule="evenodd"
+          d="M12 23C10 20 3 13 3 9.8a9 9 0 1 1 18 0C21 13 14 20 12 23ZM8.7 9.7a3.3 3.3 0 1 0 6.6 0 3.3 3.3 0 0 0-6.6 0Z"
+        />
+      </svg>
+      <span>
+        <b>Cidade</b>
+        <input
+          type="search"
+          formControlName="cidade"
+          placeholder="Digite a cidade"
+          enterkeyhint="search"
+        />
+      </span>
+    </label>
+    <button type="submit">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="10.7" cy="10.7" r="7.8" />
+        <path d="m16.6 16.6 5.1 5.1" />
+      </svg>
+      Buscar
+    </button>
+  </form>
+</div>
+
+<div class="arte" aria-hidden="true">
+  <img src="login-hamburguer.webp" alt="" width="1200" height="800" fetchpriority="high" />
+  <svg class="desenhos" viewBox="0 0 750 500">
+    <path stroke-width="12" d="m63 95 54 12M84 47l43 28M142 13l20 41" />
+    <path
+      stroke-width="8"
+      transform="translate(16 20) rotate(14 568 18)"
+      d="M563 53C550 35 536 20 536 5c0-9 5-16 14-16 10 0 16 9 17 21 6-18 21-26 29-16 14 17-18 44-33 59Z"
+    />
+    <path
+      stroke-width="6.5"
+      d="M650 309q2 24 22 26-20 3-22 26-3-23-22-26 19-2 22-26ZM701 245q1 25 25 29-24 3-25 30-3-27-27-30 24-3 27-29Z"
+    />
+  </svg>
+</div>
