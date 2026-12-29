@@ -1,0 +1,10 @@
+@if (barra(); as b) {
+  <app-barra-da-sacola
+    [unidades]="b.unidades"
+    [contagem]="b.contagem"
+    [total]="b.total"
+    (abrir)="abrir()"
+  />
+} @else {
+  <app-painel-da-sacola [codigo]="codigo()" [aberto]="aberto()" />
+}

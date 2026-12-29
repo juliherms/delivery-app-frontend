@@ -1,0 +1,68 @@
+/* Guarda, no fim da página, o espaço que a barra cobre. */
+:host {
+  display: block;
+  height: 4rem;
+}
+
+button {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.94rem;
+  background: #c73306;
+  box-shadow: 0 4px 18px #3a0c0940;
+  color: #fff;
+  font:
+    700 1rem 'DM Sans',
+    'Segoe UI',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid #9f300b;
+    outline-offset: 2px;
+  }
+}
+
+.quantos {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.numero {
+  min-width: 1.6rem;
+  padding: 0.1rem 0.3rem;
+  box-sizing: border-box;
+  border-radius: 1rem;
+  background: #fff;
+  color: #c73306;
+}
+
+/* Quem recebe o foco não pode parar atrás da barra. */
+::ng-deep html:has(app-barra-da-sacola) {
+  scroll-padding-bottom: 5rem;
+}
+
+/* O aviso de sacola cheia fica acima da barra, e não em cima dela. */
+::ng-deep html:has(app-barra-da-sacola) mat-snack-bar-container.aviso-marca {
+  margin-bottom: 5rem;
+}

@@ -15,3 +15,7 @@ export function anuncioDoItem(
 export function anuncioDoLimite(nome: string): string {
   return `${nome}: a sacola já tem o máximo de ${MAXIMO_POR_PRODUTO}.`;
 }
+
+export function contagemDeItens(unidades: number): string {
+  return unidades === 1 ? '1 item' : `${unidades} itens`;
+}

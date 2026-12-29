@@ -92,7 +92,11 @@
           <p>Este restaurante ainda não tem produtos disponíveis.</p>
         }
       </div>
-      <app-painel-da-sacola [codigo]="restaurante()!.codigo" [aberto]="restaurante()!.aberto" />
+      <app-sacola-do-cardapio
+        [codigo]="restaurante()!.codigo"
+        [aberto]="restaurante()!.aberto"
+        (esvaziada)="focarTitulo()"
+      />
     </div>
   } @else {
     <p>Carregando cardápio…</p>

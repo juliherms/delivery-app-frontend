@@ -69,6 +69,8 @@ article {
     background: #ffebdd;
     color: #c73306;
     cursor: pointer;
+    /* A área do botão é o cartão todo: ao receber o foco, ele aparece inteiro. */
+    scroll-margin-block: 3rem;
 
     &::after {
       content: '';

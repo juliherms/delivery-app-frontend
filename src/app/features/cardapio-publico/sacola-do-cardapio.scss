@@ -1,0 +1,10 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+::ng-deep .janela-sacola {
+  --mat-dialog-container-shape: 1.4rem 1.4rem 0 0;
+  --mat-dialog-container-max-width: 100vw;
+  --mat-dialog-container-small-max-width: 100vw;
+}

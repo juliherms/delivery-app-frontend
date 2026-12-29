@@ -14,6 +14,13 @@
     @if (vista()?.restaurante?.codigo === codigo()) {
       <button type="button" class="limpar" (click)="limpar()">Limpar</button>
     }
+    @if (comFechar()) {
+      <button type="button" class="fechar" aria-label="Fechar sacola" (click)="fechar.emit()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+    }
   </div>
   @if (vista(); as s) {
     @if (s.restaurante.codigo !== codigo()) {

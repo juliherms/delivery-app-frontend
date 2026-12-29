@@ -28,7 +28,7 @@ main {
   align-items: start;
 }
 
-app-painel-da-sacola {
+app-sacola-do-cardapio {
   position: sticky;
   top: 1rem;
 }
@@ -150,19 +150,19 @@ a:focus-visible {
   }
 }
 
-@media (max-width: 58rem) {
+@media (max-width: 57.99rem) {
   .colunas {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  app-painel-da-sacola {
+  app-sacola-do-cardapio {
     position: static;
   }
 }
 
 /* Janela baixa: fixa, a sacola esconderia o total e o botão de pagamento. */
 @media (max-height: 36rem) {
-  app-painel-da-sacola {
+  app-sacola-do-cardapio {
     position: static;
   }
 }
