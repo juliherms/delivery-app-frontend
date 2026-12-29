@@ -28,7 +28,9 @@ import { Cabecalho } from '../../shared/cabecalho/cabecalho';
 import { UltimaBusca } from '../restaurantes/ultima-busca';
 import { anuncioDoItem, anuncioDoLimite } from './anuncios';
 import { BannerDoRestaurante } from './banner-do-restaurante';
+import { BuscaDoCardapio } from './busca-do-cardapio';
 import { CartaoDoProduto } from './cartao-do-produto';
+import { filtrar } from './filtrar';
 import { PainelDaSacola } from './painel-da-sacola';
 
 /** O cardápio de um restaurante, como o visitante o vê. */
@@ -36,6 +38,7 @@ import { PainelDaSacola } from './painel-da-sacola';
   selector: 'app-cardapio-publico',
   imports: [
     BannerDoRestaurante,
+    BuscaDoCardapio,
     Cabecalho,
     CartaoDoProduto,
     MatButtonModule,
@@ -66,7 +69,8 @@ export class CardapioPublicoTela {
   /** O aviso dos produtos da sacola que o cardápio não trouxe mais. */
   protected readonly retirados = signal('');
   protected readonly sacolaDescartada = signal(false);
-  protected readonly categoriaAtual = signal(0);
+  private readonly categoriaEscolhida = signal(0);
+  protected readonly busca = signal('');
   /** O produto recém-adicionado, que mostra o "✓" por um instante. */
   protected readonly adicionado = signal('');
   private fimDoAdicionado?: ReturnType<typeof setTimeout>;
@@ -107,6 +111,17 @@ export class CardapioPublicoTela {
     }));
   });
 
+  /** O cardápio que a busca deixa à vista. */
+  protected readonly visiveis = computed(() => filtrar(this.categorias() ?? [], this.busca()));
+
+  /** A escolhida; se a busca a esconde ou mexe na lista, a primeira com resultado. */
+  protected readonly categoriaDestacada = computed(() => {
+    const todas = this.categorias() ?? [];
+    const visiveis = this.visiveis();
+    // Sem busca, `filtrar` devolve a mesma lista.
+    return visiveis === todas ? todas[this.categoriaEscolhida()]?.codigo : visiveis[0]?.codigo;
+  });
+
   constructor() {
     this.destroyRef.onDestroy(() => clearTimeout(this.fimDoAdicionado));
     inject(ActivatedRoute)
@@ -120,8 +135,21 @@ export class CardapioPublicoTela {
       });
   }
 
+  protected buscarNoCardapio(termo: string): void {
+    this.busca.set(termo);
+    const itens = this.visiveis().reduce((soma, c) => soma + c.produtos.length, 0);
+    this.anunciar(itens === 1 ? '1 item encontrado.' : `${itens} itens encontrados.`);
+  }
+
   protected irPara(secoes: HTMLElement, indice: number): void {
-    this.categoriaAtual.set(indice);
+    this.categoriaEscolhida.set(indice);
+    if (!this.busca()) return this.rolarAte(secoes, indice);
+    this.buscarNoCardapio('');
+    // A seção escondida pela busca só volta no próximo desenho.
+    afterNextRender(() => this.rolarAte(secoes, indice), { injector: this.injector });
+  }
+
+  private rolarAte(secoes: HTMLElement, indice: number): void {
     const secao = secoes.children[indice];
     // Sem rolar no foco: quem rola, suavemente, é a linha seguinte.
     secao.querySelector('h2')!.focus({ preventScroll: true });
@@ -221,7 +249,8 @@ export class CardapioPublicoTela {
     this.falha.set(null);
     this.cardapio.set(null);
     this.retirados.set('');
-    this.categoriaAtual.set(0);
+    this.categoriaEscolhida.set(0);
+    this.busca.set('');
     this.sacolaDescartada.set(false);
     this.anunciar('Carregando cardápio…');
     // A resposta de outro restaurante não pode substituir a do atual.

@@ -41,19 +41,26 @@
         }
 
         @if (lista.length) {
-          <nav aria-label="Categorias">
-            @for (c of lista; track c.codigo; let i = $index) {
-              <button
-                type="button"
-                [attr.aria-current]="i === categoriaAtual() || null"
-                (click)="irPara(secoes, i)"
-              >
-                {{ c.nome }}
-              </button>
-            }
-          </nav>
+          <div class="atalhos">
+            <nav aria-label="Categorias">
+              @for (c of lista; track c.codigo; let i = $index) {
+                <button
+                  type="button"
+                  [attr.aria-current]="c.codigo === categoriaDestacada() || null"
+                  (click)="irPara(secoes, i)"
+                >
+                  {{ c.nome }}
+                </button>
+              }
+            </nav>
+            <app-busca-do-cardapio
+              #campo
+              [termo]="busca()"
+              (termoChange)="buscarNoCardapio($event)"
+            />
+          </div>
           <div class="categorias" #secoes>
-            @for (c of lista; track c.codigo) {
+            @for (c of visiveis(); track c.codigo) {
               <section>
                 <h2 tabindex="-1">{{ c.nome }}</h2>
                 <div class="produtos">
@@ -72,6 +79,15 @@
               </section>
             }
           </div>
+          @if (!visiveis().length) {
+            <div class="sem-resultado">
+              <h2>Nenhum item encontrado</h2>
+              <p>Tente outro nome ou veja o cardápio completo.</p>
+              <button mat-stroked-button type="button" (click)="campo.limpar()">
+                Ver cardápio completo
+              </button>
+            </div>
+          }
         } @else {
           <p>Este restaurante ainda não tem produtos disponíveis.</p>
         }
