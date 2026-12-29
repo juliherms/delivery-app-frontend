@@ -25,7 +25,7 @@ import { corDe, inicialDe } from '../../shared/inicial';
 import { formatarReais } from '../../shared/moeda';
 import { Confirmar, Pergunta } from '../../shared/painel/confirmar';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
-import { Topo } from '../../shared/topo/topo';
+import { Cabecalho } from '../../shared/cabecalho/cabecalho';
 import { UltimaBusca } from '../restaurantes/ultima-busca';
 import { anuncioDoItem, anuncioDoLimite } from './anuncios';
 import { PainelDaSacola } from './painel-da-sacola';
@@ -33,7 +33,7 @@ import { PainelDaSacola } from './painel-da-sacola';
 /** O cardápio de um restaurante, como o visitante o vê. */
 @Component({
   selector: 'app-cardapio-publico',
-  imports: [MatButtonModule, PainelDaSacola, RouterLink, Topo],
+  imports: [MatButtonModule, PainelDaSacola, RouterLink, Cabecalho],
   templateUrl: './cardapio-publico.html',
   styleUrl: './cardapio-publico.scss',
 })

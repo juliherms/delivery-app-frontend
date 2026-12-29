@@ -22,7 +22,7 @@ import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
 import { formatarReais } from '../../shared/moeda';
 import { SITUACOES, UltimaConsultaDePedidos, numeroDoPedido } from '../../shared/pedidos/pedidos';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
-import { Topo } from '../../shared/topo/topo';
+import { Cabecalho } from '../../shared/cabecalho/cabecalho';
 
 /** Um por status da API, na ordem do andamento; `status` nulo é "Todos". */
 const FILTROS: { status: StatusPedido | null; nome: string; vazio: string }[] = [
@@ -91,7 +91,7 @@ function parametrosDe({ status, pagina }: Consulta): Params {
 /** Os pedidos do cliente. */
 @Component({
   selector: 'app-meus-pedidos',
-  imports: [MatButtonModule, RouterLink, Topo],
+  imports: [MatButtonModule, RouterLink, Cabecalho],
   templateUrl: './meus-pedidos.html',
   styleUrl: './meus-pedidos.scss',
 })

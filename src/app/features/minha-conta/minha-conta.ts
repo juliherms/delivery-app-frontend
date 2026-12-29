@@ -17,7 +17,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar, MatSnackBarRef } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { ClienteApi } from '../../core/api/cliente-api';
-import { Topo } from '../../shared/topo/topo';
+import { Cabecalho } from '../../shared/cabecalho/cabecalho';
 import { ClienteResponse } from '../../core/api/cliente.models';
 import { Sessao } from '../../core/auth/sessao';
 import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
@@ -39,7 +39,7 @@ function mascararCpf(cpf: string): string {
 @Component({
   selector: 'app-minha-conta',
   imports: [
-    Topo,
+    Cabecalho,
     ReactiveFormsModule,
     Mascara,
     MatButtonModule,
