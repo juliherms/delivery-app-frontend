@@ -1,0 +1,52 @@
+/* Identidade nova só nesta tela: as variáveis valem para o que está dentro dela. */
+:host {
+  --espaco-de-baixo: clamp(2rem, 5.2vh, 5rem);
+  --tamanho-pagamento: clamp(1rem, min(1.52vw, 2.46vh), 1.63rem);
+  --fonte: 'DM Sans', 'Segoe UI', sans-serif;
+
+  --mat-sys-primary: #dc3900;
+  --mat-sys-on-surface: #2a140e;
+  --mat-sys-error: #a52012;
+}
+
+.acesso {
+  --controle: clamp(3.375rem, 9.45cqw, 4.25rem);
+  --texto: clamp(1rem, 3cqw, 1.3rem);
+  --folga: clamp(1.35rem, 3.9cqw, 1.8rem);
+  --raio: 0.84rem;
+
+  --mat-form-field-container-height: var(--controle);
+  --mat-form-field-container-vertical-padding: calc((var(--controle) - 1.5rem) / 2);
+  --mat-form-field-container-text-font: var(--fonte);
+  --mat-form-field-container-text-size: var(--texto);
+  --mat-form-field-container-text-line-height: 1.5rem;
+  --mat-form-field-subscript-text-font: var(--fonte);
+  --mat-form-field-subscript-text-size: 0.92rem;
+  --mat-form-field-outlined-container-shape: var(--raio);
+  --mat-form-field-outlined-outline-color: #cfc6c2;
+  --mat-form-field-outlined-hover-outline-color: #9d928e;
+  --mat-form-field-outlined-focus-outline-color: #dc3900;
+  --mat-form-field-outlined-input-text-color: #2a140e;
+  /* Um pouco mais escuro que o do protótipo, para o contraste AA. */
+  --mat-form-field-outlined-input-text-placeholder-color: #746b69;
+  --mat-form-field-leading-icon-color: #746b69;
+
+  --mat-button-filled-container-height: var(--controle);
+  --mat-button-filled-container-shape: calc(var(--raio) + 0.12rem);
+  --mat-button-filled-label-text-font: var(--fonte);
+  --mat-button-filled-label-text-size: clamp(1.125rem, 3.35cqw, 1.45rem);
+  --mat-button-filled-label-text-weight: 700;
+
+  --mat-button-outlined-container-height: var(--controle);
+  --mat-button-outlined-container-shape: var(--raio);
+  --mat-button-outlined-label-text-font: var(--fonte);
+  --mat-button-outlined-label-text-size: var(--texto);
+  --mat-button-outlined-label-text-weight: 700;
+  --mat-button-outlined-label-text-color: #2a140e;
+  --mat-button-outlined-outline-color: #cfc6c2;
+
+  --mat-button-text-label-text-font: var(--fonte);
+  --mat-button-text-label-text-size: var(--texto);
+  --mat-button-text-label-text-weight: 700;
+  --mat-button-text-label-text-color: #c33400;
+}

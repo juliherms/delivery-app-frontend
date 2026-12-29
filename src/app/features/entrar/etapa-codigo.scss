@@ -1,3 +1,5 @@
+@use 'campos';
+
 :host {
   display: flex;
   flex-direction: column;
@@ -6,12 +8,12 @@
 
 p {
   margin: 0;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--texto);
+  line-height: 1.45;
 }
 
 .explicacao {
-  color: #53433f;
+  color: #6b5d59;
   /* Um email longo não tem onde quebrar em telas estreitas. */
   overflow-wrap: anywhere;
 }
@@ -31,7 +33,6 @@ p {
 form {
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
 app-alerta {
@@ -39,5 +40,5 @@ app-alerta {
 }
 
 button + button {
-  margin-top: 8px;
+  margin-top: 12px;
 }

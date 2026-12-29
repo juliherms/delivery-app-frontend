@@ -1,0 +1,39 @@
+/* Rótulo acima do campo e ícone à esquerda, iguais nas duas etapas. */
+label {
+  display: block;
+  width: fit-content;
+  margin-bottom: clamp(0.45rem, 1.6cqw, 0.65rem);
+  font-size: var(--texto);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.022em;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+[matIconPrefix] {
+  display: block;
+  width: 1.45em;
+  height: 1.45em;
+  margin-inline: 0.95rem 0.5rem;
+  font-size: var(--texto);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+mat-form-field:not(.mat-form-field-invalid):focus-within [matIconPrefix] {
+  color: #c33400;
+}
+
+mat-form-field.mat-form-field-invalid [matIconPrefix] {
+  color: #a52012;
+}
+
+button[mat-flat-button]:hover:not(:disabled) {
+  --mat-button-filled-container-color: #c33400;
+}

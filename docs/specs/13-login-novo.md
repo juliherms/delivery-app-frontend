@@ -1,6 +1,6 @@
 # Plano 13: tela de login nova (feat 42)
 
-Status: pronto para implementar. Issue #94.
+Status: implementado. Issue #94.
 
 ## Problema e resultado
 

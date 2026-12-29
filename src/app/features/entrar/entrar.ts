@@ -14,7 +14,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS, MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthApi } from '../../core/api/auth-api';
 import { LoginResponse } from '../../core/api/auth.models';
 import { Sessao } from '../../core/auth/sessao';
@@ -22,8 +22,11 @@ import { focarPrimeiroErro, mensagemDeErro } from '../../shared/cadastro/formula
 import * as v from '../../shared/validadores';
 import { abrirSessao } from './abrir-sessao';
 import { Alerta } from './alerta';
+import { Cadastros } from './cadastros';
 import { EtapaCodigo } from './etapa-codigo';
+import { FormasPagamento } from './formas-pagamento';
 import { FALHA, FALHA_NO_ENVIO_DO_CODIGO } from './mensagens';
+import { PainelMarca } from './painel-marca';
 
 function mensagemDoLogin(status: number): string {
   if (status === 401) return 'Email ou senha inválidos.';
@@ -35,15 +38,17 @@ function mensagemDoLogin(status: number): string {
   selector: 'app-entrar',
   imports: [
     ReactiveFormsModule,
-    RouterLink,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
     EtapaCodigo,
     Alerta,
+    PainelMarca,
+    Cadastros,
+    FormasPagamento,
   ],
   templateUrl: './entrar.html',
-  styleUrl: './entrar.scss',
+  styleUrls: ['./tema.scss', './entrar.scss'],
   providers: [{ provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { hideRequiredMarker: true } }],
 })
 export class Entrar {
@@ -57,6 +62,7 @@ export class Entrar {
 
   protected readonly expirou = signal(this.sessao.consumirExpiracao());
   protected readonly enviando = signal(false);
+  protected readonly senhaVisivel = signal(false);
   protected readonly aviso = signal<string | null>(null);
   /** Preenchido enquanto o cliente informa o código. */
   protected readonly etapa = signal<{ email: string; desafio: string } | null>(null);
@@ -75,8 +81,19 @@ export class Entrar {
     return mensagemDeErro(this.form.controls[campo]);
   }
 
+  /** Trocar o tipo do campo move o cursor em alguns navegadores: ele volta para onde estava. */
+  protected alternarSenha(campo: HTMLInputElement): void {
+    const { selectionStart, selectionEnd } = campo;
+    this.senhaVisivel.update((visivel) => !visivel);
+    campo.focus();
+    afterNextRender(() => campo.setSelectionRange(selectionStart, selectionEnd), {
+      injector: this.injector,
+    });
+  }
+
   protected enviar(): void {
     if (this.enviando()) return;
+    this.senhaVisivel.set(false);
     if (this.form.invalid) return focarPrimeiroErro(this.tela, this.form);
     this.enviando.set(true);
     this.aviso.set(null);
@@ -93,6 +110,7 @@ export class Entrar {
   /** Sai da etapa do código. O email fica; a senha é pedida de novo. */
   protected voltar(aviso: string | null = null): void {
     this.etapa.set(null);
+    this.senhaVisivel.set(false);
     this.aviso.set(aviso);
     this.form.controls.senha.reset();
     afterNextRender(

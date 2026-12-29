@@ -1,8 +1,32 @@
+@use 'campos';
+
 :host {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
+  background: #fff;
+  color: #2a140e;
+  font-family: var(--fonte);
+  line-height: 1.45;
+}
+
+app-painel-marca,
+app-formas-pagamento {
+  grid-area: 1 / 1;
+}
+
+main {
+  grid-area: 1 / 2;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  padding-block: clamp(1.6rem, 4.6vh, 4rem);
+  container-type: inline-size;
+}
+
+.acesso {
+  width: min(81.5%, clamp(28rem, 65.5vh, 39rem));
 }
 
 h1,
@@ -11,160 +35,171 @@ p {
   margin: 0;
 }
 
-.painel {
-  flex: 1 1 460px;
+h1 {
+  font:
+    700 clamp(2rem, 8.7cqw, 3.6rem) / 1.15 Poppins,
+    var(--fonte);
+  letter-spacing: -0.032em;
+}
+
+header p {
+  margin-top: 0.35em;
+  font-size: clamp(1.03rem, 3.4cqw, 1.4rem);
+  color: #6b5d59;
+}
+
+form {
+  margin-top: clamp(1.5rem, 5.4cqw, 2.3rem);
+}
+
+/* O texto do código ocupa o lugar da explicação, logo abaixo do título. */
+app-etapa-codigo {
+  margin-top: 0.75rem;
+}
+
+form {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 48px;
-  padding: 56px;
-  background: #a33a12;
-  color: #fff;
+}
 
-  .marca {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 24px;
-    font-weight: 700;
-  }
+/* O Material já reserva a linha do erro abaixo de cada campo: nada se move quando ele surge. */
+mat-form-field + label,
+button[mat-flat-button] {
+  margin-top: max(0.3rem, calc(var(--folga) - 1rem));
+}
+
+/* O Edge poria um segundo olho no campo, sem mexer no nosso botão. */
+input::-ms-reveal {
+  display: none;
+}
+
+.olho {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: 0.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #746b69;
+  cursor: pointer;
 
   svg {
-    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
     fill: none;
     stroke: currentColor;
-    stroke-width: 2;
+    stroke-width: 1.85;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
 
-  h1 {
-    max-width: 480px;
-    margin-bottom: 16px;
-    font-size: 48px;
-    line-height: 56px;
-    font-weight: 700;
+  &:hover {
+    background: #fff1e9;
+    color: #c33400;
   }
 
-  .chamada {
-    max-width: 440px;
-    font-size: 18px;
-    line-height: 28px;
-    color: #ffe3d8;
+  &:focus-visible {
+    outline: 0.17rem solid #842500;
   }
-
-  .pagamento {
-    font-size: 14px;
-    line-height: 20px;
-    color: #ffe3d8;
-  }
-}
-
-main {
-  flex: 1 1 560px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 48px 24px;
-}
-
-.cartao {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: 440px;
-  padding: 40px;
-  background: #fff;
-  border: 1px solid #e6d7d2;
-  border-radius: 16px;
-}
-
-h2 {
-  margin-bottom: 8px;
-  font-size: 28px;
-  line-height: 36px;
-  font-weight: 500;
-}
-
-/* Sem a explicação, na etapa do código, o espaço do cartão já basta. */
-h2:last-child {
-  margin-bottom: 0;
-}
-
-.explicacao {
-  font-size: 14px;
-  line-height: 20px;
-  color: #53433f;
-}
-
-.aviso {
-  padding: 12px 16px;
-  border-radius: 8px;
-  background: #fff1d6;
-  color: #3d2a00;
-  font-size: 14px;
-  line-height: 20px;
-}
-
-/* Os 20px reservados para o erro completam os 24px do mockup. */
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* Só entre os campos: sem a folga, o rótulo da Senha encosta no erro do Email. */
-mat-form-field + mat-form-field {
-  margin-top: 4px;
 }
 
 app-alerta {
   margin-bottom: 20px;
 }
 
-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 20px;
-  border-top: 1px solid #e6d7d2;
-  font-size: 14px;
-  line-height: 20px;
-  color: #53433f;
+.expirada {
+  margin-top: 1.5rem;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fff1d6;
+  color: #3d2a00;
+  font-size: 0.875rem;
 }
 
-/* No celular o painel vai para cima e não pode empurrar o formulário para fora da tela. */
-/* Vale também para o celular deitado, em que o painel empilhado tomaria a tela toda. */
-@media (max-width: 600px), (max-width: 1019px) and (max-height: 500px) {
-  :host {
-    flex-direction: column;
-    flex-wrap: nowrap;
+.expirada + form {
+  margin-top: 1rem;
+}
+
+/* Telas largas e baixas, como notebooks. */
+@media (min-width: 56rem) and (max-height: 45rem) {
+  main {
+    padding-block: 1.35rem;
   }
 
-  .painel {
-    flex: none;
-    gap: 16px;
-    padding: 24px;
+  .acesso {
+    --controle: 3.2rem;
+    --folga: 1.25rem;
+    --texto: 1rem;
+    width: min(84%, 28rem);
+  }
 
-    h1 {
-      margin-bottom: 8px;
-      font-size: 28px;
-      line-height: 36px;
-    }
+  h1 {
+    font-size: 2.52rem;
+  }
+}
 
-    .chamada {
-      font-size: 14px;
-      line-height: 20px;
-    }
+@media (min-width: 56rem) and (max-width: 70rem) {
+  .acesso {
+    width: 86%;
+  }
+}
+
+@media (max-width: 55.999rem) {
+  :host {
+    display: flex;
+    flex-direction: column;
   }
 
   main {
-    flex: none;
-    padding: 24px 16px;
+    flex: 1;
+    align-items: start;
+    padding: clamp(1.65rem, 6.3vw, 2.55rem) 0 max(1.6rem, env(safe-area-inset-bottom));
   }
 
-  .cartao {
-    padding: 24px;
+  .acesso {
+    --controle: 3.3rem;
+    --folga: 1.25rem;
+    --texto: 1rem;
+    width: min(88%, 28rem);
+  }
+
+  h1 {
+    font-size: clamp(1.85rem, 8.4cqw, 2.48rem);
+  }
+
+  header p {
+    font-size: clamp(1rem, 3.9cqw, 1.1rem);
+  }
+}
+
+@media (max-width: 55.999rem) and (max-height: 45rem) {
+  main {
+    padding-block: 1.35rem;
+  }
+
+  .acesso {
+    --controle: 3.1rem;
+    --folga: 1rem;
+  }
+
+  form {
+    margin-top: 1.18rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .olho {
+    border: 1px solid ButtonText;
   }
 }
