@@ -18,6 +18,7 @@ import { FormaPagamento, PedidoResponse } from '../../core/api/pedido.models';
 import { lembrarDestino } from '../../core/auth/destino';
 import { Sessao } from '../../core/auth/sessao';
 import { vigiarVencimento } from '../../core/auth/vigiar-vencimento';
+import { ItensDoPedido } from '../../shared/compra/itens-do-pedido';
 import { formatarReais } from '../../shared/moeda';
 import { SITUACOES, UltimaConsultaDePedidos, numeroDoPedido } from '../../shared/pedidos/pedidos';
 import { sessaoNoTopo } from '../../shared/topo/sessao-no-topo';
@@ -59,7 +60,7 @@ function descreverPagamento({ formaPagamento, pagamento }: PedidoResponse): stri
 /** A confirmação de um pedido do cliente. */
 @Component({
   selector: 'app-pedido',
-  imports: [MatButtonModule, RouterLink, Cabecalho],
+  imports: [ItensDoPedido, MatButtonModule, RouterLink, Cabecalho],
   templateUrl: './pedido.html',
   styleUrl: './pedido.scss',
 })
@@ -98,7 +99,12 @@ export class Pedido {
       numero: numeroDoPedido(p.codigo),
       restaurante: p.restaurante.nome,
       situacao: SITUACOES[p.status],
-      itens: p.itens.map((i) => ({ ...i, valor: formatarReais(i.subtotal) })),
+      itens: p.itens.map((i) => ({
+        quantidade: i.quantidade,
+        nome: i.nomeProduto,
+        observacao: i.observacao,
+        valor: formatarReais(i.subtotal),
+      })),
       rua: [e.logradouro, e.numero, e.complemento].filter(Boolean).join(', '),
       local: `${e.bairro} · ${e.cidade}/${e.uf}`,
       subtotal: formatarReais(p.subtotal),
